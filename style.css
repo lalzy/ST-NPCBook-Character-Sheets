@@ -151,3 +151,18 @@
 .gs-optadds { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .gs-optadds .menu_button { margin: 0; padding: 2px 8px; min-width: 0; font-size: .85em; }
 .gs-fl .gs-optdel { display: inline-block; margin: 0 0 0 4px; padding: 0 5px; min-width: 0; font-size: .8em; }
+
+/* Equipment tab: the paperdoll (hands + the rules' armor slots) */
+.gs-doll { display: grid; gap: 4px; grid-template-columns: 1fr 1fr; margin: 4px 0; }
+.gs-slot { border: 1px solid var(--SmartThemeBorderColor); border-radius: 8px; padding: 3px 6px; cursor: pointer; min-height: 34px; font-size: .82em; background: rgba(0, 0, 0, .15); }
+.gs-slot.filled { background: rgba(255, 255, 255, .06); }
+.gs-slot.open { outline: 2px solid var(--SmartThemeQuoteColor, #6a6); }
+.gs-slot-label { font-size: .75em; opacity: .6; text-transform: uppercase; letter-spacing: .03em; }
+.gs-slot-editor { margin: 6px 0; padding: 6px; border: 1px solid var(--SmartThemeBorderColor); border-radius: 8px; display: flex; flex-direction: column; gap: 4px; }
+.gs-slot-opt { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.gs-wear-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.gs-wear-card { width: 92px; min-height: 92px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; padding: 6px; border: 1px solid var(--SmartThemeBorderColor); border-radius: 8px; background: rgba(0, 0, 0, .15); cursor: pointer; font-size: .82em; }
+.gs-wear-card.on { background: rgba(255, 255, 255, .08); outline: 2px solid var(--SmartThemeQuoteColor, #6a6); }
+.gs-wear-name { font-weight: bold; word-break: break-word; }
+.gs-wear-stat { opacity: .85; }
+.gs-wear-card small { font-size: .8em; }

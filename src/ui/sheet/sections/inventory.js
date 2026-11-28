@@ -6,7 +6,7 @@ import { esc } from '../../../utils/html.js';
 import { rollDice } from '../../../integrations/rollDice/index.js';
 import {
     skillAttrs, statLabel, itemBlocks, modTargets, modTargetLabel, SLOT_SUGGESTIONS, MOD_WHEN, ammoCandidates, chargesOf,
-    ammoOf, combatActions, resourceNames, consumablePools, rules, ABILITY_FX, ABILITY_AIMS, USES_SHOWN, HITS, hitsOf, ABILITY_STATS, SAVE_RESULTS, DICE_FX, resistAttrs, damageTypes, isWeapon,
+    ammoOf, combatActions, resourceNames, consumablePools, rules, ABILITY_FX, ABILITY_AIMS, USES_SHOWN, HITS, hitsOf, ABILITY_STATS, SAVE_RESULTS, DICE_FX, resistAttrs, damageTypes, isWeapon, isSlotted, wornOf, armorSlots,
 } from '../../../engine/index.js';
 import { emptyRow } from '../widgets.js';
 import { effectsField, effectsDatalist } from '../effectsPicker.js';
@@ -257,13 +257,22 @@ function itemButtons(data, e, i, acts) {
     return out.join('') + save;
 }
 
+/** Armor slots item e is worn in now (labels; the Equipment tab's paperdoll). */
+function wornSlots(data, e) {
+    const w = wornOf(data);
+    const name = String(e.name || '').trim().toLowerCase();
+    return armorSlots().filter(s => name && String(w[s.key] || '').toLowerCase() === name).map(s => s.label);
+}
+
 /** One-line summary shown on a closed card. */
 function summary(data, e) {
     const parts = [];
     const qty = Number(e.qty ?? 1);
     if (qty !== 1) parts.push(`×${qty}`);
     if (String(e.category || '').trim()) parts.push(esc(e.category));
-    if (e.equipped === false) parts.push('not equipped');
+    const worn = isSlotted(e) && !isLibraryDraft(data) ? wornSlots(data, e) : null;
+    if (worn) parts.push(worn.length ? `worn: ${esc(worn.join(', '))}` : 'not worn');
+    else if (e.equipped === false) parts.push('not equipped');
     for (const b of itemBlocks(e)) {
         if (b.type === 'attack') parts.push(`${esc(b.damage || 'attack')}${b.dmgType ? ` ${esc(b.dmgType)}` : ''} ${b.use === 'ranged' || b.use === 'utility' ? 'ranged' : 'melee'}${hitsOf(b) !== 'roll' ? ` (${HITS_LABEL[hitsOf(b)]})` : ''}`);
         if (b.type === 'defense') parts.push(b.kind === 'block' ? 'block' : `armor ${esc(b.value || 0)}${b.slots ? ` (${esc(b.slots)})` : ''}`);
@@ -294,7 +303,7 @@ const itemCard = (data, acts) => (e, i) => {
                   ${field('Qty', `<input class="text_pole gs-f" type="number" min="0" data-list="equipment" data-field="qty" value="${esc(e.qty ?? 1)}">`, 'How many you carry.', 'gs-fnum')}
                   ${field('Weight', `<input class="text_pole gs-f" type="number" min="0" step="0.1" data-list="equipment" data-field="weight" value="${esc(e.weight)}">`, 'Each. Counts toward encumbrance.', 'gs-fnum')}
                   ${field('Value', `<input class="text_pole gs-f" type="number" min="0" data-list="equipment" data-field="value" value="${esc(e.value)}">`, 'Each.', 'gs-fnum')}
-                  ${field('Equipped', `<input type="checkbox" class="gs-equip" ${e.equipped === false ? '' : 'checked'}>`, 'Worn / in hand.', 'gs-fnum')}
+                  ${isSlotted(e) ? '' : field('Equipped', `<input type="checkbox" class="gs-equip" ${e.equipped === false ? '' : 'checked'}>`, 'Its bonuses and abilities count.', 'gs-fnum')}
                   ${isWeapon(e) ? field('Hands', `<select class="text_pole gs-f" data-list="equipment" data-field="hands">${[['', '1 (not set)'], ['1', '1'], ['2', '2']].map(([v, l]) => `<option value="${v}"${String(e.hands ?? '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`, 'How many hands it takes to hold (Equipment tab). Only weapons are held. Two-handed fills both hands.', 'gs-fnum') : ''}
                   ${shownOpt(e, 'effects') ? field(`Effects${optRm('effects')}`, effectsField(e.effects, 'gs-f', 'data-list="equipment" data-field="effects"', 'e.g. fire-damage; resist cold'), 'Effects of the item: on every attack of it, and on whoever carries it. The name never does anything.', 'gs-ffull') : ''}
                   ${shownOpt(e, 'effect') ? field(`Story notes${optRm('effect')}`, `<input class="text_pole gs-f" data-list="equipment" data-field="effect" value="${esc(e.effect)}" placeholder="Looks, history… (sent to the AI)">`, 'For the AI only. Combat reads the blocks.', 'gs-ffull') : ''}
@@ -315,7 +324,7 @@ export const inventory = (data, c) => {
             ${dmgTypesDatalist()}
             ${skillDatalist(data)}
             <datalist id="gs-cats">${CATEGORIES.map(x => `<option>${x}</option>`).join('')}</datalist>
-            <datalist id="gs-slots">${SLOT_SUGGESTIONS.map(x => `<option>${x}</option>`).join('')}</datalist>
+            <datalist id="gs-slots">${(armorSlots().length ? armorSlots().map(x => x.label) : SLOT_SUGGESTIONS).map(x => `<option>${esc(x)}</option>`).join('')}</datalist>
             ${rules().itemPresets.length ? `<div class="gs-addblocks"><span class="gs-dim">${esc(rules().name || 'Rules')} items:</span>${rules().itemPresets.map((p, k) => `<button class="menu_button gs-additem" data-rulepreset="${k}" title="Preset from your rules">+ ${esc(p.name)}</button>`).join('')}</div>` : ''}
             ${isLibraryDraft(data) ? '' : '<div class="gs-addblocks"><button class="menu_button gs-libadd" data-kind="items" title="Search the items library"><i class="fa-solid fa-magnifying-glass"></i> Add item</button><span class="gs-dim">from the items library</span></div>'}
             <div class="gs-addblocks"><span class="gs-dim">Create item:</span>${Object.entries(ITEM_PRESETS).map(([k, p]) => `<button class="menu_button gs-additem" data-preset="${k}">+ ${p.label}</button>`).join('')}</div>

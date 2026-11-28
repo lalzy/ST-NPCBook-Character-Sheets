@@ -19,3 +19,4 @@ export { relativeLevel, pointsForRelative } from './skills.js';
 export { combatActions, weaponSkill, linkAttackSkills } from './combat.js';
 export { BLOCK_TYPES, DEFENSE_KINDS, MOD_WHEN, SLOT_SUGGESTIONS, NEW_BLOCK, blocksFromText, itemFromText, itemBlocks, isCarried, isEquipped, modTargets, modTargetLabel, slotList, ammoOf, findItem, chargesOf, spendUse, ammoCandidates, poolCostsOf, consumablePools, expandFormulas } from './items.js';
 export { LIST_OF, checkRequires, canTake, applyPatch } from './advance.js';
+export { armorSlots, slotOf, isArmor, itemSlots, fits, isSlotted, wearable, wornOf, setWorn, syncEquipped } from './worn.js';

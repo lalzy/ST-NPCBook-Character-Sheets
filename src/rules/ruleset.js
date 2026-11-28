@@ -42,6 +42,8 @@ export const EMPTY_RULES = Object.freeze({
                              // (e.g. a melee weapon with swing + thrust attacks); damage / level fields may use formulas in [brackets]
     macros: [],              // old: effects written in the rules. Effects now live in Combat Mode's effects library; these are
                              // still read (and moved into that library once by Combat Mode) but new templates leave them out
+    armorSlots: [],          // the Equipment tab's paperdoll slots for armor: ["Head", "Torso"…] or [{ key, label }]. An armor item's
+                             // `slots` name them; [] = no paperdoll armor (armor is equipped on the Inventory)
     hands: { primary: '', off: '', handedness: [] }, // the Equipment tab's hands: names of the primary hand and the off-hand
                              // ('' = "Primary hand" / "Off-hand"); handedness: [{ name, primary, off }] = a choice per character
                              // (e.g. right- / left-handed) that names its hands. Labels only: nothing is enforced
@@ -65,6 +67,7 @@ export const BLANK_TEMPLATE = {
     roles: { damage: '', defaultAttr: '', health: '', stamina: '', speed: '', move: '' },
     itemPresets: [{ name: '', category: '', blocks: [{ type: 'attack', use: 'melee', damage: '' }] }],
     skillHint: '', skillExample: null,
+    armorSlots: [''],
 };
 
 const KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -91,6 +94,17 @@ const itemPresets = (v) => arr(v).filter(x => plainObj(x) && str(x.name)).map(x 
 const nOrNull = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 
 /** Validate and fill a rules object (from settings or an imported file). Unknown keys are dropped. */
+/** Armor slots: names or { key, label } → [{ key (lowercase), label }], each key once. */
+function armorSlotList(v) {
+    const out = [];
+    for (const x of Array.isArray(v) ? v : []) {
+        const label = String((x && typeof x === 'object' ? x.label || x.key : x) ?? '').trim();
+        const key = String((x && typeof x === 'object' ? x.key || x.label : x) ?? '').trim().toLowerCase();
+        if (key && key !== 'all' && !out.some(s => s.key === key)) out.push({ key, label: label || key });
+    }
+    return out;
+}
+
 export function normalizeRules(r) {
     const o = r && typeof r === 'object' ? r : {};
     const seen = new Set();
@@ -149,6 +163,7 @@ export function normalizeRules(r) {
         macros: macroDefs(o.macros),
         // the template's own library entries (items, abilities, traits, skills): put in this template's libraries once
         library: Object.fromEntries(['items', 'abilities', 'traits', 'skills'].map(k => [k, arr(o.library?.[k]).filter(x => plainObj(x) && str(x.name)).map(x => JSON.parse(JSON.stringify(x)))])),
+        armorSlots: armorSlotList(o.armorSlots),
         hands: {
             primary: str(o.hands?.primary) || 'Primary hand',
             off: str(o.hands?.off) || 'Off-hand',

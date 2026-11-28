@@ -34,6 +34,8 @@ export const CORE_RULES = {
     // the damage types (all ×1: types change nothing by themselves; effects such as resist / weak / immune name them)
     woundMultipliers: { cut: 1, pierce: 1, blunt: 1, fire: 1, cold: 1, shock: 1, poison: 1, arcane: 1, necrotic: 1, holy: 1 },
     armorCategories: ['armor'],
+    // the Equipment tab's paperdoll: where armor is worn (an armor item's slots name them; with the hands, the paperdoll)
+    armorSlots: ['Head', 'Torso', 'Arms', 'Hands', 'Legs', 'Feet'],
     resources: [{ name: 'Fatigue', max: 'Fatigue' }],
     skillHint: 'skill level = its attribute x 5 plus training (an untrained skill is the attribute x 5, a trained one usually 30-60, a master 70-90), at most 99',
     skillExample: 45,

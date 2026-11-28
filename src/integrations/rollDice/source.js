@@ -2,7 +2,7 @@
 import { EXT_ID } from '../../core/constants.js';
 import { settings } from '../../core/context.js';
 import { rules } from '../../rules/ruleset.js';
-import { normalizeSheet, combatActions, totalDR, compute, role, sheetMacros, armorList, heldOf, holdable, handLabels } from '../../engine/index.js';
+import { normalizeSheet, combatActions, totalDR, compute, role, sheetMacros, armorList, heldOf, holdable, handLabels, wornOf, armorSlots } from '../../engine/index.js';
 import { rollDice } from './api.js';
 import { rollablesFor } from './rollables.js';
 import { userSheetData } from '../npcBook/register.js';
@@ -21,6 +21,8 @@ function entryFor(sheet, key, name, prefix, live = {}) {
         macroDefs: rules().macros, // what they do: the home-brew macro definitions of these rules (Combat Mode applies them)
         // the Equipment tab: what it holds now (item names), what its hands are called, and what it could hold
         held: { primary: h.primary, off: h.off }, hands: handLabels(sheet), holdable: holdable(sheet),
+        // the paperdoll's armor: { [slot key]: item name } and the rules' slots [{ key, label }]
+        worn: wornOf(sheet), slots: armorSlots(),
         posture: live.posture || '', // its live posture in NPC Book's scene (Standing, Lying down…): Combat Mode starts a fight in it
     };
 }

@@ -17,6 +17,8 @@ export function defaultSheet() {
         reactions: [],  // { name, groups: [{ who, mod }] }
         notes: '',
         held: { primary: '', off: '' }, // what it holds now (item names; the Equipment tab). See held.js
+        // worn: { [armor slot key]: item name }: what it wears (the Equipment tab's paperdoll; see worn.js). Left out
+        // until the paperdoll is first used: then it starts from the equipped armor
         handedness: '', // one of rules.hands.handedness (names its hands); '' = the first
     };
 }
@@ -46,5 +48,7 @@ export function normalizeSheet(s) {
     for (const x of [...o.abilities, ...o.equipment.flatMap(e => (Array.isArray(e?.blocks) ? e.blocks : []))]) undirect(x);
     o.held = { primary: String(s?.held?.primary ?? '').trim(), off: String(s?.held?.off ?? '').trim() };
     o.handedness = String(s?.handedness ?? '').trim();
+    if (s?.worn && typeof s.worn === 'object' && !Array.isArray(s.worn)) o.worn = Object.fromEntries(Object.entries(s.worn).map(([k, v]) => [String(k).toLowerCase(), String(v ?? '').trim()]));
+    else delete o.worn;
     return o;
 }

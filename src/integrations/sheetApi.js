@@ -4,7 +4,7 @@
 // (+ setAttr, setSkill, addTrait, addAbility), skillLevelFor, skillPointsFor, openCreator, and the npcbooksheet:changed event.
 // v2 writes go to this chat's copy (an NPC's instance, your chat copy cloned from the persona's on first write), so a
 // swipe or a deleted message rolls them back; library cards are never changed.
-import { normalizeSheet, heldOf, holdable, handLabels, setHeld as putHeld, combatActions, compute, rules, secondaryList, skillsUsePoints, skillAttrs, resourceNames, relativeLevel, pointsForRelative, canTake, applyPatch } from '../engine/index.js';
+import { normalizeSheet, heldOf, holdable, handLabels, setHeld as putHeld, combatActions, compute, rules, secondaryList, skillsUsePoints, skillAttrs, resourceNames, relativeLevel, pointsForRelative, canTake, applyPatch, wornOf, setWorn as putWorn, armorSlots } from '../engine/index.js';
 import { sheetOfKey, storeSheetOfKey } from './npcBook/register.js';
 import { LIBRARY_KINDS, library, libraryEntry, libraryScopeId } from '../library/store.js';
 import { createLibraryEntry } from '../ui/library.js';
@@ -47,6 +47,21 @@ export function setAttackCharges(key, item, attack, left) {
     if (!b?.charges) return false;
     b.charges.left = Math.max(0, Math.floor(Number(left) || 0));
     return !!storeSheetOfKey(f, data);
+}
+
+/** What a character wears (the paperdoll): { slots: [{ key, label }], worn: { [slot key]: item name } }, or null. */
+export function getWorn(key) {
+    const f = sheetOfKey(key);
+    return f ? { slots: copy(armorSlots()), worn: wornOf(f.data) } : null;
+}
+
+/** Put an armor item on in a slot ('' takes it off), as on the Equipment tab, and store it. Returns the new worn, or null. */
+export function setWorn(key, slot, item) {
+    const f = sheetOfKey(key);
+    if (!f) return null;
+    const data = normalizeSheet(f.data);
+    const w = putWorn(data, slot, item);
+    return storeSheetOfKey(f, data) ? w : null;
 }
 
 // ── v2: reads ──
@@ -137,7 +152,7 @@ export function openCreator(kind) {
 export function exposeSheetApi() {
     window.NPCBookSheet = {
         apiVersion: SHEET_API_VERSION,
-        getHeld, setHeld, setAttackCharges,
+        getHeld, setHeld, setAttackCharges, getWorn, setWorn,
         getSheet, getComputed, getRules, getLibrary, canAcquire, skillLevelFor, skillPointsFor,
         applyChanges, setAttr, setSkill, addTrait, addAbility, openCreator,
     };
