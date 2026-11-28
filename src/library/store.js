@@ -1,4 +1,4 @@
-// The items library and the abilities library: items and abilities you define once (Settings → Character sheet), then
+// The items, abilities and traits libraries: items, abilities and traits you define once (Settings → Character sheet), then
 // add to any sheet by search. Stored in this extension's settings; imported and exported as JSON like the rules.
 // An entry has exactly the shape of a sheet row (an inventory item with its blocks, or an ability).
 import { MODULE } from '../core/constants.js';
@@ -6,6 +6,7 @@ import { MODULE } from '../core/constants.js';
 export const LIBRARY_KINDS = {
     items: { key: 'itemLibrary', list: 'equipment', label: 'Items library', one: 'item', format: 'npcbook-sheet-items' },
     abilities: { key: 'abilityLibrary', list: 'abilities', label: 'Abilities library', one: 'ability', format: 'npcbook-sheet-abilities' },
+    traits: { key: 'traitLibrary', list: 'traits', label: 'Traits library', one: 'trait', format: 'npcbook-sheet-traits' },
 };
 
 const lc = (s) => String(s ?? '').trim().toLowerCase();
@@ -25,7 +26,7 @@ export const resetLibraries = () => { scratch = {}; };
 
 function save() { try { SillyTavern.getContext().saveSettingsDebounced?.(); } catch { /* tests */ } }
 
-/** The live list of a library ('items' | 'abilities'). */
+/** The live list of a library ('items' | 'abilities' | 'traits'). */
 export function library(kind) {
     const k = LIBRARY_KINDS[kind];
     if (!k) return [];

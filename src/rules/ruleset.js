@@ -64,6 +64,7 @@ export const BLANK_TEMPLATE = {
     sheetXml: { stats: [[{ tag: '', of: '' }]], level: '', cost: '' },
     roles: { damage: '', defaultAttr: '', health: '', stamina: '', speed: '', move: '' },
     itemPresets: [{ name: '', category: '', blocks: [{ type: 'attack', use: 'melee', damage: '' }] }],
+    skillHint: '', skillExample: null,
 };
 
 const KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -142,6 +143,9 @@ export function normalizeRules(r) {
         },
         roles,
         itemPresets: itemPresets(o.itemPresets),
+        // what a skill level means, told to the LLM writing sheets, and the level its examples use
+        skillHint: str(o.skillHint),
+        skillExample: nOrNull(o.skillExample),
         macros: macroDefs(o.macros),
         hands: {
             primary: str(o.hands?.primary) || 'Primary hand',
@@ -178,6 +182,9 @@ export const defaultAttr = () => role('defaultAttr') || attrKeys()[0] || '';
 /** Attributes a skill can be based on: the four attributes plus every secondary key. */
 export const skillAttrs = () => [...attrKeys(), ...active.secondary.map(x => x.key)];
 export const woundMult = (type) => active.woundMultipliers[String(type || '').toLowerCase()] ?? 1;
+
+/** The damage types the rules name (their wound multipliers, then the default type): the Damage type field's list. */
+export const damageTypes = () => [...new Set([...Object.keys(active.woundMultipliers), active.defaultDamageType].map(x => String(x || '').trim().toLowerCase()).filter(Boolean))];
 
 /** Skill levels come from points spent (the rules have a skillCosts table). */
 export const skillsUsePoints = () => active.skillCosts.length > 0;

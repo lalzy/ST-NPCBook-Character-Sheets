@@ -1,4 +1,5 @@
 // Dice / weapon-stat / armor parsing.
+import { traitMods } from './traits.js';
 import { normalizeSheet } from './sheet.js';
 import { rules } from '../rules/ruleset.js';
 import { num } from '../utils/number.js';
@@ -54,6 +55,19 @@ export function weaponDamage(stat, thrust, swing) {
     return out;
 }
 
+/**
+ * Damage with its type set by a Damage type field (wins over a word after the dice). Same shape; null stays null.
+ */
+export function typedDamage(dmg, type) {
+    const t = String(type ?? '').trim().toLowerCase();
+    if (!dmg || !t) return dmg;
+    const old = String(dmg.type || '');
+    const base = old && dmg.text.includes(` ${old}`) ? dmg.text.replace(` ${old}`, '') : dmg.text;
+    const div = /\s\(([\d.]+)\)$/.exec(base);
+    const text = div ? `${base.slice(0, div.index)} ${t}${div[0]}` : `${base} ${t}`;
+    return { ...dmg, type: t, text };
+}
+
 /** Armor value from a stat such as "DR 2" or "armor 2". */
 export function parseDR(stat) {
     const m = String(stat ?? '').match(/\b(?:DR|armou?r)\s*(\d+)/i);
@@ -74,7 +88,7 @@ export function armorItem(e) {
  */
 export function gearBonuses(sheet) {
     const sh = normalizeSheet(sheet);
-    const mods = activeMods(sh.equipment);
+    const mods = [...activeMods(sh.equipment), ...traitMods(sh.traits)]; // trait stats too ("Dodge +1")
     return { dodge: modSum(mods, 'dodge'), parry: modSum(mods, 'parry'), block: modSum(mods, 'block'), armorClass: modSum(mods, 'armorClass') };
 }
 

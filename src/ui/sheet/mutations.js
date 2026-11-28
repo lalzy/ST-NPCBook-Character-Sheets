@@ -25,7 +25,7 @@ export function setListField(data, list, i, field, raw) {
 }
 
 const NEW_ROW = {
-    traits: () => ({ name: '', effect: '' }),
+    traits: () => ({ name: '', kind: '', stats: '', effect: '' }),
     skills: () => ({ name: '', attr: defaultAttr(), level: '', points: '', diff: rules().skillDifficulties[0]?.name || '' }),
     equipment: () => ({ name: '', qty: 1, weight: 0, value: 0, category: '', equipped: true, effect: '', blocks: [] }),
     abilities: () => ({ name: '', kind: '', use: 'ranged', fx: 'damage', aim: '', skill: '', damage: '', stat: '', mod: 0, duration: 0, resist: '', dc: '', save: 'none', defendWith: '', castTime: 0, hits: 'roll', range: 0, cost: 0, resource: '', effect: '' }),
@@ -57,11 +57,11 @@ export function addItem(data, preset) {
 }
 
 /** Add a block of `type` to item i. */
-export function addBlock(data, i, type) {
+export function addBlock(data, i, type, use = '') {
     const e = data.equipment[i];
     if (!e || !NEW_BLOCK[type]) return;
     if (!Array.isArray(e.blocks)) e.blocks = [];
-    e.blocks.push(NEW_BLOCK[type]());
+    e.blocks.push({ ...NEW_BLOCK[type](), ...(type === 'attack' && ['melee', 'ranged'].includes(use) ? { use } : {}) });
 }
 
 export function removeBlock(data, i, bi) {

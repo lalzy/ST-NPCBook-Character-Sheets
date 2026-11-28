@@ -4,8 +4,17 @@ import { skillAttrs } from '../rules/ruleset.js';
 
 // Abilities: spells, psionics, powers… (the kind is free text, these are suggestions)
 export const ABILITY_KINDS = ['spell', 'psionic', 'power', 'prayer', 'chi', 'innate', 'tech'];
-/** How an ability is used: ranged / melee attack, or a utility roll (no attack). */
+/** How an ability reaches its target: ranged or melee ('utility' is from older sheets: ranged, hits direct). */
 export const ABILITY_USES = ['ranged', 'melee', 'utility'];
+/** Delivery choices offered on the sheet. */
+export const USES_SHOWN = ['ranged', 'melee'];
+/**
+ * How an attack or ability hits: roll (rolled, the target can defend), direct (rolled, no defense),
+ * auto (always: no roll, no defense, no resistance).
+ */
+export const HITS = ['roll', 'direct', 'auto'];
+/** hits of a block / ability, with older sheets' delivery 'utility' read as direct. */
+export const hitsOf = (x) => (HITS.includes(x?.hits) && x.hits !== 'roll' ? x.hits : x?.use === 'utility' ? 'direct' : 'roll');
 /**
  * What an ability does when it works (applied by Combat Mode):
  * damage · heal (HP) · fp (restore FP) · buff / debuff (a modifier for some turns) · stun · disarm ·

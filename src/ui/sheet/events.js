@@ -8,7 +8,7 @@ import { bindEffectsPickers } from './effectsPicker.js';
 import { pickFromLibrary, saveToLibrary } from '../library.js';
 
 /** Edits that change which rows/options exist need a full redraw. */
-const REDRAW_ON_CHANGE = '.gs-fxval, select.gs-f, .gs-f[data-list="equipment"][data-field="name"], .gs-f[data-list="equipment"][data-field="qty"], select.gs-bf, .gs-bf[data-field="name"], .gs-bf[data-field="dc"], .gs-bf[data-field="left"], .gs-f[data-list="equipment"][data-field="category"], .gs-f[data-list="skills"][data-field="name"], .gs-f[data-list="skills"][data-field="points"], .gs-f[data-list="abilities"][data-field="name"]';
+const REDRAW_ON_CHANGE = '.gs-fxval, select.gs-f, .gs-f[data-list="equipment"][data-field="name"], .gs-f[data-list="equipment"][data-field="qty"], select.gs-bf, .gs-bf[data-field="name"], .gs-bf[data-field="dc"], .gs-bf[data-field="left"], .gs-f[data-list="equipment"][data-field="category"], .gs-f[data-list="skills"][data-field="name"], .gs-f[data-list="skills"][data-field="points"], .gs-f[data-list="abilities"][data-field="name"], .gs-f[data-list="traits"][data-field="stats"]';
 
 export function bindSheetEvents(host, data, who, { draw, refresh }) {
     const reactionOf = (el) => data.reactions[Number($(el).closest('.gs-reaction').data('i'))];
@@ -93,7 +93,7 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         draw();
     });
     host.on('change.gs', '.gs-equip', (e) => { data.equipment[itemIndex(e.currentTarget)].equipped = e.target.checked; draw(); });
-    host.on('click.gs', '.gs-addblock', (e) => { addBlock(data, itemIndex(e.currentTarget), $(e.currentTarget).data('type')); draw(); });
+    host.on('click.gs', '.gs-addblock', (e) => { addBlock(data, itemIndex(e.currentTarget), $(e.currentTarget).data('type'), $(e.currentTarget).data('use') || ''); draw(); });
     host.on('click.gs', '.gs-delblock', (e) => { removeBlock(data, itemIndex(e.currentTarget), Number($(e.currentTarget).closest('.gs-block').data('bi'))); draw(); });
     host.on('input.gs', '.gs-bf', (e) => {
         const el = $(e.target);
@@ -133,7 +133,7 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         e.preventDefault();
         const kind = String($(e.currentTarget).data('kind'));
         const i = Number($(e.currentTarget).closest('[data-i]').data('i'));
-        const row = (kind === 'items' ? data.equipment : data.abilities)[i];
+        const row = (kind === 'items' ? data.equipment : kind === 'traits' ? data.traits : data.abilities)[i];
         if (row) saveToLibrary(kind, row);
     });
 

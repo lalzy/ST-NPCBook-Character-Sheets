@@ -1,22 +1,25 @@
 // What a character holds (the Equipment tab): one item in the primary hand and one in the off-hand.
-// An item takes 1 or 2 hands (its own `hands` field; not set = 1). A two-handed item in the primary hand fills both.
+// Only weapons (items with an Attack block) are held. A weapon takes 1 or 2 hands (its own `hands` field; not set = 1). A two-handed item in the primary hand fills both.
 // Hand names and handedness come from the rules (rules.hands); nothing about them is enforced here: it is a record
 // that Combat Mode reads (what is ready to use, what has to be readied first).
 import { rules } from '../rules/ruleset.js';
-import { isCarried } from './items.js';
+import { isCarried, itemBlocks } from './items.js';
 
 const str = (v) => String(v ?? '').trim();
 
 /** How many hands an item takes: 2, else 1 (also when not set). */
 export const itemHands = (e) => (Number(e?.hands) === 2 ? 2 : 1);
 
-/** Carried items that can be held: [{ name, hands }] (first of each name). */
+/** Is it a weapon (an item with an Attack block, melee or ranged)? Only weapons are held in the hands. */
+export const isWeapon = (e) => itemBlocks(e).some(b => b.type === 'attack');
+
+/** Carried weapons that can be held: [{ name, hands }] (first of each name). Other items are never held. */
 export function holdable(sheet) {
     const seen = new Set();
     const out = [];
     for (const e of Array.isArray(sheet?.equipment) ? sheet.equipment : []) {
         const name = str(e?.name);
-        if (!name || !isCarried(e) || seen.has(name.toLowerCase())) continue;
+        if (!name || !isCarried(e) || !isWeapon(e) || seen.has(name.toLowerCase())) continue;
         seen.add(name.toLowerCase());
         out.push({ name, hands: itemHands(e) });
     }

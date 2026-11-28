@@ -132,3 +132,9 @@
 .gs-liblist { display: flex; flex-direction: column; gap: 4px; max-height: 55vh; overflow-y: auto; }
 .gs-librow { display: flex; gap: 6px; align-items: center; padding: 4px 6px; border: 1px solid var(--SmartThemeBorderColor, #444); border-radius: 6px; }
 .gs-librow .gs-libmain { flex: 1; min-width: 0; }
+
+/* traits: positive / negative */
+.gs-trait-positive { border-left: 3px solid #4caf50; padding-left: 4px; }
+.gs-trait-negative { border-left: 3px solid #e57373; padding-left: 4px; }
+.gs-traitkind { max-width: 7.5em; }
+.gs-traitstats { max-width: 14em; }

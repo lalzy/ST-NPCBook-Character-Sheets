@@ -6,13 +6,13 @@ import { esc } from '../../../utils/html.js';
 import { rollDice } from '../../../integrations/rollDice/index.js';
 import {
     skillAttrs, statLabel, itemBlocks, modTargets, modTargetLabel, SLOT_SUGGESTIONS, MOD_WHEN, ammoCandidates, chargesOf,
-    ammoOf, combatActions, resourceNames, consumablePools, rules, ABILITY_FX, ABILITY_AIMS, ABILITY_USES, ABILITY_STATS, SAVE_RESULTS, DICE_FX, resistAttrs,
+    ammoOf, combatActions, resourceNames, consumablePools, rules, ABILITY_FX, ABILITY_AIMS, USES_SHOWN, HITS, hitsOf, ABILITY_STATS, SAVE_RESULTS, DICE_FX, resistAttrs, damageTypes, isWeapon,
 } from '../../../engine/index.js';
 import { emptyRow } from '../widgets.js';
 import { effectsField, effectsDatalist } from '../effectsPicker.js';
 import { isLibraryDraft } from '../../library.js';
 import { inventoryLabel, encumbranceLine } from '../labels.js';
-import { USE_LABEL, FX_LABEL, SAVE_LABEL, AIM_LABEL, STAT_LABEL } from './abilities.js';
+import { USE_LABEL, HITS_LABEL, FX_LABEL, SAVE_LABEL, AIM_LABEL, STAT_LABEL, dmgTypeField, dmgTypesDatalist } from './abilities.js';
 
 /** Item cards the user has opened (UI state only, not saved). */
 export const openItems = new WeakSet();
@@ -20,12 +20,17 @@ export const openItems = new WeakSet();
 export const BLOCK_LABEL = { attack: 'Attack', defense: 'Defense', modifier: 'Modifier', ability: 'Ability', charges: 'Uses / charges', consumes: 'Consumes' };
 const BLOCK_HINT = {
     attack: 'A way to attack with this item. Add more for e.g. swing and thrust.',
+    melee: 'A melee attack with this item (can be parried).',
+    ranged: 'A ranged attack with this item.',
     defense: 'Armor it gives (with the body slots it covers), or a block roll.',
     modifier: 'A bonus or penalty to anything your rules define.',
     ability: 'An ability stored on the item. The wielder does not need to know it.',
     charges: 'A count that item abilities can spend. Empty = unlimited.',
     consumes: 'Another item used up on each attack (arrows, bolts, shells…).',
 };
+
+/** Add-block buttons: an attack is made melee or ranged here (that decides how it reaches; no Delivery field). */
+const ADD_BUTTONS = [['attack', 'melee', 'Melee attack'], ['attack', 'ranged', 'Ranged attack'], ...Object.keys(BLOCK_LABEL).filter(t => t !== 'attack').map(t => [t, '', BLOCK_LABEL[t]])];
 
 /** Item presets: they only add empty blocks, no numbers and no rule-set choices. */
 export const ITEM_PRESETS = {
@@ -61,18 +66,19 @@ const rollFields = (data, b) => `
     ${field('Rolled against', bSel('roll', opts(['skill', 'fixed'], b.roll || 'skill', x => (x === 'fixed' ? 'Fixed number / formula' : "Wielder's skill / attribute"))), 'What the roll uses.')}
     ${b.roll === 'fixed'
         ? field('Level / target', bIn(b, 'level', '', 'e.g. 15 or Dex+2'), 'A number or formula from your rules.')
-        : field('Skill', bSel('skill', skillOptions(data, b.skill)), 'Auto: a skill named like the item or its category.')}`;
+        : field('Skill used', bSel('skill', skillOptions(data, b.skill)), 'Auto: a skill named like the item or its category.')}`;
 
 function attackBlock(data, b) {
+    // melee or ranged: set when the attack was made (Melee weapon / Ranged weapon, + Melee attack / + Ranged attack)
     const melee = (b.use || 'melee') === 'melee';
     return `
     ${field('Name (optional)', bIn(b, 'label', '', 'e.g. Swing, Thrust'), 'Only needed with more than one attack.')}
     ${rollFields(data, b)}
-    ${field('Damage', bIn(b, 'damage', '', 'e.g. 1d8+[Str_mod] cut'), 'Dice, sw / thr, or a number; formulas in [brackets]; then a type word.')}
-    ${field('Delivery', bSel('use', opts(ABILITY_USES, b.use || 'melee', x => USE_LABEL[x])), 'Melee can be parried. Direct: no defense.')}
+    ${field('Damage', bIn(b, 'damage', '', 'e.g. 1d8+[Str_mod]'), 'Dice, sw / thr, or a number; formulas in [brackets].')}
+    ${field('Damage type', dmgTypeField(b.dmgType, 'gs-bf', 'data-field="dmgType"'), 'Optional. What resistances, weaknesses and immunities check.')}
     ${field(melee ? 'Reach' : 'Range', `<input class="text_pole gs-bf" type="number" min="0" data-field="range" value="${esc(b.range || '')}" placeholder="${melee ? '1' : 'any'}">`, melee ? 'Empty = 1.' : 'In your rules\' unit.', 'gs-fnum')}
-    ${field('Hits', bSel('hits', opts(['roll', 'auto'], b.hits || 'roll', x => (x === 'auto' ? 'always (no roll)' : 'roll'))), 'Always: no attack roll or defense.')}
-    ${field('Effects', effectsField(b.effects, 'gs-bf', 'data-field="effects"', 'e.g. fire-damage'), 'Effects of this attack only.', 'gs-ffull')}`;
+    ${field('Hits', bSel('hits', opts(HITS, hitsOf(b), x => HITS_LABEL[x])), 'Roll: the target can defend. Direct: rolled, no defense. Always: no roll.')}
+    ${field('Effects', effectsField(b.effects, 'gs-bf', 'data-field="effects"', 'e.g. bleed; stun'), 'Effects of this attack only.', 'gs-ffull')}`;
 }
 
 function defenseBlock(data, b) {
@@ -108,9 +114,10 @@ function abilityBlock(data, b, e) {
     ${rollFields(data, b)}
     ${field('Effect', bSel('fx', opts(ABILITY_FX, fx, x => FX_LABEL[x])), 'Picks which fields below apply.')}
     ${field('On', bSel('aim', `${opts(ABILITY_AIMS, b.aim, x => AIM_LABEL[x])}${b.aim ? '' : '<option value="" selected>auto</option>'}`), 'Who it can be used on.')}
-    ${field('Delivery', bSel('use', opts(ABILITY_USES, b.use || 'ranged', x => USE_LABEL[x])), 'Ranged / melee can be defended.')}
+    ${field('Delivery', bSel('use', opts(USES_SHOWN, b.use === 'melee' ? 'melee' : 'ranged', x => USE_LABEL[x])), 'How it reaches the target.')}
     ${field(melee ? 'Reach' : 'Range', `<input class="text_pole gs-bf" type="number" min="0" data-field="range" value="${esc(b.range || '')}" placeholder="${melee ? '1' : 'any'}">`, 'In your rules\' unit.', 'gs-fnum')}
     ${field('Dice', bIn(b, 'damage', dis(hasDice), '2d / 1d+1'), 'Damage, healing or per-turn amount.')}
+    ${field('Damage type', dmgTypeField(b.dmgType, 'gs-bf', `data-field="dmgType" ${dis(fx === 'damage')}`), 'Optional.')}
     ${field('Stat', bSel('stat', opts(ABILITY_STATS, b.stat, x => STAT_LABEL[x]), dis(['buff', 'debuff'].includes(fx))), 'Buff / debuff only.')}
     ${field('Mod', bIn(b, 'mod', `type="number" ${dis(hasMod)}`, '+2'), 'Buff / debuff / haste only.', 'gs-fnum')}
     ${field('Turns', bIn(b, 'duration', `type="number" min="1" ${dis(hasTurns)}`, '3'), 'Lasting effects only.', 'gs-fnum')}
@@ -118,7 +125,7 @@ function abilityBlock(data, b, e) {
     ${field('DC', bIn(b, 'dc', dis(!!b.resist), '—'), 'Set: the target rolls against it.', 'gs-fnum')}
     ${field('On save', bSel('save', opts(SAVE_RESULTS, b.save, x => SAVE_LABEL[x]), dis(!!b.resist && String(b.dc ?? '') !== '')), 'Optional.')}
     ${field('Cast time', bIn(b, 'castTime', 'type="number" min="0"', '1'), 'Turns. 2+: goes off on the last turn.', 'gs-fnum')}
-    ${field('Hits', bSel('hits', opts(['roll', 'auto'], b.hits || 'roll', x => (x === 'auto' ? 'always' : 'roll'))), 'Always: no roll, defense or resistance.')}
+    ${field('Hits', bSel('hits', opts(HITS, hitsOf(b), x => HITS_LABEL[x])), 'Direct: rolled, no defense. Always: no roll, defense or resistance.')}
     ${field('Cost', bIn(b, 'cost', 'type="number" min="0"', '0'), 'Per use.', 'gs-fnum')}
     ${field('Paid from', bSel('resource', `<option value="">${pools.length ? '(first pool)' : '— nothing'}</option>${opts(pools.map(p => p[0]), b.resource, x => pools.find(p => p[0] === x)?.[1] || x)}`), 'Your rules\' pools, or this item\'s charges.')}
     ${field('Effects', effectsField(b.effects, 'gs-bf', 'data-field="effects"', 'e.g. explosive 3; missile'), 'Effects of this ability.', 'gs-ffull')}
@@ -145,7 +152,7 @@ const BLOCK_BODY = { attack: attackBlock, defense: defenseBlock, modifier: modif
 
 const blockHtml = (data, e) => (b, bi) => `
               <div class="gs-block gs-block-${b.type}" data-bi="${bi}">
-                <div class="gs-bhead"><span>${BLOCK_LABEL[b.type]}</span><span class="gs-dim">${BLOCK_HINT[b.type]}</span><button class="menu_button gs-delblock" title="Remove this block">✕</button></div>
+                <div class="gs-bhead"><span>${BLOCK_LABEL[b.type]}${b.type === 'attack' ? ` (${b.use === 'ranged' || b.use === 'utility' ? 'ranged' : 'melee'})` : ''}</span><span class="gs-dim">${BLOCK_HINT[b.type]}</span><button class="menu_button gs-delblock" title="Remove this block">✕</button></div>
                 <div class="gs-fields">${BLOCK_BODY[b.type](data, b, e)}</div>
               </div>`;
 
@@ -173,7 +180,7 @@ function summary(data, e) {
     if (String(e.category || '').trim()) parts.push(esc(e.category));
     if (e.equipped === false) parts.push('not equipped');
     for (const b of itemBlocks(e)) {
-        if (b.type === 'attack') parts.push(`${esc(b.damage || 'attack')} ${b.use === 'melee' ? 'melee' : esc(b.use || '')}`);
+        if (b.type === 'attack') parts.push(`${esc(b.damage || 'attack')}${b.dmgType ? ` ${esc(b.dmgType)}` : ''} ${b.use === 'ranged' || b.use === 'utility' ? 'ranged' : 'melee'}${hitsOf(b) !== 'roll' ? ` (${HITS_LABEL[hitsOf(b)]})` : ''}`);
         if (b.type === 'defense') parts.push(b.kind === 'block' ? 'block' : `armor ${esc(b.value || 0)}${b.slots ? ` (${esc(b.slots)})` : ''}`);
         if (b.type === 'modifier' && Number(b.amount)) parts.push(`${Number(b.amount) > 0 ? '+' : ''}${esc(b.amount)} ${esc(modTargetLabel(b.target, statLabel))}`);
         if (b.type === 'ability' && b.name) parts.push(esc(b.name));
@@ -203,12 +210,12 @@ const itemCard = (data, acts) => (e, i) => {
                   ${field('Weight', `<input class="text_pole gs-f" type="number" min="0" step="0.1" data-list="equipment" data-field="weight" value="${esc(e.weight)}">`, 'Each. Counts toward encumbrance.', 'gs-fnum')}
                   ${field('Value', `<input class="text_pole gs-f" type="number" min="0" data-list="equipment" data-field="value" value="${esc(e.value)}">`, 'Each.', 'gs-fnum')}
                   ${field('Equipped', `<input type="checkbox" class="gs-equip" ${e.equipped === false ? '' : 'checked'}>`, 'Worn / in hand.', 'gs-fnum')}
-                  ${field('Hands', `<select class="text_pole gs-f" data-list="equipment" data-field="hands">${[['', '1 (not set)'], ['1', '1'], ['2', '2']].map(([v, l]) => `<option value="${v}"${String(e.hands ?? '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`, 'How many hands it takes to hold (Equipment tab). Two-handed fills both hands.', 'gs-fnum')}
+                  ${isWeapon(e) ? field('Hands', `<select class="text_pole gs-f" data-list="equipment" data-field="hands">${[['', '1 (not set)'], ['1', '1'], ['2', '2']].map(([v, l]) => `<option value="${v}"${String(e.hands ?? '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`, 'How many hands it takes to hold (Equipment tab). Only weapons are held. Two-handed fills both hands.', 'gs-fnum') : ''}
                   ${field('Effects', effectsField(e.effects, 'gs-f', 'data-list="equipment" data-field="effects"', 'e.g. fire-damage; resist cold'), 'Effects of the item: on every attack of it, and on whoever carries it. The name never does anything.', 'gs-ffull')}
                   ${field('Story notes', `<input class="text_pole gs-f" data-list="equipment" data-field="effect" value="${esc(e.effect)}" placeholder="Looks, history… (sent to the AI)">`, 'For the AI only. Combat reads the blocks.', 'gs-ffull')}
                 </div>
                 ${(Array.isArray(e.blocks) ? e.blocks : []).map(blockHtml(data, e)).join('')}
-                <div class="gs-addblocks"><span class="gs-dim">Add block:</span>${Object.keys(BLOCK_LABEL).map(t => `<button class="menu_button gs-addblock" data-type="${t}" title="${esc(BLOCK_HINT[t])}">+ ${BLOCK_LABEL[t]}</button>`).join('')}</div>` : ''}
+                <div class="gs-addblocks"><span class="gs-dim">Add block:</span>${ADD_BUTTONS.map(([t, use, label]) => `<button class="menu_button gs-addblock" data-type="${t}"${use ? ` data-use="${use}"` : ''} title="${esc(BLOCK_HINT[use || t])}">+ ${label}</button>`).join('')}</div>` : ''}
               </div>`;
 };
 
@@ -219,6 +226,7 @@ export const inventory = (data, c) => {
             <h5>Inventory <span class="gs-dim" data-calc="inv">${inventoryLabel(c)}</span></h5>
             ${data.equipment.map(itemCard(data, acts)).join('') || emptyRow('Empty.')}
             ${effectsDatalist()}
+            ${dmgTypesDatalist()}
             <datalist id="gs-cats">${CATEGORIES.map(x => `<option>${x}</option>`).join('')}</datalist>
             <datalist id="gs-slots">${SLOT_SUGGESTIONS.map(x => `<option>${x}</option>`).join('')}</datalist>
             ${rules().itemPresets.length ? `<div class="gs-addblocks"><span class="gs-dim">${esc(rules().name || 'Rules')} items:</span>${rules().itemPresets.map((p, k) => `<button class="menu_button gs-additem" data-rulepreset="${k}" title="Preset from your rules">+ ${esc(p.name)}</button>`).join('')}</div>` : ''}

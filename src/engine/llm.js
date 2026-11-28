@@ -1,6 +1,7 @@
 // Build a sheet from the "sheet" object the LLM writes for new NPCs.
 // The LLM is asked for numbers and free-text names only (no book data).
-import { ABILITY_USES, ABILITY_FX, ABILITY_AIMS, ABILITY_STATS, resistAttrs } from './rules.js';
+import { TRAIT_KINDS } from './traits.js';
+import { ABILITY_FX, ABILITY_AIMS, ABILITY_STATS, resistAttrs } from './rules.js';
 import { attrKeys, defaultAttr, skillAttrs } from '../rules/ruleset.js';
 import { defaultSheet } from './sheet.js';
 import { setHeld } from './held.js';
@@ -9,6 +10,7 @@ import { num } from '../utils/number.js';
 import { libraryEffectsOnly } from '../integrations/combat.js';
 import { library, libraryRow, putLibraryEntry, autoAddItems } from '../library/store.js';
 import { bestMatch } from '../library/match.js';
+const lc = (s) => String(s ?? '').trim().toLowerCase();
 
 function addSkills(sh, g) {
     const attrs = skillAttrs();
@@ -31,7 +33,20 @@ function addTraits(sh, g) {
         if (typeof row === 'string') name = row;
         else if (Array.isArray(row)) { name = row[0]; effect = row.slice(1).find(x => typeof x === 'string') ?? ''; }
         else { name = row?.name; effect = row?.effect ?? row?.notes ?? ''; effects = effectsText(row?.effects); }
-        if (name) sh.traits.push({ name: String(name), effect: effect ? String(effect) : '', ...(effects ? { effects } : {}) });
+        if (!name) continue;
+        // a trait of the traits library: its kind, stats and effects come from there (the AI's note and effects are added)
+        const m = bestMatch(String(name), library('traits'));
+        if (m) {
+            const tr = libraryRow('traits', m.entry);
+            delete tr.auto;
+            if (effect && !tr.effect) tr.effect = String(effect);
+            if (effects) tr.effects = [tr.effects, effects].filter(Boolean).join('; ');
+            sh.traits.push(tr);
+            continue;
+        }
+        const kind = TRAIT_KINDS.includes(lc(row?.kind)) ? lc(row.kind) : '';
+        const stats = typeof row === 'object' && !Array.isArray(row) && row?.stats ? String(row.stats) : '';
+        sh.traits.push({ name: String(name), ...(kind ? { kind } : {}), ...(stats ? { stats } : {}), effect: effect ? String(effect) : '', ...(effects ? { effects } : {}) });
     }
 }
 
@@ -66,8 +81,11 @@ function equipmentItem(it) {
         name, qty: num(it.qty, 1) || 1, weight: digits(it.weight), value: digits(it.value),
         category: String(it.category ?? ''), stat, skill: String(it.skill ?? ''), effect: String(it.effect ?? ''),
         use: String(it.use ?? ''), range: digits(it.range), reach: digits(it.reach), ammo: String(it.ammo ?? ''),
+        damageType: String(it.damage_type ?? it.damageType ?? ''),
         ...([1, 2].includes(Number(it.hands)) ? { hands: Number(it.hands) } : {}),
     });
+    // only weapons are held: hands only on an item with an attack
+    if (!itemBlocksOf(item).some(b => b.type === 'attack')) delete item.hands;
     const fx = effectsText(it.effects);
     if (fx) item.effects = fx;
     return { item, fromLibrary: false };
@@ -104,7 +122,8 @@ function addAbilities(sh, g) {
             sh.abilities.push(ab);
             continue;
         }
-        const use = String(row.use ?? row.type ?? '').toLowerCase();
+        const use = String(row.use ?? row.delivery ?? '').toLowerCase();
+        const hitsSaid = String(row.hits ?? row.always_hits ?? '').toLowerCase();
         const fxRaw = String(row.fx ?? row.does ?? '').toLowerCase();
         const fx = ABILITY_FX.includes(fxRaw) ? fxRaw : (row.damage ? 'damage' : 'none');
         const aim = String(row.on ?? row.aim ?? row.target ?? '').toLowerCase();
@@ -112,14 +131,15 @@ function addAbilities(sh, g) {
         const resist = resistAttrs().find(r => r && r.toLowerCase() === String(row.resist ?? '').toLowerCase()) || '';
         sh.abilities.push({
             name: String(row.name), kind: String(row.kind ?? ''),
-            use: ABILITY_USES.includes(use) ? use : (fx === 'damage' || fx === 'stun' || fx === 'disarm' ? 'ranged' : 'utility'),
+            use: use === 'melee' ? 'melee' : 'ranged',
             fx, aim: ABILITY_AIMS.includes(aim) ? aim : '',
-            skill: String(row.skill ?? ''), damage: String(row.damage ?? row.amount ?? ''),
+            skill: String(row.skill ?? ''), damage: String(row.damage ?? row.amount ?? ''), dmgType: String(row.damage_type ?? row.damageType ?? '').trim().toLowerCase(),
             stat: ABILITY_STATS.includes(stat) ? stat : '', mod: num(row.mod), duration: digits(row.turns ?? row.duration), resist,
             range: digits(row.range ?? row.reach), cost: digits(row.fp ?? row.cost), effect: String(row.effect ?? row.notes ?? ''), effects: effectsText(row.effects),
             dc: row.dc === undefined || row.dc === null ? '' : String(row.dc), save: String(row.save ?? '').toLowerCase() === 'half' ? 'half' : 'none',
             resource: String(row.resource ?? ''), defendWith: String(row.defendWith ?? row.defended_by ?? ''),
-            castTime: digits(row.castTime ?? row.cast_time), hits: /^(auto|yes|true|always)/i.test(String(row.hits ?? row.always_hits ?? '')) ? 'auto' : 'roll',
+            castTime: digits(row.castTime ?? row.cast_time), // hits: auto (always) · direct (rolled, no defense; an older "utility" delivery, or a non-attack ability) · roll
+            hits: /^(auto|yes|true|always)/.test(hitsSaid) ? 'auto' : hitsSaid === 'direct' || use === 'utility' || use === 'direct' || (!use && !['damage', 'stun', 'disarm'].includes(fx)) ? 'direct' : 'roll',
         });
     }
 }

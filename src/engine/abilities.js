@@ -1,9 +1,9 @@
 // Abilities: spells, psionics, powers or anything else the user calls them.
 // Each one is rolled against a skill or attribute and can work as an attack (ranged / melee) beside inventory weapons.
-import { ABILITY_USES, ABILITY_FX, ABILITY_AIMS, ABILITY_STATS, SAVE_RESULTS, resistAttrs } from './rules.js';
+import { ABILITY_USES, ABILITY_FX, ABILITY_AIMS, ABILITY_STATS, SAVE_RESULTS, resistAttrs, hitsOf } from './rules.js';
 import { rules, statLabel as keyLabel, role, defaultAttr, skillAttrs } from '../rules/ruleset.js';
 import { evalFormula } from '../rules/formula.js';
-import { weaponDamage } from './dice.js';
+import { weaponDamage, typedDamage } from './dice.js';
 import { expandFormulas } from './items.js';
 import { num } from '../utils/number.js';
 
@@ -67,7 +67,7 @@ export function computeAbilities(abilities, skills, attrVal, thrust, swing) {
         const use = abilityUse(ab);
         const fx = abilityFx(ab);
         const { level, via } = abilityLevel(ab, skills, attrVal);
-        const dice = weaponDamage(expandFormulas(ab.damage, attrVal), thrust, swing);
+        const dice = typedDamage(weaponDamage(expandFormulas(ab.damage, attrVal), thrust, swing), ab.dmgType);
         const dmg = fx === 'damage' ? dice : null;
         const amount = ['heal', 'fp', 'poison', 'bleed'].includes(fx) && dice ? { n: dice.n, sides: dice.sides, add: dice.add, text: dice.text.replace(/ \S+$/, '') } : null;
         const stat = ABILITY_STATS.includes(ab.stat) ? ab.stat : 'all';
@@ -79,8 +79,9 @@ export function computeAbilities(abilities, skills, attrVal, thrust, swing) {
         const dc = dcRaw === '' ? null : (Number.isFinite(Number(dcRaw)) ? Number(dcRaw) : evalFormula(dcRaw, attrVal, null));
         const save = SAVE_RESULTS.includes(ab.save) ? ab.save : 'none';
         const resource = resourceOf(ab.resource);
-        const out = { ...ab, use, fx, aim: abilityAim(ab), level, via, dmg, amount, stat, mod, duration, resist, range: num(ab.range), cost: Math.max(0, num(ab.cost)), resource, dc: dc === null ? null : Math.floor(dc), save,
-            castTime: Math.max(0, Math.round(num(ab.castTime, 0))), hits: ab.hits === 'auto' ? 'auto' : 'roll' };
+        // older sheets' delivery 'utility' (no defense): ranged, hits direct
+        const out = { ...ab, use: use === 'utility' ? 'ranged' : use, fx, aim: abilityAim(ab), level, via, dmg, amount, stat, mod, duration, resist, range: num(ab.range), cost: Math.max(0, num(ab.cost)), resource, dc: dc === null ? null : Math.floor(dc), save,
+            castTime: Math.max(0, Math.round(num(ab.castTime, 0))), hits: hitsOf(ab), dmgType: String(ab.dmgType ?? '').trim().toLowerCase() };
         out.fxText = fxText(out);
         return out;
     });
@@ -103,5 +104,6 @@ export function resourceOf(name) {
 export function abilityReachText(a) {
     if (a.use === 'ranged') return a.range > 0 ? `Range ${a.range}` : '';
     if (a.use === 'melee') return `Reach ${a.range > 0 ? a.range : 1}`;
+    if (a.hits === 'direct') return a.range > 0 ? `Range ${a.range}` : '';
     return a.range > 0 ? `Range ${a.range}` : '';
 }

@@ -15,7 +15,7 @@ This file describes exactly what the code reads. Everything else is ignored.
 3. After saving, these formulas are checked for **syntax only**: every `secondary[].base`, `basicLift`, `dodge`, `parry`, `block`, `armorClass` and `unskilled`. The check doesn't look at names, so a typo like `Stregth` passes the check and only fails when the sheet is computed. These formulas are **not checked at all**: `unarmedLevel`, `resources[].max`, and an ability's `dc`.
 4. A formula that fails at run time (unknown name, bad syntax, division by zero) gives **0** for a secondary stat's base. For `resources[].max` and `[bracket]` formulas in item text it gives **0**. For every other formula it gives **"not set"**: the sheet shows "—" and that feature switches off.
 
-Only the active template's name (an internal id made from it) is kept in the settings. **Built-in templates are never stored**: the only one, *None* (no rules), is read from the extension's code. Make your own template from it or import one. A template id that no longer exists (such as the removed *Generic (default)*) falls back to *None*. Your own templates are stored, and the active one is read by its id. Picking another template loads it into the sheet at once.
+Only the active template's name (an internal id made from it) is kept in the settings. **Built-in templates are never stored**: *Core rules* (the default) and *None* (no rules) are read from the extension's code. Make your own template from one of them or import one. A template id that no longer exists (such as the removed *Generic (default)*) falls back to *Core rules*. Your own templates are stored, and the active one is read by its id. Picking another template loads it into the sheet at once.
 
 Every key is optional. With no rules at all the sheet still works as a plain record: it stores what you type and rolls against any number.
 
@@ -124,7 +124,7 @@ If this list is empty, characters have no unarmed attacks and no unarmed Parry. 
 `name` is matched against skill names exactly (case is ignored), and the highest one on the sheet is used. `over` = that skill's level − the `defaultAttr` value. The bonus with the highest `over` that is reached adds `perDie × (number of thrust dice)` to every unarmed attack whose damage starts with `thr` or `sw`. Swing attacks also count thrust dice. That skill also gets a Parry (only when `unarmedAttacks` isn't empty).
 
 ### `woundMultipliers` (object, type → number) and `defaultDamageType` (text)
-Keys are lower-cased. Types that aren't listed multiply by 1. The keys are also listed to the LLM as the damage-type words it may use. `defaultDamageType` is used when damage text has no type word.
+Keys are lower-cased. Types that aren't listed multiply by 1. The keys are the **damage types**: offered in the *Damage type* field of attacks and abilities, and listed to the LLM as the `damage_type` words it may use. The Core rules list cut, pierce, blunt, fire, cold, shock, poison, arcane, necrotic and holy (all ×1). `defaultDamageType` is used when damage text has no type word.
 
 ### `resources` (list of `{ name, max }`)
 What abilities spend (FP, mana, spell slots…). `max` is a formula. The result is rounded down, with a minimum of 0. A formula that fails gives 0. When more than one resource is set, an ability has a *Paid from* field. If the list is empty there is one resource: the `stamina` stat, named after its label. `max` isn't checked when you save.
@@ -176,6 +176,9 @@ Without one, the rules say which hand is the off-hand:
 "hands": { "primary": "Right hand", "off": "Off-hand (left)" }
 ```
 
+### `skillHint` (text) and `skillExample` (number)
+What a skill level means on your scale, told to the LLM when it writes a sheet (`"attribute x 5 plus training, at most 99"`), and a typical trained level for its examples (`45`; empty: 12). The example sheets' skill levels are scaled to it.
+
 ### `itemPresets` (list of `{ name, category, qty, effect, hands, blocks }`)
 Your rule set's **New item** buttons in the inventory. `name` is the button's label only: the new item has no name until the user types one, and an item without a name isn't used or sent anywhere. `category` (a label only, it changes nothing), `qty`, `effect` and `hands` (1 or 2) are copied onto the item. `blocks` are the item's blocks (see *Items* below). A block with an unknown `type` is dropped. Fields left out get the defaults listed there.
 
@@ -199,31 +202,37 @@ Your rule set's **New item** buttons in the inventory. `name` is the button's la
 ```
 
 ### Items: blocks
-Every item is made of blocks. Each block is optional and can be repeated. Item fields: `name`, `qty` (default 1; 0 = not carried), `weight`, `value`, `category` (label only), `equipped` (default true), `hands` (1 or 2: how many hands it takes to hold; empty = 1; set per item in the inventory's *Hands* field, so a crossbow can be either), `effect` (the item's **notes**: text for the LLM; `{{macros}}` allowed), `effects` (the item's **Effects** field: rule effects, see *Effects*), `blocks`. Attack and ability blocks have their own `effects` too.
+Every item is made of blocks. Each block is optional and can be repeated. Item fields: `name`, `qty` (default 1; 0 = not carried), `weight`, `value`, `category` (label only), `equipped` (default true), `hands` (weapons only, 1 or 2: how many hands it takes to hold; empty = 1; set per item in the inventory's *Hands* field, so a crossbow can be either), `effect` (the item's **notes**: text for the LLM; `{{macros}}` allowed), `effects` (the item's **Effects** field: rule effects, see *Effects*), `blocks`. Attack and ability blocks have their own `effects` too.
 
 ### The Equipment tab (what is in hand)
-A tab on the character's card in NPC Book's scene (the in-scene card, for NPCs and for you), separate from the outfit. It has one dropdown per hand (named by `hands`), and a handedness choice when the rules have one. Every carried item can go in the primary hand; the off-hand takes one-handed items only, and is empty while a two-handed item is held. One item can't be in both hands unless there are two of it (`qty` 2+). It is stored on the sheet as `held: { primary, off }` (item names) and `handedness`.
+A tab on the character's card in NPC Book's scene (the in-scene card, for NPCs and for you), separate from the outfit. It has one dropdown per hand (named by `hands`), and a handedness choice when the rules have one. **Only weapons are held** (items with an attack block): every carried weapon can go in the primary hand; the off-hand takes one-handed weapons only, and is empty while a two-handed item is held. One item can't be in both hands unless there are two of it (`qty` 2+). It is stored on the sheet as `held: { primary, off }` (item names) and `handedness`.
 
-Only what is in hand can attack or parry in Combat Mode (with its `held.hands` rule): a shield blocks only in hand, and a dagger in the backpack can't be used until it is readied. Combat Mode reads `held` when a fight starts, and writes it back when the fight ends.
+Only what is in hand can attack or parry in Combat Mode (with its `held.hands` rule): a dagger in the backpack can't be used until it is readied. Other items are never held: a shield blocks without being in a hand. Combat Mode reads `held` when a fight starts, and writes it back when the fight ends.
 
-A character the LLM makes (Bestiary, new NPC) can say what it holds: an item with `"held": "primary"` or `"held": "off"`, and `"hands": 2` for a two-handed one.
+A character the LLM makes (Bestiary, new NPC) can say what it holds: a weapon with `"held": "primary"` or `"held": "off"`, and `"hands": 2` for a two-handed one (`hands` on anything else is dropped).
 ```json
 "equipment": [
-  { "name": "Shortsword", "hands": 1, "held": "primary", "damage": "sw+0 cut" },
-  { "name": "Shield", "hands": 1, "held": "off" },
-  { "name": "Dagger", "hands": 1 }
+  { "name": "Shortsword", "hands": 1, "held": "primary", "damage": "1d6+1", "damage_type": "cut" },
+  { "name": "Dagger", "hands": 1, "held": "off", "damage": "1d4", "damage_type": "pierce" },
+  { "name": "Shield", "category": "shield" }
 ]
 ```
-→ Shortsword in the primary hand, shield in the off-hand, the dagger carried but not held.
+→ Shortsword in the primary hand, dagger in the off-hand; the shield is carried (never held) and blocks.
 
 | Block `type` | Fields (default) |
 |---|---|
-| `attack` | `label`; `roll`: `skill` (default) or `fixed`; `skill`: a skill name, an attribute key or a secondary key; `level`: number or formula, used with `roll: "fixed"`; `damage`: damage text (grammar below; `sw` / `thr` from `damageTable`; `[formula]` parts are worked out from the character, e.g. `1d8+[floor((Str-10)/2)]`); `use`: `melee` (default), `ranged` or `utility`; `range`: yards (for melee: reach, default 1); `hits`: `roll` (default) or `auto` (always hits, no roll or defense). Counts while the item is carried. |
+| `attack` | On the sheet: **Name (optional)** · **Rolled against** · **Skill used** · **Damage** · **Damage type** · **Reach** (melee) or **Range** (ranged) · **Hits** · Effects. Fields: `label`; `roll`: `skill` (default) or `fixed`; `skill`: a skill name, an attribute key or a secondary key; `level`: number or formula, used with `roll: "fixed"`; `damage`: damage text (grammar below; `sw` / `thr` from `damageTable`; `[formula]` parts are worked out from the character, e.g. `1d8+[floor((Str-10)/2)]`); `dmgType`: the damage type (any word; the rules' types are offered; it wins over a type word in `damage`); `use`: `melee` (default) or `ranged`, set by how the attack was made (*Melee weapon* / *Ranged weapon*, *+ Melee attack* / *+ Ranged attack*): there is no Delivery field; `range`: yards (for melee: reach, default 1); `hits`: `roll` (default: the target can defend) · `direct` (rolled, but no defense) · `auto` (always hits, no roll or defense). An older sheet's `use: "utility"` reads as ranged, hits direct. Counts while the item is carried. |
 | `defense` | `kind`: `armor` (default) or `block`. For `armor`: `value` = armor points, `slots` = where it is worn, a comma list (`"torso, arms"`; empty or `all` = everywhere). For `block`: `value` = bonus added to the Block, `skill` = what it rolls with (as for `attack`). Counts only while the item is equipped. |
 | `modifier` | `amount`: a number; `target`: `item:attack`, `item:damage`, `item:both`, `item:armor`, `item:block` (this item only), `attack`, `damage`, `armor`, `dodge`, `parry`, `block`, `armorClass` (everything), `attr:<attribute key>`, `sec:<secondary key>`, `skill:<skill name>`; `when`: `equipped` (default), `carried` or `always`. |
 | `ability` | The ability fields listed under *Abilities* below, plus `roll`: `fixed` (default) or `skill`, and `level` (number or formula, used with `roll: "fixed"`). `resource: "charges:<name>"` pays the cost from this item's `charges` block of that name. Counts while the item is equipped. |
 | `charges` | `name` (default `Charges`); `left` (empty = unlimited); `max`. |
 | `consumes` | `from`: `item` (default) or `pool`; `item`: the name of another inventory item (arrows…); `pool`: a resource name (FP, mana, HP…); `per`: amount used per attack (default 1). An attack whose ammo has run out is not offered. |
+
+### Traits (positive and negative)
+A trait row has a **name**, a **kind** (positive, negative or neither), **stats**, **notes** and **effects**:
+- **Stats** are always-on stat changes, written `Body +3; Limb Health -1; Dodge +1`: an attribute or a secondary stat by its key or label, `dodge` / `parry` / `block` / `armor` / `AC`, else a skill by its name. They count everywhere, like an item's Modifier block: *Might* `Body +3` raises Health and everything worked out from Body. A ✓ after the field shows it reads (hover for what it changes), a ? that it doesn't.
+- **Effects** (with Combat Mode) are what the trait does in a fight: `bloodless` (can't bleed), `no-condition: Blinded`, `berserk` (a state that starts on a trigger and ends on its own), or any effect of your own in Combat Mode's effects library.
+- The LLM writes traits as `["Name", "note"]` or `{"name", "kind", "stats", "effect"}`.
 
 ### Effects (what a row does by rule)
 Traits, items, item attack and ability blocks, and abilities each have an optional **Effects** field (`effects`): effect names with their arguments, one per line or separated by `;`: `name arg1 arg2` or `name: one argument with spaces`. A `{{name arg}}` in a row's **notes** (`effect`) counts the same.
@@ -243,11 +252,11 @@ Where an effect is written decides what it applies to (Combat Mode): on a **trai
 ### `macros` (old): effects written in the rules
 Effects used to be defined here. They now live in Combat Mode's effects library (see *Effects* above, and NPC-Book-Combat/RULES.md → *Effects library*, which lists every field). An old template's `macros` are still read and sent with each character, and Combat Mode copies them into its library once; new templates leave the key out.
 
-## Items library and abilities library
-Items and abilities you define once and add to any sheet (Extensions → NPC Book - Character Sheet):
-- **Edit** opens the sheet's own Inventory or Abilities editor on the library, so a library item has blocks exactly like one on a sheet. **Import / Export** read and write JSON: `{ "format": "npcbook-sheet-items", "version": 1, "items": [ … ] }` (abilities: `npcbook-sheet-abilities`, `abilities`); a bare list, or a sheet with `equipment` / `abilities`, imports too.
-- On a sheet: **Add item** (Inventory) and **+ From library** (Abilities) search the library and add a copy. **Create item** is the item editor as before (Blank, Melee weapon, Ranged weapon…). The bookmark button on a sheet row saves it to its library.
-- **New characters from the LLM**: the LLM is told the library names. Each item it writes is matched to the items library by name: a library name matches when all of its words are in the LLM's name (whole words, plurals ignored, "short sword" = "shortsword"), and the longest match wins. "Shortsword +1 of the north" uses your *Shortsword* (not *Sword*): its blocks and numbers, with the LLM's name, qty and effects. Abilities match the abilities library the same way and keep the library's name. An item that matches nothing is built from what the LLM wrote and, when **Add new items the AI makes** is on, added to the items library (marked AI), like a new NPC to NPC Book's library.
+## Items, abilities and traits libraries
+Items, abilities and traits you define once and add to any sheet (Extensions → NPC Book - Character Sheet):
+- **Edit** opens the sheet's own Inventory or Abilities editor on the library, so a library item has blocks exactly like one on a sheet. **Import / Export** read and write JSON: `{ "format": "npcbook-sheet-items", "version": 1, "items": [ … ] }` (abilities: `npcbook-sheet-abilities`, `abilities`; traits: `npcbook-sheet-traits`, `traits`); a bare list, or a sheet with `equipment` / `abilities`, imports too.
+- On a sheet: **Add item** (Inventory) and **+ From library** (Abilities, Traits) search the library and add a copy. **Create item** is the item editor as before (Blank, Melee weapon, Ranged weapon…). The bookmark button on a sheet row saves it to its library.
+- **New characters from the LLM**: the LLM is told the library names. Each item it writes is matched to the items library by name: a library name matches when all of its words are in the LLM's name (whole words, plurals ignored, "short sword" = "shortsword"), and the longest match wins. "Shortsword +1 of the north" uses your *Shortsword* (not *Sword*): its blocks and numbers, with the LLM's name, qty and effects. Abilities and traits match their libraries the same way and keep the library's name (a library trait brings its kind, stats and effects; the LLM's note is kept when the library's has none). An item that matches nothing is built from what the LLM wrote and, when **Add new items the AI makes** is on, added to the items library (marked AI), like a new NPC to NPC Book's library.
 
 ### `sheetXml` (`{ stats, level, cost }`)
 - `stats`: lines of `{ tag, of }`. `tag` is the XML name the LLM sees and must be key-like. `of` is an attribute key, a secondary key or `lift`. Secondary stats you don't list go on one extra line. If there are no lines and no secondary stats, no `<stats>` block is sent.
@@ -267,11 +276,13 @@ Items and abilities you define once and add to any sheet (Extensions → NPC Boo
   - An armor divisor in brackets after the type, `2d cut (2)` or `1d pi (0.5)`, is sent with the damage as `div` (Combat Mode uses it when `armorDivisors` is on).
   - The type word is any lower-case letters, `+` or `-` (`pi++`, `pi-`). Only the first type word is read.
 - **Abilities**: these fields are set on the sheet, not in the rules.
-  - `use` is ranged, melee or utility.
+  - `use` (Delivery) is ranged or melee (an older `utility` reads as ranged, hits direct).
+  - `hits` is roll (the target can defend), direct (rolled, no defense) or auto (always: no roll, defense or resistance).
+  - `dmgType` (Damage type) is the damage's type, for damage abilities.
   - `fx` is damage, heal, fp, buff, debuff, stun, disarm, haste, poison, bleed or none.
   - `aim` is enemy, ally, self or any.
   - `stat` is attack, defense, skill, resist, dr, move or all.
-  - The other fields are `name`, `kind`, `skill`, `damage`, `range`, `effect`, `duration` (turns; default 3, or 1 for stun), `mod` (0 or empty = +2 for buff, −2 for debuff, 1 for haste), `resist` (an attribute or secondary key), `dc`, `save` (none or half), `castTime`, `hits` (roll or auto), `defendWith`, `cost` and `resource`.
+  - The other fields are `name`, `kind`, `skill`, `damage`, `range`, `effect`, `duration` (turns; default 3, or 1 for stun), `mod` (0 or empty = +2 for buff, −2 for debuff, 1 for haste), `resist` (an attribute or secondary key), `dc`, `save` (none or half), `castTime`, `defendWith` (with hits roll: which defenses work), `cost` and `resource`.
   - The ability's level: a *skill* field that is an attribute or secondary key gives that value; one that names a skill on the sheet gives its level; one that names anything else gives `unskilled`. Only an empty *skill* field tries a skill named like the ability first, then `unskilled`.
 - **Macros** in trait, item or ability text: `{{name}}`, `{{name arg}}`, `{{name arg1 arg2}}`, `{{name:arg}}`, `{{name=arg}}` or `{{name a, b}}`. Searched: a trait's name and effect; an item's name and effect; an ability's (or ability block's) name, kind and effect. A macro is sent with `from` = the trait, item or ability it was written on, so its attack fields apply to that attack or ability. What they do comes from `macros` (above) and Combat Mode's rules pack; only `{{extra-turn}}` / `{{extra-turn:N}}` is built in.
 
@@ -330,4 +341,4 @@ The **Rules templates** block works the same in Roll Dice, NPC Book - Character 
 - **Save** (bottom right) writes the box back into the picked template and puts it in use. **Revert** throws your changes away. Switching to another template with unsaved changes asks first.
 - **Import** makes a new template from a `.json` file (named after the file). **Export** downloads the box as `.json`.
 
-Formula syntax problems are listed under the box. The built-in **None (no rules)** is `{}`: the sheet only adds up what you type in.
+Formula syntax problems are listed under the box. The built-in **Core rules** (the default) are the core system: Body, Mind and Personality (1-10, 5 = average; rolled at × 5 on 1d100); Health = 5 + Body; Limb Health = Health ÷ 3; Max Fatigue = 10 + (Body + Mind) ÷ 2 (the resource spells and reactions are paid from); Initiative = Body + Mind (sent as speed: Combat Mode's side order); Appearance in steps of 20 (a social modifier); Move 5; Defense (AC) = the worn armor's value; untrained skills at Body × 5; skills are typed in as attribute × 5 plus training, at most 99. No skills or items are defined. It goes with Roll Dice's *Core d100* pack and Combat Mode's *Core rules*. The built-in **None (no rules)** is `{}`: the sheet only adds up what you type in.

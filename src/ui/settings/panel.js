@@ -66,7 +66,7 @@ function mountRules(html) {
 
 function mountLibraries(html) {
     const box = html.find('#gs_libraries');
-    for (const kind of ['items', 'abilities']) {
+    for (const kind of ['items', 'abilities', 'traits']) {
         const el = $(libraryBlockHtml(kind));
         box.append(el);
         bindLibraryBlock(el, kind, librarySection(kind));

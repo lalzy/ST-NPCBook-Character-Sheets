@@ -9,10 +9,10 @@ export function defaultSheet() {
         enabled: false, // per character: only enabled sheets are sent / used
         attrs: Object.fromEntries(attrKeys().map(k => [k, base])),
         sec: {},        // { [secondary key]: steps above / below its base }
-        traits: [],     // { name, effect }
+        traits: [],     // { name, kind: positive|negative|'', stats: "Body +3; Dodge -1", effect (notes), effects } (see traits.js)
         skills: [],     // { name, attr, level }
         equipment: [],  // { name, qty, weight (each), value (each), category (label only), equipped, effect, blocks: [...] } (see items.js)
-        abilities: [],  // { name, kind, use: ranged|melee|utility, skill, damage, range, cost, resource, dc, save, defendWith, castTime, hits: roll|auto, effect }
+        abilities: [],  // { name, kind, use: ranged|melee, skill, damage, dmgType, range, cost, resource, dc, save, defendWith, castTime, hits: roll|direct|auto, effect }
         hpRolls: [],    // HP dice rolled so far (rules hpRoll), one per level
         reactions: [],  // { name, groups: [{ who, mod }] }
         notes: '',
@@ -30,12 +30,20 @@ export function isBlankSheet(s) {
         && !(s?.traits?.length) && !(s?.skills?.length) && !(s?.equipment?.length) && !(s?.abilities?.length) && !(s?.reactions?.length);
 }
 
+/** Older sheets' delivery 'utility' (no defense) is now ranged, hits direct (kept: hits always). Changes it in place. */
+function undirect(x) {
+    if (!x || typeof x !== 'object' || x.use !== 'utility') return;
+    x.use = 'ranged';
+    if (x.hits !== 'auto') x.hits = 'direct';
+}
+
 export function normalizeSheet(s) {
     const d = defaultSheet();
     const o = { ...d, ...(s || {}) };
     o.attrs = { ...d.attrs, ...(s?.attrs || {}) };
     o.sec = { ...(s?.sec || {}) };
     for (const k of ['traits', 'skills', 'equipment', 'abilities', 'reactions', 'hpRolls']) o[k] = Array.isArray(s?.[k]) ? s[k] : [];
+    for (const x of [...o.abilities, ...o.equipment.flatMap(e => (Array.isArray(e?.blocks) ? e.blocks : []))]) undirect(x);
     o.held = { primary: String(s?.held?.primary ?? '').trim(), off: String(s?.held?.off ?? '').trim() };
     o.handedness = String(s?.handedness ?? '').trim();
     return o;

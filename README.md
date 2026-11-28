@@ -28,6 +28,12 @@ To open current character(or user)'s stat sheet, click on the chat sheet and pre
 Press the ![Generate Icon](https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/icon.svg) button ontop of the character bar in the chat to toggle on/off character-sheet generation on new NPCs.
 
 
+### Items and abilities libraries
+**Extensions → NPC Book Character Sheet** has an **items library** and an **abilities library** (Edit, Import, Export). On a sheet, **Add item** and **+ From library** search them; **Create item** builds a new one as before. Items the LLM gives new NPCs are matched to the items library by name ("Shortsword +1 of the north" gets your Shortsword), and new ones are added to it. See [RULES.md](RULES.md) → *Items library and abilities library*.
+
+### Effects
+With **Combat Mode** installed, an ability's or item's **Effects** are picked from Combat Mode's effects library (a searchable list), so every effect is one you defined there. Without Combat Mode they are free text.
+
 # LLM Fine-Tuning
 This extention will work better if you fine-tune your own model, to this end here is how the character-sheet is sent to the LLM so you can use this to generate your training data
 

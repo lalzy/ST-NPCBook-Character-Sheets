@@ -1,0 +1,45 @@
+// Traits: positive or negative qualities (Might, Weakness, Undead, Berserk…). A trait row is
+// { name, kind: 'positive' | 'negative' | '', stats, effect (notes), effects }:
+//   stats    always-on stat modifiers, written "Body +3; Limb Health -1; Dodge +1" (attributes, secondary stats,
+//            skills or the defenses by name or key); they count everywhere on the sheet, like an item's Modifier block
+//   effects  Combat Mode effects (behaviour in a fight: immune to bleeding, a berserk state that starts on a trigger…)
+import { attrKeys, secondaryList, statLabel } from '../rules/ruleset.js';
+import { MOD_TARGETS_ALL } from './items.js';
+
+export const TRAIT_KINDS = ['positive', 'negative'];
+
+const lc = (s) => String(s ?? '').trim().toLowerCase();
+const squash = (s) => lc(s).replace(/[^a-z0-9]+/g, '');
+
+/** One "Name +n" part's target: an attribute, a secondary stat, a defense / armor key, else a skill by that name. */
+export function statTarget(name) {
+    const n = squash(name);
+    if (!n) return '';
+    const attr = attrKeys().find(k => squash(k) === n || squash(statLabel(k)) === n);
+    if (attr) return `attr:${attr}`;
+    const sec = secondaryList().find(x => squash(x.key) === n || squash(x.label) === n);
+    if (sec) return `sec:${sec.key}`;
+    const fixed = MOD_TARGETS_ALL.find(k => squash(k) === n || (k === 'armorClass' && ['ac', 'defense'].includes(n)));
+    if (fixed) return fixed;
+    return `skill:${String(name).trim()}`;
+}
+
+/** "Body +3; Limb Health -1" → [{ target, amount, label }]; parts that don't read are left out. */
+export function parseTraitStats(text) {
+    const out = [];
+    for (const part of String(text ?? '').split(/[;,\n]+/)) {
+        const m = part.trim().match(/^(.*?)\s*([+-−]\s*\d+(?:\.\d+)?)$/);
+        if (!m || !m[1].trim()) continue;
+        const amount = Number(m[2].replace(/\s+/g, '').replace('−', '-'));
+        const target = statTarget(m[1]);
+        if (target && amount) out.push({ target, amount, label: m[1].trim() });
+    }
+    return out;
+}
+
+/** The always-on modifiers of every trait (as compute's item modifiers: { i, target, amount }; i = 'trait:<n>'). */
+export function traitMods(traits) {
+    const out = [];
+    (traits || []).forEach((t, n) => { for (const m of parseTraitStats(t?.stats)) out.push({ i: `trait:${n}`, target: m.target, amount: m.amount }); });
+    return out;
+}

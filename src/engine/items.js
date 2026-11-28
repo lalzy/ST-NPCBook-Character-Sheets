@@ -1,6 +1,7 @@
 // Inventory items built from blocks. An item is name, qty, weight, value, category (a free-text label only), equipped,
 // effect (story notes for the AI) and any number of blocks, each optional and repeatable:
-//   attack    { type, label, roll: skill|fixed, skill, level, damage, use: melee|ranged|utility, range, hits: roll|auto }
+//   attack    { type, label, roll: skill|fixed, skill, level, damage, dmgType, use: melee|ranged, range, hits: roll|direct|auto }
+//             (use is set by how the attack was made: a melee or a ranged weapon; hits direct = rolled, but no defense)
 //   defense   { type, kind: armor|block, value, slots, skill }
 //   modifier  { type, amount, target, when: equipped|carried|always }
 //   ability   { type, …the fields of an ability, roll: skill|fixed, level }
@@ -26,10 +27,10 @@ const lc = (s) => String(s ?? '').trim().toLowerCase();
 
 
 export const NEW_BLOCK = {
-    attack: () => ({ type: 'attack', label: '', roll: 'skill', skill: '', level: '', damage: '', use: 'melee', range: 0, hits: 'roll' }),
+    attack: () => ({ type: 'attack', label: '', roll: 'skill', skill: '', level: '', damage: '', dmgType: '', use: 'melee', range: 0, hits: 'roll' }),
     defense: () => ({ type: 'defense', kind: 'armor', value: '', slots: '', skill: '' }),
     modifier: () => ({ type: 'modifier', amount: '', target: 'item:attack', when: 'equipped' }),
-    ability: () => ({ type: 'ability', name: '', kind: '', roll: 'fixed', level: '', skill: '', use: 'ranged', fx: 'damage', aim: '', damage: '', stat: '', mod: 0, duration: 0, resist: '', dc: '', save: 'none', defendWith: '', castTime: 0, hits: 'roll', range: 0, cost: 0, resource: '', effect: '' }),
+    ability: () => ({ type: 'ability', name: '', kind: '', roll: 'fixed', level: '', skill: '', use: 'ranged', fx: 'damage', aim: '', damage: '', dmgType: '', stat: '', mod: 0, duration: 0, resist: '', dc: '', save: 'none', defendWith: '', castTime: 0, hits: 'roll', range: 0, cost: 0, resource: '', effect: '' }),
     charges: () => ({ type: 'charges', name: 'Charges', left: '', max: '' }),
     consumes: () => ({ type: 'consumes', from: 'item', item: '', pool: '', per: 1 }),
 };
@@ -67,17 +68,19 @@ export function blocksFromText(e) {
     const cat = String(e?.category || '');
     const stat = String(e?.stat || '');
     const useSaid = lc(e?.use ?? e?.delivery);
+    const dmgType = lc(e?.damageType ?? e?.damage_type ?? e?.dmgType);
     const range = num(e?.range, 0) > 0 ? num(e.range) : 0;
     const reach = num(e?.reach, 0) > 0 ? num(e.reach) : 0;
     const ammo = String(e?.ammo ?? '').trim();
     // how it attacks: what the LLM said ("use"), else ranged when it has a range or ammo, or its category says so
-    const use = ['melee', 'ranged', 'utility'].includes(useSaid) ? useSaid
+    const use = ['melee', 'ranged'].includes(useSaid) ? useSaid
         : (range || ammo || RANGED_CATEGORY.test(cat)) ? 'ranged' : 'melee';
+    const direct = useSaid === 'utility' || useSaid === 'direct';
     const weapon = String(e?.name || '').trim() && (/weapon|shield|ranged|melee/i.test(cat) || ['melee', 'ranged', 'utility'].includes(useSaid) || range > 0 || !!ammo);
     const shield = /shield/i.test(cat);
     if (weapon) {
         if (!shield || hasDice(stat)) {
-            out.push({ ...NEW_BLOCK.attack(), skill: String(e.skill || ''), damage: stat, use, range: use === 'melee' ? reach : range });
+            out.push({ ...NEW_BLOCK.attack(), skill: String(e.skill || ''), damage: stat, dmgType, use, range: use === 'melee' ? reach : range, ...(direct ? { hits: 'direct' } : {}) });
             if (ammo) out.push({ ...NEW_BLOCK.consumes(), item: ammo, per: Math.max(1, num(e.ammoPer ?? e.ammo_per, 1)) });
         }
         if (shield) out.push({ ...NEW_BLOCK.defense(), kind: 'block', value: '', skill: String(e.skill || '') });
@@ -99,7 +102,7 @@ export function blocksFromText(e) {
  * the story notes, so they still apply. stat and skill are not kept.
  */
 export function itemFromText(e) {
-    const { stat = '', skill, use, range, reach, ammo, ammoPer, ammo_per, delivery, ...item } = e || {};
+    const { stat = '', skill, use, range, reach, ammo, ammoPer, ammo_per, delivery, damageType, damage_type, dmgType, ...item } = e || {};
     item.blocks = blocksFromText(e);
     const macros = String(stat).match(/\{\{[^}]*\}\}/g);
     if (macros) {

@@ -11,13 +11,15 @@ const withSettings = (stored) => {
     return es;
 };
 
-test('new install: None by id (the only built-in); the removed Generic id falls back to None', () => {
+test('new install: Core rules by id (the default built-in); None is the other; an unknown id falls back to Core', () => {
     let es = withSettings(undefined);
-    assert.deepEqual(activeRules(), {});
-    assert.equal(es[MODULE].rulesTemplates.active, 'builtin:none');
+    assert.equal(activeRules().name, 'Core rules');
+    assert.equal(es[MODULE].rulesTemplates.active, 'builtin:core');
     assert.ok(!('rules' in es[MODULE]));
-    es = withSettings({ rulesTemplates: { active: 'builtin:generic', items: {} } });
+    es = withSettings({ rulesTemplates: { active: 'builtin:none', items: {} } });
     assert.deepEqual(activeRules(), {});
+    es = withSettings({ rulesTemplates: { active: 'builtin:generic', items: {} } });
+    assert.equal(activeRules().name, 'Core rules');
     // an older install's stored rules: kept as a template of its own
     es = withSettings({ rules: structuredClone(GENERIC_RULES) });
     assert.equal(activeRules().name, GENERIC_RULES.name);

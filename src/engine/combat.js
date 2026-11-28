@@ -3,7 +3,8 @@ import { rules, woundMult, defaultAttr, skillAttrs } from '../rules/ruleset.js';
 import { evalFormula } from '../rules/formula.js';
 import { normalizeSheet } from './sheet.js';
 import { compute } from './compute.js';
-import { parseDice, weaponDamage } from './dice.js';
+import { parseDice, weaponDamage, typedDamage } from './dice.js';
+import { hitsOf } from './rules.js';
 import { num } from '../utils/number.js';
 import { abilityReachText, untrainedLevel } from './abilities.js';
 import { itemBlocks, isEquipped, isCarried, modSum, ammoOf, poolCostsOf, expandFormulas } from './items.js';
@@ -54,7 +55,7 @@ function itemLevel(b, e, c) {
     return { level: u.level, via: u.via };
 }
 
-const rangeOf = (b) => (b.use === 'melee' ? null : num(b.range) > 0 ? num(b.range) : (b.use === 'utility' ? 1000 : null));
+const rangeOf = (b) => (b.use === 'melee' ? null : num(b.range) > 0 ? num(b.range) : (hitsOf(b) === 'direct' ? 1000 : null));
 const reachOf = (b) => (b.use === 'melee' ? (num(b.range) > 0 ? num(b.range) : 1) : null);
 
 /**
@@ -80,7 +81,8 @@ function weaponActions(sh, c, skillLevel, defBonus) {
         let parried = false;
         attacks.forEach((b, k) => {
             const { level, via } = itemLevel(b, w, c);
-            if (level === null && b.hits !== 'auto') return;
+            const hits = hitsOf(b);
+            if (level === null && hits !== 'auto') return;
             const label = String(b.label || '').trim();
             const named = attacks.length > 1 || label;
             const base = attacks.length > 1 ? `${name} ${label || `Attack ${k + 1}`}` : `${name} ${label}`;
@@ -88,11 +90,11 @@ function weaponActions(sh, c, skillLevel, defBonus) {
             const dmgName = named ? `${base} Damage` : `${name} Damage`;
             const toHit = modSum(mods, 'item:attack', i) + modSum(mods, 'item:both', i) + modSum(mods, 'attack');
             const dmgAdd = modSum(mods, 'item:damage', i) + modSum(mods, 'item:both', i) + modSum(mods, 'damage');
-            const dmg = weaponDamage(expandFormulas(b.damage, c.attrVal), c.thrust, c.swing);
+            const dmg = typedDamage(weaponDamage(expandFormulas(b.damage, c.attrVal), c.thrust, c.swing), b.dmgType);
             if (!noAmmo) {
                 actions.push({
                     group: 'Attack', kind: 'roll', name: atkName, target: (level ?? 0) + toHit, note: via,
-                    item: name, use: b.use || 'melee', ranged: b.use !== 'melee', range: rangeOf(b), reach: reachOf(b), hits: b.hits === 'auto' ? 'auto' : 'roll',
+                    item: name, use: b.use === 'melee' || !b.use ? 'melee' : 'ranged', ranged: !!b.use && b.use !== 'melee', range: rangeOf(b), reach: reachOf(b), hits,
                     ...(ammo.length ? { ammo } : {}),
                     ...(costs.length ? { cost: costs[0].per, resource: costs[0].pool, costs } : {}),
                 });
@@ -146,8 +148,8 @@ function unarmedActions(c, skillLevel, defBonus) {
 
 /**
  * Abilities (spells, psionics, powers…). Every ability becomes a usable option in Combat Mode:
- * a roll entry flagged `ability` carrying how it is delivered (use: ranged / melee can be defended against,
- * utility cannot), what it does (fx) and on whom (aim), plus a damage entry for damage abilities.
+ * a roll entry flagged `ability` carrying how it is delivered (use: ranged / melee; hits: roll = can be defended,
+ * direct = rolled with no defense, auto = always), what it does (fx) and on whom (aim), plus a damage entry for damage abilities.
  * An ability with fx none is still rolled in combat; the narration or the user decides what it does.
  */
 function abilityActions(c) {
@@ -166,7 +168,7 @@ function abilityActions(c) {
             stat: a.stat, mod: a.mod, duration: a.duration,
             amount: a.amount ? { n: a.amount.n, sides: a.amount.sides, add: a.amount.add } : null,
             ranged: a.use !== 'melee',
-            range: a.use === 'ranged' ? (a.range > 0 ? a.range : null) : a.use === 'utility' ? (a.range > 0 ? a.range : 1000) : null,
+            range: a.use === 'ranged' ? (a.range > 0 ? a.range : a.hits === 'direct' ? 1000 : null) : null,
             reach: a.use === 'melee' ? (a.range > 0 ? a.range : 1) : null,
             cost: a.cost, resource: a.resource || '', dc: a.dc, save: a.save, effect: String(a.effect || ''),
             castTime: a.castTime || 0, hits: a.hits || 'roll',

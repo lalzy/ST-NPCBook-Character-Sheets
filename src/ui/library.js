@@ -25,6 +25,7 @@ function download(obj, filename) {
 
 /** One line about an entry, for the search list. */
 function entryLine(kind, r) {
+    if (kind === 'traits') return [r.kind, r.stats, r.effects, r.effect].filter(Boolean).map(String).join(' · ');
     if (kind === 'abilities') return [r.kind, r.fx && r.fx !== 'none' ? r.fx : '', r.damage, r.use, r.cost ? `${r.cost} ${r.resource || ''}`.trim() : '', r.effects].filter(Boolean).map(String).join(' · ');
     const parts = [r.category];
     for (const b of itemBlocks(r)) {
@@ -110,7 +111,7 @@ export async function editLibrary(kind, renderSection) {
     const html = `
       <div class="gs-libedit">
         <h3>${K.label}</h3>
-        <small class="gs-dim">${kind === 'items' ? 'Items you can add to any sheet with Add item. Each is built from blocks, like on a sheet.' : 'Abilities you can add to any sheet with + From library.'} Levels shown here are for an empty sheet.</small>
+        <small class="gs-dim">${kind === 'items' ? 'Items you can add to any sheet with Add item. Each is built from blocks, like on a sheet.' : kind === 'traits' ? 'Traits you can add to any sheet with + From library: their stats count on the sheet, their effects in a fight.' : 'Abilities you can add to any sheet with + From library.'} Levels shown here are for an empty sheet.</small>
         <div class="gs-libhost gs-sheet"></div>
       </div>`;
     const popup = new c.Popup(html, c.POPUP_TYPE.CONFIRM, '', { okButton: 'Save', cancelButton: 'Cancel', wide: true, large: true, allowVerticalScrolling: true });
