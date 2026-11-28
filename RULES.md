@@ -15,7 +15,7 @@ This file describes exactly what the code reads. Everything else is ignored.
 3. After saving, these formulas are checked for **syntax only**: every `secondary[].base`, `basicLift`, `dodge`, `parry`, `block`, `armorClass` and `unskilled`. The check doesn't look at names, so a typo like `Stregth` passes the check and only fails when the sheet is computed. These formulas are **not checked at all**: `unarmedLevel`, `resources[].max`, and an ability's `dc`.
 4. A formula that fails at run time (unknown name, bad syntax, division by zero) gives **0** for a secondary stat's base. For `resources[].max` and `[bracket]` formulas in item text it gives **0**. For every other formula it gives **"not set"**: the sheet shows "—" and that feature switches off.
 
-Only the active template's name (an internal id made from it) is kept in the settings. **Built-in templates are never stored**: they are read from the extension's code each time it loads, so an update to *Generic (default)* reaches you with the extension. Your own templates are stored, and the active one is read by its id. Picking another template loads it into the sheet at once.
+Only the active template's name (an internal id made from it) is kept in the settings. **Built-in templates are never stored**: the only one, *None* (no rules), is read from the extension's code. Make your own template from it or import one. A template id that no longer exists (such as the removed *Generic (default)*) falls back to *None*. Your own templates are stored, and the active one is read by its id. Picking another template loads it into the sheet at once.
 
 Every key is optional. With no rules at all the sheet still works as a plain record: it stores what you type and rolls against any number.
 
@@ -226,7 +226,9 @@ A character the LLM makes (Bestiary, new NPC) can say what it holds: an item wit
 | `consumes` | `from`: `item` (default) or `pool`; `item`: the name of another inventory item (arrows…); `pool`: a resource name (FP, mana, HP…); `per`: amount used per attack (default 1). An attack whose ammo has run out is not offered. |
 
 ### Effects (what a row does by rule)
-Traits, items, item attack and ability blocks, and abilities each have an optional **Effects** field (`effects`): the names of effects your rules define (`macros` here or in Combat Mode's rules), with their arguments. One per line or separated by `;`: `name arg1 arg2` or `name: one argument with spaces`. A `{{name arg}}` in a row's **notes** (`effect`) counts the same.
+Traits, items, item attack and ability blocks, and abilities each have an optional **Effects** field (`effects`): effect names with their arguments, one per line or separated by `;`: `name arg1 arg2` or `name: one argument with spaces`. A `{{name arg}}` in a row's **notes** (`effect`) counts the same.
+
+**With Combat Mode installed, effects are picked, not typed.** Every effect is defined once in Combat Mode's **Effects library** (Extensions → NPC Book - Combat Mode → Effects library). The Effects field is then a list of chips with a search box over that library: pick `haste`, or pick `resist` and type its value (`resist cold`), then Enter. A name the library doesn't have is refused, and one already on a sheet that the library has lost is shown crossed out (it does nothing). Effects the LLM gives a new character are kept only when the library has them. **Without Combat Mode** the field is free text.
 
 **Only these two places count. A name never does anything**: an item called "Sword of Attack" gives no extra attack and a "Longsword of Fire" does no fire damage, unless its Effects say so. **Effects are optional**: a row can have none and only notes, which the LLM reads (a *Wish* spell: no effects, notes "The caster summons a genie who grants one wish."). Plain words in notes are never keywords for Combat Mode; only effects are.
 
@@ -238,16 +240,14 @@ Where an effect is written decides what it applies to (Combat Mode): on a **trai
 ```
 → Immune to cold; the longsword's swing does +1d6 fire (keyword `fire-damage`); Fireball has the keyword `fire` and a 5 yd area; Wish does nothing by rule and is narrated.
 
-### `macros` (list of definitions): home-brew macros
-What an effect (an Effects entry, or a `{{name}}` in notes) does, for example `{{haste}}` (actions doubled) or `{{immunity cold}}` (immune to attacks with the keyword `cold`). The sheet only finds the macros and sends them, with these definitions, to Roll Dice. **Combat Mode applies them.** The fields (`name`, `aliases`, `params`, `defaults`, `text`, `actions`, `actionsTimes`, `immune`, `damageTaken`, `mods`, `only`, `phase`, `body`, `pools`, `on` (triggers: reactions and home-brew callbacks), and the attack fields `area`, `frag`, `push`, `scale`, `deliver`…) are described in NPC-Book-Combat/RULES.md → `macros`. A definition in Combat's rules pack with the same name wins over one here.
+### `macros` (old): effects written in the rules
+Effects used to be defined here. They now live in Combat Mode's effects library (see *Effects* above, and NPC-Book-Combat/RULES.md → *Effects library*, which lists every field). An old template's `macros` are still read and sent with each character, and Combat Mode copies them into its library once; new templates leave the key out.
 
-Entries are stored as written. Only entries without a valid `name` (a letter first, then letters, digits and `-`) are dropped. When there are definitions, the LLM is told it may put them in a new character's `effects` fields, and that names do nothing by themselves.
-```json
-"macros": [
-  { "name": "haste", "params": ["times"], "defaults": { "times": "2" }, "text": "actions x{times}", "actionsTimes": "{TIMES}" },
-  { "name": "immunity", "params": ["keyword"], "text": "immune to {keyword}", "immune": ["{keyword}"] }
-]
-```
+## Items library and abilities library
+Items and abilities you define once and add to any sheet (Extensions → NPC Book - Character Sheet):
+- **Edit** opens the sheet's own Inventory or Abilities editor on the library, so a library item has blocks exactly like one on a sheet. **Import / Export** read and write JSON: `{ "format": "npcbook-sheet-items", "version": 1, "items": [ … ] }` (abilities: `npcbook-sheet-abilities`, `abilities`); a bare list, or a sheet with `equipment` / `abilities`, imports too.
+- On a sheet: **Add item** (Inventory) and **+ From library** (Abilities) search the library and add a copy. **Create item** is the item editor as before (Blank, Melee weapon, Ranged weapon…). The bookmark button on a sheet row saves it to its library.
+- **New characters from the LLM**: the LLM is told the library names. Each item it writes is matched to the items library by name: a library name matches when all of its words are in the LLM's name (whole words, plurals ignored, "short sword" = "shortsword"), and the longest match wins. "Shortsword +1 of the north" uses your *Shortsword* (not *Sword*): its blocks and numbers, with the LLM's name, qty and effects. Abilities match the abilities library the same way and keep the library's name. An item that matches nothing is built from what the LLM wrote and, when **Add new items the AI makes** is on, added to the items library (marked AI), like a new NPC to NPC Book's library.
 
 ### `sheetXml` (`{ stats, level, cost }`)
 - `stats`: lines of `{ tag, of }`. `tag` is the XML name the LLM sees and must be key-like. `of` is an attribute key, a secondary key or `lift`. Secondary stats you don't list go on one extra line. If there are no lines and no secondary stats, no `<stats>` block is sent.
@@ -326,6 +326,7 @@ The **Rules templates** block works the same in Roll Dice, NPC Book - Character 
 - **Dropdown**: your templates and the built-in ones. Picking one puts it in use at once.
 - **New** / **Duplicate** / **Rename** / **Delete** (the icons next to it): New and Duplicate ask for a name and make the new template the one in use. The name is never read from the JSON. Built-in templates can't be renamed, deleted or edited: use **Duplicate to edit**.
 - **The box**: the rules of the picked template. Problems are listed under it.
+- **Every key** (under the box, in Roll Dice and Combat Mode): the template as it is used, with every key its base or the defaults fill in. Read-only; it follows what you type.
 - **Save** (bottom right) writes the box back into the picked template and puts it in use. **Revert** throws your changes away. Switching to another template with unsaved changes asks first.
 - **Import** makes a new template from a `.json` file (named after the file). **Export** downloads the box as `.json`.
 

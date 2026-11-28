@@ -7,6 +7,9 @@ import { BLANK_TEMPLATE, normalizeRules, formulaError } from '../../engine/index
 import { settingsHtml } from './template.js';
 import { BUILT_INS } from '../../core/builtins.js';
 import { mountRulesTemplates } from '../rulesTemplates.js';
+import { libraryBlockHtml, bindLibraryBlock } from '../library.js';
+import { librarySection } from '../sheet/library.js';
+import { autoAddItems, setAutoAddItems } from '../../library/store.js';
 
 /** The settings panel line for the open chat: its sheet setting and where it comes from. */
 export function renderChatState() {
@@ -44,7 +47,7 @@ function mountRules(html) {
     const host = html.find('#gs_rules_tpl')[0];
     mountRulesTemplates(host, {
         prefix: 'gs',
-        intro: 'The extension starts with <b>Generic (default)</b>: a simple, playable rule set of its own (four attributes, a small damage table, item presets), not taken from any published game. Edit it, or pick <b>None</b> and fill in costs, tables and formulas from your own copy of the rules. New templates start with every key, empty. See RULES.md for a step-by-step guide.',
+        intro: 'The extension ships only <b>None</b> (no rules). Make a new template, or import one, and fill in costs, tables and formulas from your own copy of the rules. New templates start with every key, empty. See RULES.md for a step-by-step guide.',
         builtIns: BUILT_INS,
         newRules: () => JSON.parse(JSON.stringify(BLANK_TEMPLATE)),
         store: templateStore,
@@ -55,10 +58,22 @@ function mountRules(html) {
             ctx().saveSettingsDebounced();
             const r = applyRules();
             window.NPCBook?.refreshScene();
-            return r.macros.length ? `Home-brew macros: ${r.macros.map(m => `{{${m.name}}}`).join(', ')} (Combat Mode applies them).` : '';
+            return r.macros.length ? `These rules still define ${r.macros.length} effect(s): Combat Mode moves them into its effects library, where effects are defined now.` : '';
         },
         exportName: 'character-sheet-rules',
     });
+}
+
+function mountLibraries(html) {
+    const box = html.find('#gs_libraries');
+    for (const kind of ['items', 'abilities']) {
+        const el = $(libraryBlockHtml(kind));
+        box.append(el);
+        bindLibraryBlock(el, kind, librarySection(kind));
+    }
+    const auto = html.find('#gs_lib_auto');
+    auto.prop('checked', autoAddItems());
+    auto.on('change', () => setAutoAddItems(auto.prop('checked')));
 }
 
 export function mountSettings() {
@@ -69,6 +84,7 @@ export function mountSettings() {
     bind(html, '#gs_gen', 'generateForNew', 'checkbox');
     html.find('#gs_gen').on('change', () => { window.NPCBook?.refreshScene(); renderChatState(); });
     html.find('#gs_chatreset').on('click', () => { setChatChoice(undefined); renderChatState(); });
+    mountLibraries(html);
     mountRules(html);
     renderChatState();
 }

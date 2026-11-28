@@ -2,6 +2,8 @@ import { skillAttrs, ABILITY_KINDS, ABILITY_USES, ABILITY_FX, ABILITY_AIMS, ABIL
 import { esc } from '../../../utils/html.js';
 import { rollDice } from '../../../integrations/rollDice/index.js';
 import { emptyRow } from '../widgets.js';
+import { effectsField, effectsDatalist } from '../effectsPicker.js';
+import { isLibraryDraft } from '../../library.js';
 import { abilityLevelLabel } from '../labels.js';
 
 export const USE_LABEL = { ranged: 'Ranged (the target can defend)', melee: 'Melee (the target can defend)', utility: 'Direct (no defense)' };
@@ -28,7 +30,7 @@ const skillSelect = (data, a) => {
                 </select>`;
 };
 
-const rollAbilityBtn = (a) => (rollDice() && String(a.name || '').trim()
+const rollAbilityBtn = (a, lib) => (!lib && rollDice() && String(a.name || '').trim()
     ? `<button class="menu_button gs-ability-roll" data-name="${esc(a.name)}" title="Roll ${esc(a.name)}"><i class="fa-solid fa-wand-sparkles"></i></button>` : '');
 
 const DICE_HINT = { damage: '2d / 1d+1 / 5', heal: '2d', fp: '1d', poison: '1d4', bleed: '1' };
@@ -50,7 +52,7 @@ const abilityRow = (data) => (a, i) => {
                   ${cell('Level', `<span class="gs-level"><span data-calc="ability-${i}">${abilityLevelLabel(a)}</span></span>`)}
                   ${cell('Cost', `<input class="text_pole gs-f gs-num" type="number" min="0" data-list="abilities" data-field="cost" value="${esc(a.cost || '')}" placeholder="0" title="Cost per use">`, 'gs-abnum')}
                   ${pools.length > 1 ? cell('Paid from', `<select class="text_pole gs-f" data-list="abilities" data-field="resource">${options(pools, a.resource)}</select>`) : ''}
-                  <span class="gs-itembtns">${rollAbilityBtn(a)}<button class="menu_button gs-del" data-list="abilities" title="Remove">✕</button></span>
+                  <span class="gs-itembtns">${rollAbilityBtn(a, isLibraryDraft(data))}${isLibraryDraft(data) ? '' : `<button class="menu_button gs-libsave" data-kind="abilities" title="Save to the abilities library"><i class="fa-solid fa-bookmark"></i></button>`}<button class="menu_button gs-del" data-list="abilities" title="Remove">✕</button></span>
                 </div>
                 <div class="gs-abline">
                   ${cell('Does', `<select class="text_pole gs-f" data-list="abilities" data-field="fx">${options(ABILITY_FX, a.fx, x => FX_LABEL[x])}</select>`)}
@@ -69,7 +71,7 @@ const abilityRow = (data) => (a, i) => {
                   ${cell('On save', `<select class="text_pole gs-f" data-list="abilities" data-field="save" ${dis(!!a.resist && a.dc !== null)}>${options(SAVE_RESULTS, a.save, x => SAVE_LABEL[x])}</select>`)}
                 </div>
                 <div class="gs-abline">
-                  ${cell('Effects', `<input class="text_pole gs-f" data-list="abilities" data-field="effects" value="${esc(raw.effects ?? '')}" placeholder="Rule effects (your rules' macros), e.g. explosive 3; missile" title="Optional. What it does by rule, beside the Effect above. Separate with ;. Empty is fine: notes and the AI narrate the rest.">`, 'gs-abfull')}
+                  ${cell('Effects', effectsField(raw.effects, 'gs-f', 'data-list="abilities" data-field="effects"', 'e.g. explosive 3; missile'), 'gs-abfull')}
                   ${cell('Notes', `<input class="text_pole gs-f" data-list="abilities" data-field="effect" value="${esc(a.effect)}" placeholder="What it does in the story, limits, special cases… (sent to the AI)">`, 'gs-abfull')}
                 </div>
               </div>`;
@@ -79,6 +81,8 @@ export const abilities = (data, c) => `
           <section>
             <h5>Abilities <span class="gs-dim">spells, psionics, powers…</span></h5>
             ${c.abilities.map(abilityRow(data)).join('') || emptyRow('None. Abilities are spells, psionics, powers or natural attacks that are not inventory items. In Combat Mode they can damage, heal, restore stamina, buff, debuff, stun, disarm, grant extra actions, poison or cause bleeding, or just be rolled and narrated.')}
+            ${effectsDatalist()}
             <datalist id="gs-abkinds">${ABILITY_KINDS.map(x => `<option>${x}</option>`).join('')}</datalist>
-            <button class="menu_button gs-add" data-list="abilities">+ Ability</button>
+            ${isLibraryDraft(data) ? '' : '<button class="menu_button gs-libadd" data-kind="abilities" title="Search the abilities library"><i class="fa-solid fa-magnifying-glass"></i> + From library</button>'}
+            <button class="menu_button gs-add" data-list="abilities">+ New ability</button>
           </section>`;

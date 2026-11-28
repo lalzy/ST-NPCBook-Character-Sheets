@@ -1,5 +1,4 @@
-// The default rule set: generic, not taken from any published game. Four attributes, simple formulas, a small damage
-// table, and item presets for the inventory. Every number is meant to be edited (Settings → Rules).
+// Test fixture: the old "Generic (default)" sheet rules, removed from the extension (only None ships).
 // Rolls: a skill or attribute is a target number (10 = average, 14 = expert); Roll Dice's game system decides the dice.
 export const GENERIC_RULES = {
     name: 'Generic',

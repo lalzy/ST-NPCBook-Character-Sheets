@@ -6,7 +6,7 @@ export const EXT_ID = 'NPC_Book_character_sheet';
 export const TITLE = 'NPC Book - Character Sheet';
 
 
-/** New installs start with the generic rule set (Settings → Rules: pick another template or edit it). */
+/** New installs start with None (Settings → Rules: make or import your own template). */
 // rules: only the active template's id is stored (rulesTemplates); the rules are read by it (core/context.js activeRules)
 export const DEFAULTS = { enabled: true, sendXml: true, generateForNew: true };
 

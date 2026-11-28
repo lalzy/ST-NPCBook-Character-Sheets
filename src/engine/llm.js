@@ -6,6 +6,9 @@ import { defaultSheet } from './sheet.js';
 import { setHeld } from './held.js';
 import { itemFromText } from './items.js';
 import { num } from '../utils/number.js';
+import { libraryEffectsOnly } from '../integrations/combat.js';
+import { library, libraryRow, putLibraryEntry, autoAddItems } from '../library/store.js';
+import { bestMatch } from '../library/match.js';
 
 function addSkills(sh, g) {
     const attrs = skillAttrs();
@@ -33,35 +36,74 @@ function addTraits(sh, g) {
 }
 
 /** An `effects` value (a list or text) as the sheet stores it: "name args; name args". */
-const effectsText = (v) => (Array.isArray(v) ? v.map(x => String(x ?? '').trim()).filter(Boolean).join('; ') : String(v ?? '').trim());
+// With Combat Mode, only effects its effects library has are kept (an unknown name would do nothing)
+const effectsText = (v) => libraryEffectsOnly(Array.isArray(v) ? v.map(x => String(x ?? '').trim()).filter(Boolean).join('; ') : String(v ?? '').trim()).kept;
 
 const digits = (v) => num(String(v ?? '').replace(/[^\d.]/g, ''));
 
+/**
+ * The item for one equipment entry: the best match in the items library (its blocks and numbers, the AI's name, qty and
+ * effects), else built from what the AI wrote (and added to the items library when that is on).
+ */
+function equipmentItem(it) {
+    const name = String(typeof it === 'string' ? it : it?.name ?? '').trim();
+    const m = bestMatch(name, library('items'));
+    if (m) {
+        const item = libraryRow('items', m.entry);
+        delete item.auto;
+        item.name = name;
+        if (typeof it === 'object' && Number(it.qty) > 0) item.qty = num(it.qty, 1);
+        const fx = typeof it === 'object' ? effectsText(it.effects) : '';
+        if (fx) item.effects = [item.effects, fx].filter(Boolean).join('; ');
+        if (typeof it === 'object' && it.effect) item.effect = [item.effect, String(it.effect)].filter(Boolean).join(' ');
+        item.equipped = true;
+        return { item, fromLibrary: true };
+    }
+    if (typeof it === 'string') return { item: { name: it, qty: 1, weight: 0, value: 0, category: '', effect: '', blocks: [] }, fromLibrary: false };
+    const armor = digits(it.armor);
+    const stat = String(it.stat ?? it.damage ?? '') || (armor ? `DR ${armor}` : '');
+    const item = itemFromText({
+        name, qty: num(it.qty, 1) || 1, weight: digits(it.weight), value: digits(it.value),
+        category: String(it.category ?? ''), stat, skill: String(it.skill ?? ''), effect: String(it.effect ?? ''),
+        use: String(it.use ?? ''), range: digits(it.range), reach: digits(it.reach), ammo: String(it.ammo ?? ''),
+        ...([1, 2].includes(Number(it.hands)) ? { hands: Number(it.hands) } : {}),
+    });
+    const fx = effectsText(it.effects);
+    if (fx) item.effects = fx;
+    return { item, fromLibrary: false };
+}
+
 function addEquipment(sh, g) {
     for (const it of Array.isArray(g.equipment) ? g.equipment : []) {
-        if (typeof it === 'string') sh.equipment.push({ name: it, qty: 1, weight: 0, value: 0, category: '', effect: '', blocks: [] });
-        else if (it?.name) {
-            const armor = digits(it.armor);
-            const stat = String(it.stat ?? it.damage ?? '') || (armor ? `DR ${armor}` : '');
-            sh.equipment.push(itemFromText({
-                name: String(it.name), qty: num(it.qty, 1) || 1, weight: digits(it.weight), value: digits(it.value),
-                category: String(it.category ?? ''), stat, skill: String(it.skill ?? ''), effect: String(it.effect ?? ''),
-                ...([1, 2].includes(Number(it.hands)) ? { hands: Number(it.hands) } : {}),
-            }));
-            const fx = effectsText(it.effects);
-            if (fx) sh.equipment[sh.equipment.length - 1].effects = fx;
-            // "held": "primary" / "off" (or true = the primary hand): what it has in hand when we meet it
-            const h = String(it.held ?? '').trim().toLowerCase();
-            if (h === 'primary' || h === 'true' || h === 'main' || h === 'yes') sh.held.primary = sh.held.primary || String(it.name);
-            else if (h === 'off' || h === 'offhand' || h === 'off-hand') sh.held.off = sh.held.off || String(it.name);
-        }
+        if (!(typeof it === 'string' ? it.trim() : it?.name)) continue;
+        const { item, fromLibrary } = equipmentItem(it);
+        sh.equipment.push(item);
+        // a new item the AI made: into the items library (like a new NPC into NPC Book's library), so it can be reused
+        if (!fromLibrary && autoAddItems() && (itemBlocksOf(item).length || String(item.category || '').trim())) putLibraryEntry('items', { ...item, qty: 1 }, { replace: false, auto: true });
+        if (typeof it !== 'object') continue;
+        // "held": "primary" / "off" (or true = the primary hand): what it has in hand when we meet it
+        const h = String(it.held ?? '').trim().toLowerCase();
+        if (h === 'primary' || h === 'true' || h === 'main' || h === 'yes') sh.held.primary = sh.held.primary || String(item.name);
+        else if (h === 'off' || h === 'offhand' || h === 'off-hand') sh.held.off = sh.held.off || String(item.name);
     }
 }
+
+const itemBlocksOf = (e) => (Array.isArray(e?.blocks) ? e.blocks : []);
 
 function addAbilities(sh, g) {
     for (const it of Array.isArray(g.abilities) ? g.abilities : []) {
         const row = Array.isArray(it) ? { name: it[0], kind: it[1], use: it[2], damage: it[3], range: it[4], fp: it[5] } : (typeof it === 'string' ? { name: it } : it);
         if (!row?.name) continue;
+        // an ability of the abilities library: how it works comes from there (the AI's effects are added)
+        const m = bestMatch(String(row.name), library('abilities'));
+        if (m) {
+            const ab = libraryRow('abilities', m.entry);
+            delete ab.auto;
+            const fx = effectsText(row.effects);
+            if (fx) ab.effects = [ab.effects, fx].filter(Boolean).join('; ');
+            sh.abilities.push(ab);
+            continue;
+        }
         const use = String(row.use ?? row.type ?? '').toLowerCase();
         const fxRaw = String(row.fx ?? row.does ?? '').toLowerCase();
         const fx = ABILITY_FX.includes(fxRaw) ? fxRaw : (row.damage ? 'damage' : 'none');

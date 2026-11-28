@@ -40,8 +40,8 @@ export const EMPTY_RULES = Object.freeze({
     roles: {},               // which of your keys does what: { damage, defaultAttr, health, stamina, speed, move }
     itemPresets: [],         // [{ name, category, qty, blocks: [{ type, …block fields }] }]: the "New item" buttons of this rule set
                              // (e.g. a melee weapon with swing + thrust attacks); damage / level fields may use formulas in [brackets]
-    macros: [],              // home-brew macros: what {{name args}} in trait / item text does. [{ name, aliases, params, defaults, text,
-                             // actions, actionsTimes, immune, damageTaken, mods }]. Sent with each character; Combat Mode applies them
+    macros: [],              // old: effects written in the rules. Effects now live in Combat Mode's effects library; these are
+                             // still read (and moved into that library once by Combat Mode) but new templates leave them out
     hands: { primary: '', off: '', handedness: [] }, // the Equipment tab's hands: names of the primary hand and the off-hand
                              // ('' = "Primary hand" / "Off-hand"); handedness: [{ name, primary, off }] = a choice per character
                              // (e.g. right- / left-handed) that names its hands. Labels only: nothing is enforced
@@ -64,7 +64,6 @@ export const BLANK_TEMPLATE = {
     sheetXml: { stats: [[{ tag: '', of: '' }]], level: '', cost: '' },
     roles: { damage: '', defaultAttr: '', health: '', stamina: '', speed: '', move: '' },
     itemPresets: [{ name: '', category: '', blocks: [{ type: 'attack', use: 'melee', damage: '' }] }],
-    macros: [{ name: '', params: [], text: '' }],
 };
 
 const KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;

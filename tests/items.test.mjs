@@ -123,7 +123,7 @@ test('rules itemPresets: kept from the rules; formulas in [brackets]; Consumes c
 });
 
 test('the generic default rules load, compute a sheet and give working item presets', async () => {
-    const { GENERIC_RULES } = await import('../src/rules/generic.js');
+    const { GENERIC_RULES } = await import('./fixtures/generic-rules.mjs');
     const { rules, formulaError } = await import('../src/engine/index.js');
     setRules(GENERIC_RULES);
     const r = rules();

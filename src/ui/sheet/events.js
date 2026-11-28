@@ -4,9 +4,11 @@ import { num } from '../../utils/number.js';
 import { rollFromSheet, rollablesFor } from '../../integrations/rollDice/index.js';
 import { setSecFromValue, stepValue, setListField, addRow, removeRow, addGroup, rollHp, addItem, addBlock, removeBlock, setBlockField } from './mutations.js';
 import { openItems, ITEM_PRESETS } from './sections/inventory.js';
+import { bindEffectsPickers } from './effectsPicker.js';
+import { pickFromLibrary, saveToLibrary } from '../library.js';
 
 /** Edits that change which rows/options exist need a full redraw. */
-const REDRAW_ON_CHANGE = 'select.gs-f, .gs-f[data-list="equipment"][data-field="name"], .gs-f[data-list="equipment"][data-field="qty"], select.gs-bf, .gs-bf[data-field="name"], .gs-bf[data-field="dc"], .gs-bf[data-field="left"], .gs-f[data-list="equipment"][data-field="category"], .gs-f[data-list="skills"][data-field="name"], .gs-f[data-list="skills"][data-field="points"], .gs-f[data-list="abilities"][data-field="name"]';
+const REDRAW_ON_CHANGE = '.gs-fxval, select.gs-f, .gs-f[data-list="equipment"][data-field="name"], .gs-f[data-list="equipment"][data-field="qty"], select.gs-bf, .gs-bf[data-field="name"], .gs-bf[data-field="dc"], .gs-bf[data-field="left"], .gs-f[data-list="equipment"][data-field="category"], .gs-f[data-list="skills"][data-field="name"], .gs-f[data-list="skills"][data-field="points"], .gs-f[data-list="abilities"][data-field="name"]';
 
 export function bindSheetEvents(host, data, who, { draw, refresh }) {
     const reactionOf = (el) => data.reactions[Number($(el).closest('.gs-reaction').data('i'))];
@@ -118,4 +120,22 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
     });
 
     host.on('input.gs', '.gs-notes', (e) => { data.notes = e.target.value; });
+
+    // Libraries: add from the items / abilities library (search), save a row to its library
+    host.on('click.gs', '.gs-libadd', async (e) => {
+        e.preventDefault();
+        const kind = String($(e.currentTarget).data('kind'));
+        let added = 0;
+        await pickFromLibrary(kind, data, (row) => { added++; if (kind === 'items') openItems.add(row); });
+        if (added) draw();
+    });
+    host.on('click.gs', '.gs-libsave', (e) => {
+        e.preventDefault();
+        const kind = String($(e.currentTarget).data('kind'));
+        const i = Number($(e.currentTarget).closest('[data-i]').data('i'));
+        const row = (kind === 'items' ? data.equipment : data.abilities)[i];
+        if (row) saveToLibrary(kind, row);
+    });
+
+    bindEffectsPickers(host);
 }

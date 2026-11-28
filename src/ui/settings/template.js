@@ -17,6 +17,12 @@ export const settingsHtml = () => `
           <div class="gs-chatrow"><span id="gs_chatstate" class="gs-dim"></span> <button class="menu_button" id="gs_chatreset">Use default in this chat</button></div>
           <small>Open an NPC card (NPC Book top-bar button) → <b>Sheet</b> tab. Your own sheet: click your card in the scene bar → <b>Character sheet</b>. Each character's sheet has its own <b>Enable sheet</b> switch (off by default); only enabled sheets are sent. Untouched sheets are never sent.</small>
 
+          <hr>
+          <div id="gs_libraries">
+            <small>Items and abilities you define once and add to any sheet by search (<b>Add item</b>, <b>+ From library</b>). New items the AI makes are matched to the items library by name (an AI's "Shortsword +1 of the north" uses your Shortsword).</small>
+            <label class="checkbox_label"><input type="checkbox" id="gs_lib_auto"> Add new items the AI makes (not in the library) to the items library</label>
+          </div>
+          <hr>
           <div id="gs_rules_tpl"></div>
         </div>
       </div>

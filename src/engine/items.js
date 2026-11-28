@@ -56,6 +56,9 @@ function textCovers(stat) {
     return m[1].split(/\s*(?:,|\/|&|\band\b)\s*/i).map(x => x.trim().toLowerCase()).filter(Boolean);
 }
 
+/** Categories that mean a ranged weapon (a label the LLM writes: "ranged weapon", "bow", "firearm"…). */
+const RANGED_CATEGORY = /\b(ranged|missile|bows?|crossbows?|slings?|guns?|firearms?|pistols?|rifles?|thrown)\b/i;
+
 const hasDice = (stat) => /^\s*(?:sw|swing|thr|thrust|\d+d\d*|[+-]?\d+(?!\s*(?:d|%)))/i.test(String(stat ?? '')) && !/^\s*(?:DR|armou?r|DB|AC)\b/i.test(String(stat ?? ''));
 
 /** Blocks for an item described by text (category, stat and skill), as the LLM writes it. */
@@ -63,10 +66,20 @@ export function blocksFromText(e) {
     const out = [];
     const cat = String(e?.category || '');
     const stat = String(e?.stat || '');
-    const weapon = String(e?.name || '').trim() && /weapon|shield|ranged|melee/i.test(cat);
+    const useSaid = lc(e?.use ?? e?.delivery);
+    const range = num(e?.range, 0) > 0 ? num(e.range) : 0;
+    const reach = num(e?.reach, 0) > 0 ? num(e.reach) : 0;
+    const ammo = String(e?.ammo ?? '').trim();
+    // how it attacks: what the LLM said ("use"), else ranged when it has a range or ammo, or its category says so
+    const use = ['melee', 'ranged', 'utility'].includes(useSaid) ? useSaid
+        : (range || ammo || RANGED_CATEGORY.test(cat)) ? 'ranged' : 'melee';
+    const weapon = String(e?.name || '').trim() && (/weapon|shield|ranged|melee/i.test(cat) || ['melee', 'ranged', 'utility'].includes(useSaid) || range > 0 || !!ammo);
     const shield = /shield/i.test(cat);
     if (weapon) {
-        if (!shield || hasDice(stat)) out.push({ ...NEW_BLOCK.attack(), skill: String(e.skill || ''), damage: stat, use: /ranged/i.test(cat) ? 'ranged' : 'melee' });
+        if (!shield || hasDice(stat)) {
+            out.push({ ...NEW_BLOCK.attack(), skill: String(e.skill || ''), damage: stat, use, range: use === 'melee' ? reach : range });
+            if (ammo) out.push({ ...NEW_BLOCK.consumes(), item: ammo, per: Math.max(1, num(e.ammoPer ?? e.ammo_per, 1)) });
+        }
         if (shield) out.push({ ...NEW_BLOCK.defense(), kind: 'block', value: '', skill: String(e.skill || '') });
     }
     if (textArmorItem(e) && parseDR(stat) > 0) out.push({ ...NEW_BLOCK.defense(), kind: 'armor', value: parseDR(stat), slots: textCovers(stat).join(', ') });
@@ -86,7 +99,7 @@ export function blocksFromText(e) {
  * the story notes, so they still apply. stat and skill are not kept.
  */
 export function itemFromText(e) {
-    const { stat = '', skill, ...item } = e || {};
+    const { stat = '', skill, use, range, reach, ammo, ammoPer, ammo_per, delivery, ...item } = e || {};
     item.blocks = blocksFromText(e);
     const macros = String(stat).match(/\{\{[^}]*\}\}/g);
     if (macros) {
@@ -132,8 +145,27 @@ export function modTargets(skills = []) {
 /** Armor slots of a defense block: "torso, arms" → ['torso', 'arms']. */
 export const slotList = (b) => String(b?.slots ?? '').split(/\s*(?:,|\/|&|\band\b)\s*/i).map(x => x.trim().toLowerCase()).filter(Boolean);
 
-/** Find an inventory item by name (case ignored). */
-export const findItem = (equipment, name) => (equipment || []).find(e => lc(e.name) && lc(e.name) === lc(name)) || null;
+/** Singular form of one word ("arrows" → "arrow", "bolts" → "bolt"), for loose name matches. */
+const single = (w) => (w.length > 3 ? w.replace(/ies$/, 'y').replace(/s$/, '') : w);
+const words = (s) => lc(s).split(/[^a-z0-9]+/).filter(Boolean).map(single);
+
+/**
+ * Find an inventory item by name: the exact name first (case ignored), else the same words with plurals ignored
+ * ("Arrow" finds "Arrows"), else an item whose name holds all of those words ("Arrows" finds "Bundle of arrows").
+ */
+export function findItem(equipment, name) {
+    const list = (equipment || []).filter(e => lc(e.name));
+    const want = lc(name);
+    if (!want) return null;
+    const exact = list.find(e => lc(e.name) === want);
+    if (exact) return exact;
+    const w = words(want);
+    if (!w.length) return null;
+    const key = w.join(' ');
+    const same = list.find(e => words(e.name).join(' ') === key);
+    if (same) return same;
+    return list.find(e => { const ew = words(e.name); return w.every(x => ew.includes(x)); }) || null;
+}
 
 /** Ammo a weapon uses: [{ item, per, left }] (left = that item's qty; 0 when it is missing). */
 export function ammoOf(equipment, e) {

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { activeRules, applyRules } from '../src/core/context.js';
-import { GENERIC_RULES } from '../src/rules/generic.js';
+import { GENERIC_RULES } from './fixtures/generic-rules.mjs';
 import { MODULE } from '../src/core/constants.js';
 
 const withSettings = (stored) => {
@@ -11,13 +11,16 @@ const withSettings = (stored) => {
     return es;
 };
 
-test('new install: Generic by id; an older stale copy of Generic goes back to the built-in and is dropped', () => {
+test('new install: None by id (the only built-in); the removed Generic id falls back to None', () => {
     let es = withSettings(undefined);
-    assert.deepEqual(activeRules(), GENERIC_RULES);
-    assert.equal(es[MODULE].rulesTemplates.active, 'builtin:generic');
+    assert.deepEqual(activeRules(), {});
+    assert.equal(es[MODULE].rulesTemplates.active, 'builtin:none');
     assert.ok(!('rules' in es[MODULE]));
-    es = withSettings({ rules: { name: GENERIC_RULES.name, attributes: [] } });
-    assert.deepEqual(activeRules(), GENERIC_RULES);
+    es = withSettings({ rulesTemplates: { active: 'builtin:generic', items: {} } });
+    assert.deepEqual(activeRules(), {});
+    // an older install's stored rules: kept as a template of its own
+    es = withSettings({ rules: structuredClone(GENERIC_RULES) });
+    assert.equal(activeRules().name, GENERIC_RULES.name);
     assert.ok(!('rules' in es[MODULE]));
     applyRules();
 });

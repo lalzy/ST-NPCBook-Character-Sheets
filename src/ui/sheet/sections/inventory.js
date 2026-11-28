@@ -9,6 +9,8 @@ import {
     ammoOf, combatActions, resourceNames, consumablePools, rules, ABILITY_FX, ABILITY_AIMS, ABILITY_USES, ABILITY_STATS, SAVE_RESULTS, DICE_FX, resistAttrs,
 } from '../../../engine/index.js';
 import { emptyRow } from '../widgets.js';
+import { effectsField, effectsDatalist } from '../effectsPicker.js';
+import { isLibraryDraft } from '../../library.js';
 import { inventoryLabel, encumbranceLine } from '../labels.js';
 import { USE_LABEL, FX_LABEL, SAVE_LABEL, AIM_LABEL, STAT_LABEL } from './abilities.js';
 
@@ -70,7 +72,7 @@ function attackBlock(data, b) {
     ${field('Delivery', bSel('use', opts(ABILITY_USES, b.use || 'melee', x => USE_LABEL[x])), 'Melee can be parried. Direct: no defense.')}
     ${field(melee ? 'Reach' : 'Range', `<input class="text_pole gs-bf" type="number" min="0" data-field="range" value="${esc(b.range || '')}" placeholder="${melee ? '1' : 'any'}">`, melee ? 'Empty = 1.' : 'In your rules\' unit.', 'gs-fnum')}
     ${field('Hits', bSel('hits', opts(['roll', 'auto'], b.hits || 'roll', x => (x === 'auto' ? 'always (no roll)' : 'roll'))), 'Always: no attack roll or defense.')}
-    ${field('Effects', bIn(b, 'effects', '', 'e.g. fire-damage'), 'Rule effects of this attack only (your rules\' macros). Separate with ;', 'gs-ffull')}`;
+    ${field('Effects', effectsField(b.effects, 'gs-bf', 'data-field="effects"', 'e.g. fire-damage'), 'Effects of this attack only.', 'gs-ffull')}`;
 }
 
 function defenseBlock(data, b) {
@@ -119,7 +121,7 @@ function abilityBlock(data, b, e) {
     ${field('Hits', bSel('hits', opts(['roll', 'auto'], b.hits || 'roll', x => (x === 'auto' ? 'always' : 'roll'))), 'Always: no roll, defense or resistance.')}
     ${field('Cost', bIn(b, 'cost', 'type="number" min="0"', '0'), 'Per use.', 'gs-fnum')}
     ${field('Paid from', bSel('resource', `<option value="">${pools.length ? '(first pool)' : '— nothing'}</option>${opts(pools.map(p => p[0]), b.resource, x => pools.find(p => p[0] === x)?.[1] || x)}`), 'Your rules\' pools, or this item\'s charges.')}
-    ${field('Effects', bIn(b, 'effects', '', 'e.g. explosive 3; missile'), 'Rule effects of this ability (your rules\' macros). Separate with ;', 'gs-ffull')}
+    ${field('Effects', effectsField(b.effects, 'gs-bf', 'data-field="effects"', 'e.g. explosive 3; missile'), 'Effects of this ability.', 'gs-ffull')}
     ${field('Story notes', bIn(b, 'effect', '', 'How it looks, limits… (sent to the AI)'), 'For the AI only.', 'gs-ffull')}`;
 }
 
@@ -149,7 +151,9 @@ const blockHtml = (data, e) => (b, bi) => `
 
 /** Roll buttons for an item: one per attack, one per item ability (when Roll Dice is installed). */
 function itemButtons(data, e, i, acts) {
-    if (!rollDice() || !String(e.name || '').trim()) return '';
+    if (isLibraryDraft(data)) return '';
+    const save = `<button class="menu_button gs-libsave" data-kind="items" title="Save to the items library"><i class="fa-solid fa-bookmark"></i></button>`;
+    if (!rollDice() || !String(e.name || '').trim()) return save;
     const name = String(e.name).trim();
     const out = [];
     for (const a of acts.filter(x => x.group === 'Attack' && x.item === name)) {
@@ -158,7 +162,7 @@ function itemButtons(data, e, i, acts) {
     for (const a of acts.filter(x => x.ability && x.item === name)) {
         out.push(`<button class="menu_button gs-ability-roll" data-name="${esc(a.name)}" data-i="${i}" title="Roll ${esc(a.name)}"><i class="fa-solid fa-wand-sparkles"></i> ${esc(a.name.replace(` (${name})`, ''))}${a.charges && a.charges.left !== null ? ` (${a.charges.left})` : ''}</button>`);
     }
-    return out.join('');
+    return out.join('') + save;
 }
 
 /** One-line summary shown on a closed card. */
@@ -200,7 +204,7 @@ const itemCard = (data, acts) => (e, i) => {
                   ${field('Value', `<input class="text_pole gs-f" type="number" min="0" data-list="equipment" data-field="value" value="${esc(e.value)}">`, 'Each.', 'gs-fnum')}
                   ${field('Equipped', `<input type="checkbox" class="gs-equip" ${e.equipped === false ? '' : 'checked'}>`, 'Worn / in hand.', 'gs-fnum')}
                   ${field('Hands', `<select class="text_pole gs-f" data-list="equipment" data-field="hands">${[['', '1 (not set)'], ['1', '1'], ['2', '2']].map(([v, l]) => `<option value="${v}"${String(e.hands ?? '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`, 'How many hands it takes to hold (Equipment tab). Two-handed fills both hands.', 'gs-fnum')}
-                  ${field('Effects', `<input class="text_pole gs-f" data-list="equipment" data-field="effects" value="${esc(e.effects ?? '')}" placeholder="e.g. fire-damage; immunity cold">`, 'Rule effects of the item (your rules\' macros): on every attack of it, and on whoever carries it. Separate with ;. The name never does anything.', 'gs-ffull')}
+                  ${field('Effects', effectsField(e.effects, 'gs-f', 'data-list="equipment" data-field="effects"', 'e.g. fire-damage; resist cold'), 'Effects of the item: on every attack of it, and on whoever carries it. The name never does anything.', 'gs-ffull')}
                   ${field('Story notes', `<input class="text_pole gs-f" data-list="equipment" data-field="effect" value="${esc(e.effect)}" placeholder="Looks, history… (sent to the AI)">`, 'For the AI only. Combat reads the blocks.', 'gs-ffull')}
                 </div>
                 ${(Array.isArray(e.blocks) ? e.blocks : []).map(blockHtml(data, e)).join('')}
@@ -214,10 +218,12 @@ export const inventory = (data, c) => {
           <section>
             <h5>Inventory <span class="gs-dim" data-calc="inv">${inventoryLabel(c)}</span></h5>
             ${data.equipment.map(itemCard(data, acts)).join('') || emptyRow('Empty.')}
+            ${effectsDatalist()}
             <datalist id="gs-cats">${CATEGORIES.map(x => `<option>${x}</option>`).join('')}</datalist>
             <datalist id="gs-slots">${SLOT_SUGGESTIONS.map(x => `<option>${x}</option>`).join('')}</datalist>
             ${rules().itemPresets.length ? `<div class="gs-addblocks"><span class="gs-dim">${esc(rules().name || 'Rules')} items:</span>${rules().itemPresets.map((p, k) => `<button class="menu_button gs-additem" data-rulepreset="${k}" title="Preset from your rules">+ ${esc(p.name)}</button>`).join('')}</div>` : ''}
-            <div class="gs-addblocks"><span class="gs-dim">New item:</span>${Object.entries(ITEM_PRESETS).map(([k, p]) => `<button class="menu_button gs-additem" data-preset="${k}">+ ${p.label}</button>`).join('')}</div>
+            ${isLibraryDraft(data) ? '' : '<div class="gs-addblocks"><button class="menu_button gs-libadd" data-kind="items" title="Search the items library"><i class="fa-solid fa-magnifying-glass"></i> Add item</button><span class="gs-dim">from the items library</span></div>'}
+            <div class="gs-addblocks"><span class="gs-dim">Create item:</span>${Object.entries(ITEM_PRESETS).map(([k, p]) => `<button class="menu_button gs-additem" data-preset="${k}">+ ${p.label}</button>`).join('')}</div>
             <div class="gs-dim gs-encline" data-calc="encline">${encumbranceLine(c)}</div>
           </section>`;
 };

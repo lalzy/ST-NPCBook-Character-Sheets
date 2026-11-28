@@ -123,7 +123,7 @@ Items count as weapons when `category` matches `weapon|shield|ranged|melee`.
 `src/integrations/npcBook/prompt.js` builds the rule from the active config (attribute keys from `rules.attributes`; without attributes, skills are `["Skill name", 12]`). It asks only for numbers and invented names:
 
 ```
-"sheet": {"<attribute key>": n, …, "skills": [["Skill name", "<default attribute>", 12]], "traits": [["Trait name", "short note"]], "equipment": [{"name": "Item", "category": "weapon", "damage": "1d6+1", "weight": 2}], "abilities": [{"name": "Ability", "kind": "spell", "use": "ranged", "fx": "damage", "on": "enemy", "skill": "Ability", "damage": "2d", "range": 20, "fp": 2}]}
+"sheet": {"<attribute key>": n, …, "skills": [["Skill name", "<default attribute>", 12]], "traits": [["Trait name", "short note"]], "equipment": [{"name": "Item", "category": "weapon", "use": "melee", "damage": "1d6+1", "weight": 2}, {"name": "Bow", "category": "weapon", "use": "ranged", "damage": "1d6", "range": 60, "ammo": "Arrows", "hands": 2}, {"name": "Arrows", "category": "ammo", "qty": 20}], "abilities": [{"name": "Ability", "kind": "spell", "use": "ranged", "fx": "damage", "on": "enemy", "skill": "Ability", "damage": "2d", "range": 20, "fp": 2}]}
 ```
 
 Accepted shapes:
@@ -131,8 +131,9 @@ Accepted shapes:
 - Attributes: numbers, clamped to 1–99 and rounded.
 - `skills`: `[name, attr, level]`, `[name, level]`, `{ name, attr, level }`, or `{ "Name": level }` (with more than three items the last one is the level). Unknown attr → the default attribute.
 - `traits`: `[name, note]`, `{ name, effect }`, or a bare string (number items are ignored).
-- `equipment`: a string, or `{ name, qty, weight, value, category, damage | stat, armor, skill, effect }`.
-- `abilities`: `{ name, kind, use, fx, on | aim, skill, damage | amount, stat, mod, turns | duration, resist, range | reach, fp | cost, effect }`, `[name, kind, use, damage, range, fp]`, or a bare string.
+- `equipment`: a string, or `{ name, qty, weight, value, category, damage | stat, armor, skill, use, range, reach, ammo, hands, held, effect, effects }`. First the items library is searched by name (`src/library/match.js`: all words of a library name in the LLM's name, longest wins); a match gives the library item with the LLM's name, qty and effects. Otherwise blocks are made: an attack is `ranged` when `use` says so, or it has a `range` or `ammo`, or its category says ranged / bow / sling / gun / thrown…; `range` (ranged) or `reach` (melee) go on the attack; `ammo` adds a Consumes block. New items go into the items library when that setting is on.
+- `effects` (traits, items, abilities): with Combat Mode, only names its effects library has are kept.
+- `abilities`: a match in the abilities library (by name, as for items) is used as it is; else `{ name, kind, use, fx, on | aim, skill, damage | amount, stat, mod, turns | duration, resist, range | reach, fp | cost, effect }`, `[name, kind, use, damage, range, fp]`, or a bare string.
 
 The result is enabled.
 
