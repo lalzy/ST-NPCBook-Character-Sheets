@@ -2,7 +2,7 @@
 // uses without a skill field, and skill points turned into levels.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setRules, compute, combatActions, weaponSkill, itemFromText } from '../src/engine/index.js';
+import { setRules, compute, combatActions, weaponSkill, itemFromText, linkAttackSkills } from '../src/engine/index.js';
 
 const RULES = {
     attributes: [{ key: 'Dex', label: 'Dexterity' }, { key: 'Mind', label: 'Mind' }], attrBase: 10, roles: { defaultAttr: 'Dex' },
@@ -14,15 +14,16 @@ test('gearBonuses: a shield the LLM writes with "DB 2" adds to Block, Parry and 
     // the items as the LLM describes them, turned into blocks under the rules in force
     const sheet = () => ({ enabled: true, attrs: { Dex: 12 }, skills: [{ name: 'Shield', attr: 'Dex', level: 14 }, { name: 'Sword', attr: 'Dex', level: 12 }],
         equipment: [{ name: 'Round Shield', category: 'shield', stat: 'DB 2', qty: 1 }, { name: 'Sword', category: 'weapon', stat: 'sw cut', qty: 1 }, { name: 'Ring', category: 'valuable', stat: 'AC +1, DB 5', qty: 1 }].map(itemFromText) });
+    const linked = (sh) => linkAttackSkills(sh);
     setRules({ ...RULES, gearBonuses: [{ word: 'DB', categories: ['shield'], adds: ['block', 'parry', 'dodge'] }, { word: 'AC', adds: ['armorClass'] }] });
-    const all = sheet();
+    const all = linked(sheet());
     const acts = combatActions(all);
     assert.equal(target(acts, 'Block (Round Shield)'), 7 + 3 + 2);
     assert.equal(target(acts, 'Parry (Sword)'), 6 + 3 + 2);
     assert.equal(target(acts, 'Dodge'), 8 + 2);
     assert.equal(compute(all).ac, 10 + 1, 'the ring\'s AC counts, its DB does not (not a shield)');
     setRules({ ...RULES, gearBonuses: [{ word: 'DB', categories: ['shield'], adds: ['block'] }] });
-    const only = combatActions(sheet());
+    const only = combatActions(linked(sheet()));
     assert.equal(target(only, 'Block (Round Shield)'), 12);
     assert.equal(target(only, 'Parry (Sword)'), 9);
     assert.equal(target(only, 'Dodge'), 8);

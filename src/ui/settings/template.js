@@ -19,7 +19,7 @@ export const settingsHtml = () => `
 
           <hr>
           <div id="gs_libraries">
-            <small>Items, abilities and traits you define once and add to any sheet by search (<b>Add item</b>, <b>+ From library</b>). A trait carries its stats (Body +3) and its effects (what it does in a fight). New items the AI makes are matched to the items library by name (an AI's "Shortsword +1 of the north" uses your Shortsword).</small>
+            <small><b>Each rules template has its own libraries</b>: picking another template above switches to its items, abilities, traits and skills (its defaults and yours). Items, abilities, traits and skills you define once and add to any sheet by search (<b>Add item</b>, <b>+ From library</b>). A trait or skill carries its stat increases and decreases (Body +3) and its effects (what it does in a fight); a trait is positive unless set as negative. New items the AI makes are matched to the items library by name (an AI's "Shortsword +1 of the north" uses your Shortsword).</small>
             <label class="checkbox_label"><input type="checkbox" id="gs_lib_auto"> Add new items the AI makes (not in the library) to the items library</label>
           </div>
           <hr>

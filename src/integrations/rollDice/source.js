@@ -5,6 +5,7 @@ import { rules } from '../../rules/ruleset.js';
 import { normalizeSheet, combatActions, totalDR, compute, role, sheetMacros, armorList, heldOf, holdable, handLabels } from '../../engine/index.js';
 import { rollDice } from './api.js';
 import { rollablesFor } from './rollables.js';
+import { userSheetData } from '../npcBook/register.js';
 
 function entryFor(sheet, key, name, prefix, live = {}) {
     const c = compute(sheet);
@@ -29,7 +30,7 @@ function getCharacters() {
     if (!api || !settings().enabled) return [];
     const out = [];
     const scene = api.getScene();
-    const me = api.getPersonaData(EXT_ID);
+    const me = userSheetData(); // this chat's copy of your sheet, else the persona's
     if (me && normalizeSheet(me).enabled) out.push(entryFor(normalizeSheet(me), 'user', `${scene.userName || 'You'} (you)`, '', { posture: api.getUser?.()?.posture }));
     for (const npc of scene.roster) {
         const sh = npc.instance?.ext?.[EXT_ID];

@@ -6,6 +6,8 @@
 //   Appearance: -20, 0 or +20 on social rolls · Move: 5 yards
 //   Skills: attribute x 5 plus training, at most 99 (no skills are defined here: you or the LLM name them)
 //   Defense comes from armor: 0 (none), 10 (light), 15 (medium), 20 (heavy)
+import { CORE_SKILLS, CORE_ABILITIES, CORE_TRAITS } from '../library/core.js';
+
 export const CORE_RULES = {
     name: 'Core rules',
     attributes: [
@@ -36,6 +38,8 @@ export const CORE_RULES = {
     skillHint: 'skill level = its attribute x 5 plus training (an untrained skill is the attribute x 5, a trained one usually 30-60, a master 70-90), at most 99',
     skillExample: 45,
     roles: { defaultAttr: 'Body', health: 'Health', stamina: 'Fatigue', speed: 'Initiative', move: 'Move' },
+    // the Core rules' library: its skills, spells and summon traits (each template has its own libraries)
+    library: { items: [], skills: CORE_SKILLS, abilities: CORE_ABILITIES, traits: CORE_TRAITS },
     sheetXml: {
         stats: [
             [{ tag: 'Body', of: 'Body' }, { tag: 'Mind', of: 'Mind' }, { tag: 'Personality', of: 'Personality' }],

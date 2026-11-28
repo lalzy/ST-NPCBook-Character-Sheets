@@ -1,6 +1,6 @@
 // Inventory items built from blocks. An item is name, qty, weight, value, category (a free-text label only), equipped,
 // effect (story notes for the AI) and any number of blocks, each optional and repeatable:
-//   attack    { type, label, roll: skill|fixed, skill, level, damage, dmgType, use: melee|ranged, range, hits: roll|direct|auto }
+//   attack    { type, label, roll: skill|fixed, skill (a sheet skill's name), attr (an attribute), level, damage, dmgType, use: melee|ranged, range, hits: roll|direct|auto, effects }
 //             (use is set by how the attack was made: a melee or a ranged weapon; hits direct = rolled, but no defense)
 //   defense   { type, kind: armor|block, value, slots, skill }
 //   modifier  { type, amount, target, when: equipped|carried|always }
@@ -27,7 +27,7 @@ const lc = (s) => String(s ?? '').trim().toLowerCase();
 
 
 export const NEW_BLOCK = {
-    attack: () => ({ type: 'attack', label: '', roll: 'skill', skill: '', level: '', damage: '', dmgType: '', use: 'melee', range: 0, hits: 'roll' }),
+    attack: () => ({ type: 'attack', label: '', roll: 'skill', skill: '', attr: '', level: '', damage: '', dmgType: '', use: 'melee', range: 0, hits: 'roll' }),
     defense: () => ({ type: 'defense', kind: 'armor', value: '', slots: '', skill: '' }),
     modifier: () => ({ type: 'modifier', amount: '', target: 'item:attack', when: 'equipped' }),
     ability: () => ({ type: 'ability', name: '', kind: '', roll: 'fixed', level: '', skill: '', use: 'ranged', fx: 'damage', aim: '', damage: '', dmgType: '', stat: '', mod: 0, duration: 0, resist: '', dc: '', save: 'none', defendWith: '', castTime: 0, hits: 'roll', range: 0, cost: 0, resource: '', effect: '' }),
@@ -225,6 +225,21 @@ export function spendUse(sheet, i, block) {
     if (!e) return false;
     let changed = false;
     if (block?.type === 'attack') {
+        // the attack's own charges (block: its index in e.blocks), unless they refill after each fight
+        const own = Number.isInteger(block.index) && Array.isArray(e.blocks) ? e.blocks[block.index] : null;
+        if (own?.charges && typeof own.charges === 'object' && num(own.charges.max, 0) > 0 && own.charges.recharge !== 'after-combat') {
+            const max = Math.floor(num(own.charges.max, 0));
+            const left = String(own.charges.left ?? '').trim() === '' ? max : num(own.charges.left, max);
+            own.charges.left = Math.max(0, left - 1);
+            changed = true;
+        }
+        if (own?.consumes && typeof own.consumes === 'object') {
+            if (own.consumes.from !== 'pool') {
+                const src = findItem(sheet.equipment, own.consumes.item);
+                if (src) { src.qty = Math.max(0, num(src.qty, 1) - Math.max(0, num(own.consumes.per, 1))); changed = true; }
+            }
+            return changed;
+        }
         for (const b of itemBlocks(e).filter(x => x.type === 'consumes')) {
             const src = findItem(sheet.equipment, b.item);
             if (!src) continue;

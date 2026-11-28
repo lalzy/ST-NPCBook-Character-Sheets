@@ -147,6 +147,8 @@ export function normalizeRules(r) {
         skillHint: str(o.skillHint),
         skillExample: nOrNull(o.skillExample),
         macros: macroDefs(o.macros),
+        // the template's own library entries (items, abilities, traits, skills): put in this template's libraries once
+        library: Object.fromEntries(['items', 'abilities', 'traits', 'skills'].map(k => [k, arr(o.library?.[k]).filter(x => plainObj(x) && str(x.name)).map(x => JSON.parse(JSON.stringify(x)))])),
         hands: {
             primary: str(o.hands?.primary) || 'Primary hand',
             off: str(o.hands?.off) || 'Off-hand',

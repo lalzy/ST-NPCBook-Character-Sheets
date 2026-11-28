@@ -25,8 +25,8 @@ export function setListField(data, list, i, field, raw) {
 }
 
 const NEW_ROW = {
-    traits: () => ({ name: '', kind: '', stats: '', effect: '' }),
-    skills: () => ({ name: '', attr: defaultAttr(), level: '', points: '', diff: rules().skillDifficulties[0]?.name || '' }),
+    traits: () => ({ name: '', effect: '', kind: '', stats: '', effects: '' }),
+    skills: () => ({ name: '', attr: defaultAttr(), level: '', points: '', diff: rules().skillDifficulties[0]?.name || '', effect: '', stats: '', effects: '' }),
     equipment: () => ({ name: '', qty: 1, weight: 0, value: 0, category: '', equipped: true, effect: '', blocks: [] }),
     abilities: () => ({ name: '', kind: '', use: 'ranged', fx: 'damage', aim: '', skill: '', damage: '', stat: '', mod: 0, duration: 0, resist: '', dc: '', save: 'none', defendWith: '', castTime: 0, hits: 'roll', range: 0, cost: 0, resource: '', effect: '' }),
     reactions: () => ({ name: '', groups: [{ who: 'everyone', mod: 1 }] }),

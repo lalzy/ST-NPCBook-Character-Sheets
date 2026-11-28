@@ -7,7 +7,7 @@ import { parseDice, weaponDamage, typedDamage } from './dice.js';
 import { hitsOf } from './rules.js';
 import { num } from '../utils/number.js';
 import { abilityReachText, untrainedLevel } from './abilities.js';
-import { itemBlocks, isEquipped, isCarried, modSum, ammoOf, poolCostsOf, expandFormulas } from './items.js';
+import { itemBlocks, isEquipped, isCarried, modSum, ammoOf, poolCostsOf, expandFormulas, findItem } from './items.js';
 
 /** Parry / block level from the rules' formula, or null when the rules have none. */
 const defense = (formula, skill, bonus) => {
@@ -38,8 +38,24 @@ export function weaponSkill(w, skills) {
 }
 
 /**
- * The level an item's attack or block rolls at. roll fixed: the block's own number or formula. Otherwise the block's
- * skill (an attribute / secondary key or a skill on the sheet), else weaponSkill() for the item, else the untrained level.
+ * Link the skills of a sheet's attacks once, when the items are made (the AI's new character, an item from the
+ * library): an attack with no Skill and no Attribute gets the sheet skill weaponSkill() finds (by its name, category…).
+ * From then on the attack names its skill; nothing is guessed when it rolls.
+ */
+export function linkAttackSkills(sh, items = sh?.equipment) {
+    const skills = (sh?.skills || []).filter(x => String(x?.name || '').trim()).map(x => ({ name: x.name, level: 0 }));
+    for (const e of items || []) for (const b of Array.isArray(e?.blocks) ? e.blocks : []) {
+        if (b?.type !== 'attack' || b.roll === 'fixed' || String(b.skill || '').trim() || String(b.attr || '').trim()) continue;
+        const m = weaponSkill({ ...e, skill: '' }, skills);
+        if (m) b.skill = m.skill;
+    }
+    return sh;
+}
+
+/**
+ * The level an item's attack or block rolls at. roll fixed: the block's own number or formula. An attack: its skill
+ * (a sheet skill, by name), else its attribute, else the untrained level. A block: its skill (an attribute / secondary
+ * key or a skill on the sheet), else weaponSkill() for the item, else the untrained level.
  */
 function itemLevel(b, e, c) {
     if (b.roll === 'fixed') {
@@ -48,11 +64,47 @@ function itemLevel(b, e, c) {
         return v === null ? { level: null, via: '' } : { level: Math.floor(v), via: String(e.name || 'item') };
     }
     const link = String(b.skill || '').trim();
+    // an attack: its Skill (a skill on the sheet, by name: no guessing), else its Attribute, else the untrained level
+    if (b.type === 'attack') {
+        let skill = link, attr = String(b.attr || '').trim();
+        if (skill && skillAttrs().includes(skill)) { attr = attr || skill; skill = ''; } // older sheets: an attribute under Skill used
+        const s = skill ? c.skills.find(x => String(x.name || '').trim().toLowerCase() === skill.toLowerCase() && x.level !== null) : null;
+        if (s) return { level: s.level, via: String(s.name).trim() };
+        if (attr && skillAttrs().includes(attr)) return { level: c.attrVal[attr] ?? null, via: attr };
+        const u = untrainedLevel(c.attrVal);
+        return { level: u.level, via: u.via };
+    }
     if (link && skillAttrs().includes(link)) return { level: c.attrVal[link] ?? null, via: link };
     const found = weaponSkill({ ...e, skill: link }, c.skills);
     if (found) return { level: found.level, via: found.skill };
     const u = untrainedLevel(c.attrVal);
     return { level: u.level, via: u.via };
+}
+
+/** An attack's own [+] Consumes ({ from: item | pool, item, pool, per }): its ammo and pool costs, or null. */
+function attackConsumes(equipment, b) {
+    const x = b?.consumes;
+    if (!x || typeof x !== 'object') return null;
+    const per = Math.max(0, num(x.per, 1));
+    if (x.from === 'pool') return { ammo: [], costs: String(x.pool || '').trim() ? [{ pool: String(x.pool).trim(), per }] : [] };
+    const item = String(x.item || '').trim();
+    if (!item) return { ammo: [], costs: [] };
+    const src = findItem(equipment, item);
+    return { ammo: [{ item, per, left: src ? Math.max(0, num(src.qty, 1)) : 0 }], costs: [] };
+}
+
+/**
+ * An attack's own [+] Uses / charges: { left, max, recharge } or null. recharge: '' (off: used up for good) ·
+ * 'after-combat' (every fight starts full) · 'story' (refilled when the story allows: the sheet's Recharge button).
+ */
+export function attackCharges(b) {
+    const x = b?.charges;
+    if (!x || typeof x !== 'object') return null;
+    const max = Math.max(0, Math.floor(num(x.max, 0)));
+    if (!max) return null;
+    const recharge = ['after-combat', 'story'].includes(x.recharge) ? x.recharge : '';
+    const left = recharge === 'after-combat' ? max : String(x.left ?? '').trim() === '' ? max : Math.max(0, Math.min(max, Math.floor(num(x.left, max))));
+    return { left, max, recharge };
 }
 
 const rangeOf = (b) => (b.use === 'melee' ? null : num(b.range) > 0 ? num(b.range) : (hitsOf(b) === 'direct' ? 1000 : null));
@@ -75,11 +127,16 @@ function weaponActions(sh, c, skillLevel, defBonus) {
         const blocks = itemBlocks(w);
         const attacks = blocks.filter(b => b.type === 'attack');
         const blocksDef = blocks.filter(b => b.type === 'defense' && b.kind === 'block');
-        const ammo = ammoOf(sh.equipment, w);
-        const noAmmo = ammo.some(x => x.left < x.per);
-        const costs = poolCostsOf(w); // resource pools each attack spends (FP, mana, HP…): sent like an ability's cost
+        const itemAmmo = ammoOf(sh.equipment, w);
+        const itemCosts = poolCostsOf(w); // resource pools each attack spends (FP, HP…): sent like an ability's cost
         let parried = false;
         attacks.forEach((b, k) => {
+            // the attack's own [+] Consumes wins over the item's Consumes blocks
+            const own = attackConsumes(sh.equipment, b);
+            const ammo = own ? own.ammo : itemAmmo;
+            const costs = own ? own.costs : itemCosts;
+            const noAmmo = ammo.some(x => x.left < x.per);
+            const ch = attackCharges(b);
             const { level, via } = itemLevel(b, w, c);
             const hits = hitsOf(b);
             if (level === null && hits !== 'auto') return;
@@ -88,12 +145,15 @@ function weaponActions(sh, c, skillLevel, defBonus) {
             const base = attacks.length > 1 ? `${name} ${label || `Attack ${k + 1}`}` : `${name} ${label}`;
             const atkName = named ? base : `${name} Attack`;
             const dmgName = named ? `${base} Damage` : `${name} Damage`;
-            const toHit = modSum(mods, 'item:attack', i) + modSum(mods, 'item:both', i) + modSum(mods, 'attack');
+            const toHit = modSum(mods, 'item:attack', i) + modSum(mods, 'item:both', i) + modSum(mods, 'attack') + num(b.mod);
             const dmgAdd = modSum(mods, 'item:damage', i) + modSum(mods, 'item:both', i) + modSum(mods, 'damage');
             const dmg = typedDamage(weaponDamage(expandFormulas(b.damage, c.attrVal), c.thrust, c.swing), b.dmgType);
-            if (!noAmmo) {
+            // out of charges (and not recharged after each fight): the attack can't be used
+            if (!noAmmo && !(ch && ch.left <= 0)) {
                 actions.push({
-                    group: 'Attack', kind: 'roll', name: atkName, target: (level ?? 0) + toHit, note: via,
+                    group: 'Attack', kind: 'roll', name: atkName, target: (level ?? 0) + toHit, note: via, blockIndex: (w.blocks || []).indexOf(b),
+                    ...(String(b.notes || '').trim() ? { effect: String(b.notes).trim() } : {}),
+                    ...(ch ? { charges: { pool: `${atkName} charges`, left: ch.left, max: ch.max, recharge: ch.recharge } } : {}),
                     item: name, use: b.use === 'melee' || !b.use ? 'melee' : 'ranged', ranged: !!b.use && b.use !== 'melee', range: rangeOf(b), reach: reachOf(b), hits,
                     ...(ammo.length ? { ammo } : {}),
                     ...(costs.length ? { cost: costs[0].per, resource: costs[0].pool, costs } : {}),

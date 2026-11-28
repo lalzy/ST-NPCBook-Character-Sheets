@@ -136,5 +136,18 @@
 /* traits: positive / negative */
 .gs-trait-positive { border-left: 3px solid #4caf50; padding-left: 4px; }
 .gs-trait-negative { border-left: 3px solid #e57373; padding-left: 4px; }
-.gs-traitkind { max-width: 7.5em; }
-.gs-traitstats { max-width: 14em; }
+/* trait / skill blocks: Set as negative · Effect · Stat increase · Stat decrease */
+.gs-rblocks { display: flex; flex-direction: column; gap: 2px; margin: 0 0 6px 1.2em; }
+.gs-rblock { display: flex; align-items: center; gap: 4px; padding: 1px 4px; border-left: 2px solid var(--SmartThemeBorderColor, #666); }
+.gs-rblock > span { min-width: 7.5em; font-size: 0.85em; opacity: 0.85; }
+.gs-rblock input, .gs-rblock select { flex: 1; min-width: 0; }
+.gs-rblock input[type="number"] { flex: 0 0 4.5em; }
+.gs-rb-neg { border-left-color: #e57373; }
+.gs-rb-up { border-left-color: #4caf50; }
+.gs-rb-down { border-left-color: #ff9800; }
+.gs-skillrow { margin-bottom: 4px; }
+/* optional fields ([+] Skill / Attribute / Effects / Story notes) */
+.gs-sep { flex-basis: 100%; border-top: 1px dashed var(--SmartThemeBorderColor, #666); margin: 4px 0; height: 0; }
+.gs-optadds { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.gs-optadds .menu_button { margin: 0; padding: 2px 8px; min-width: 0; font-size: .85em; }
+.gs-fl .gs-optdel { display: inline-block; margin: 0 0 0 4px; padding: 0 5px; min-width: 0; font-size: .8em; }

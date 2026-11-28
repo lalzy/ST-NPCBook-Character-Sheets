@@ -1,14 +1,16 @@
 // Delegated DOM event handlers for a rendered sheet.
-import { combatActions, attrBase, spendUse, rules } from '../../engine/index.js';
+import { combatActions, attrBase, spendUse, rules, skillAttrs } from '../../engine/index.js';
 import { num } from '../../utils/number.js';
 import { rollFromSheet, rollablesFor } from '../../integrations/rollDice/index.js';
 import { setSecFromValue, stepValue, setListField, addRow, removeRow, addGroup, rollHp, addItem, addBlock, removeBlock, setBlockField } from './mutations.js';
 import { openItems, ITEM_PRESETS } from './sections/inventory.js';
 import { bindEffectsPickers } from './effectsPicker.js';
+import { bindRowBlocks } from './rowBlocks.js';
+import { pendingOpt } from './sections/inventory.js';
 import { pickFromLibrary, saveToLibrary } from '../library.js';
 
 /** Edits that change which rows/options exist need a full redraw. */
-const REDRAW_ON_CHANGE = '.gs-fxval, select.gs-f, .gs-f[data-list="equipment"][data-field="name"], .gs-f[data-list="equipment"][data-field="qty"], select.gs-bf, .gs-bf[data-field="name"], .gs-bf[data-field="dc"], .gs-bf[data-field="left"], .gs-f[data-list="equipment"][data-field="category"], .gs-f[data-list="skills"][data-field="name"], .gs-f[data-list="skills"][data-field="points"], .gs-f[data-list="abilities"][data-field="name"], .gs-f[data-list="traits"][data-field="stats"]';
+const REDRAW_ON_CHANGE = '.gs-fxval, select.gs-f, .gs-f[data-list="equipment"][data-field="name"], .gs-f[data-list="equipment"][data-field="qty"], select.gs-bf, .gs-bf[data-field="name"], .gs-bf[data-field="dc"], .gs-bf[data-field="left"], .gs-f[data-list="equipment"][data-field="category"], .gs-f[data-list="skills"][data-field="name"], .gs-f[data-list="skills"][data-field="points"], .gs-f[data-list="abilities"][data-field="name"]';
 
 export function bindSheetEvents(host, data, who, { draw, refresh }) {
     const reactionOf = (el) => data.reactions[Number($(el).closest('.gs-reaction').data('i'))];
@@ -26,7 +28,7 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         if (!act) return;
         rollFromSheet(data, who.prefix, name, act.target, who.key, 'combat');
         const i = el.data('i');
-        if (i !== undefined && act.ammo && spendUse(data, Number(i), { type: 'attack' })) draw();
+        if (i !== undefined && (act.ammo || act.charges) && spendUse(data, Number(i), { type: 'attack', index: act.blockIndex })) draw();
     });
     host.on('click.gs', '.gs-ability-roll', (e) => {
         e.preventDefault();
@@ -95,9 +97,60 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
     host.on('change.gs', '.gs-equip', (e) => { data.equipment[itemIndex(e.currentTarget)].equipped = e.target.checked; draw(); });
     host.on('click.gs', '.gs-addblock', (e) => { addBlock(data, itemIndex(e.currentTarget), $(e.currentTarget).data('type'), $(e.currentTarget).data('use') || ''); draw(); });
     host.on('click.gs', '.gs-delblock', (e) => { removeBlock(data, itemIndex(e.currentTarget), Number($(e.currentTarget).closest('.gs-block').data('bi'))); draw(); });
+    // optional fields ([+] Skill / Attribute / Effects on an attack, [+] Effects / Story notes on an item)
+    const optOwner = (el) => {
+        const e = data.equipment[itemIndex(el)];
+        const blk = $(el).closest('.gs-block');
+        return blk.length ? e?.blocks?.[Number(blk.data('bi'))] : e;
+    };
+    // [+] Uses / charges set to recharge with the story: back to full
+    host.on('click.gs', '.gs-recharge', (e) => {
+        e.preventDefault();
+        const o = optOwner(e.currentTarget);
+        if (o?.charges) { o.charges.left = o.charges.max; draw(); }
+    });
+    host.on('input.gs', '.gs-subf', (e) => {
+        const el = $(e.target);
+        const o = optOwner(el);
+        const [obj, key] = String(el.data('field')).split('.');
+        if (!o) return;
+        if (!o[obj] || typeof o[obj] !== 'object') o[obj] = {};
+        o[obj][key] = e.target.value;
+        if (el.is('select')) draw(); else refresh();
+    });
+    host.on('click.gs', '.gs-optadd', (e) => {
+        e.preventDefault();
+        const o = optOwner(e.currentTarget);
+        if (!o) return;
+        const k = $(e.currentTarget).data('opt');
+        // object fields start with their defaults
+        if (k === 'charges') o.charges = { max: 3, left: 3, recharge: '' };
+        else if (k === 'consumes') o.consumes = { from: 'item', item: '', pool: '', per: 1 };
+        else if (k === 'recharge' && o.charges) o.charges.recharge = 'after-combat';
+        if (!pendingOpt.has(o)) pendingOpt.set(o, new Set());
+        pendingOpt.get(o).add(k);
+        draw();
+    });
+    host.on('click.gs', '.gs-optdel', (e) => {
+        e.preventDefault();
+        const o = optOwner(e.currentTarget);
+        if (!o) return;
+        const k = $(e.currentTarget).data('opt');
+        // an older sheet's attribute under Skill used goes with Attribute
+        if (k === 'attr' && skillAttrs().includes(String(o.skill || '').trim())) o.skill = '';
+        if (k === 'charges' || k === 'consumes') delete o[k];
+        else if (k === 'recharge') { if (o.charges) o.charges.recharge = ''; }
+        else o[k] = '';
+        pendingOpt.get(o)?.delete(k);
+        draw();
+    });
     host.on('input.gs', '.gs-bf', (e) => {
         const el = $(e.target);
-        setBlockField(data, itemIndex(el), Number(el.closest('.gs-block').data('bi')), el.data('field'), e.target.value);
+        const bi = Number(el.closest('.gs-block').data('bi'));
+        const blk = data.equipment[itemIndex(el)]?.blocks?.[bi];
+        // an attack's Attribute set: an older attribute under Skill used moves out of it
+        if (blk?.type === 'attack' && el.data('field') === 'attr' && skillAttrs().includes(String(blk.skill || '').trim())) blk.skill = '';
+        setBlockField(data, itemIndex(el), bi, el.data('field'), e.target.value);
         refresh();
     });
 
@@ -133,9 +186,10 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         e.preventDefault();
         const kind = String($(e.currentTarget).data('kind'));
         const i = Number($(e.currentTarget).closest('[data-i]').data('i'));
-        const row = (kind === 'items' ? data.equipment : kind === 'traits' ? data.traits : data.abilities)[i];
+        const row = (kind === 'items' ? data.equipment : kind === 'traits' ? data.traits : kind === 'skills' ? data.skills : data.abilities)[i];
         if (row) saveToLibrary(kind, row);
     });
 
     bindEffectsPickers(host);
+    bindRowBlocks(host, data, draw);
 }

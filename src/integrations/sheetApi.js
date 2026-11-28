@@ -1,9 +1,18 @@
-// window.NPCBookSheet: what other extensions (Combat Mode) may read and change on a scene character's sheet.
-// key: 'user' (your persona) or an NPC id, as in the Roll Dice character entries this sheet sends.
-import { normalizeSheet, heldOf, holdable, handLabels, setHeld as putHeld } from '../engine/index.js';
+// window.NPCBookSheet: what other extensions (Combat Mode, Progression) may read and change on a scene character's sheet.
+// key: 'user' (you) or an NPC id, as in the Roll Dice character entries this sheet sends.
+// v1: getHeld, setHeld, setAttackCharges. v2: getSheet, getComputed, getRules, getLibrary, canAcquire, applyChanges
+// (+ setAttr, setSkill, addTrait, addAbility), skillLevelFor, skillPointsFor, openCreator, and the npcbooksheet:changed event.
+// v2 writes go to this chat's copy (an NPC's instance, your chat copy cloned from the persona's on first write), so a
+// swipe or a deleted message rolls them back; library cards are never changed.
+import { normalizeSheet, heldOf, holdable, handLabels, setHeld as putHeld, combatActions, compute, rules, secondaryList, skillsUsePoints, skillAttrs, resourceNames, relativeLevel, pointsForRelative, canTake, applyPatch } from '../engine/index.js';
 import { sheetOfKey, storeSheetOfKey } from './npcBook/register.js';
+import { LIBRARY_KINDS, library, libraryEntry, libraryScopeId } from '../library/store.js';
+import { createLibraryEntry } from '../ui/library.js';
+import { librarySection } from '../ui/sheet/library.js';
 
-export const SHEET_API_VERSION = 1;
+export const SHEET_API_VERSION = 2;
+
+const copy = (o) => JSON.parse(JSON.stringify(o ?? null));
 
 /** What a character holds now: { primary, off, twoHanded, labels: { primary, off }, items: [{ name, hands }] }, or null. */
 export function getHeld(key) {
@@ -24,7 +33,113 @@ export function setHeld(key, held = {}) {
     return storeSheetOfKey(f, data) ? h : null;
 }
 
+/**
+ * Charges left on an item's attack after a fight (Combat Mode): `item` the item's name, `attack` the attack's name as
+ * the sheet sends it ("Sword Thrust"), `left` the charges left. Stored on the item. Returns true when stored.
+ */
+export function setAttackCharges(key, item, attack, left) {
+    const f = sheetOfKey(key);
+    if (!f) return false;
+    const data = normalizeSheet(f.data);
+    const act = combatActions(data).find(a => a.group === 'Attack' && a.name === attack && a.item === item);
+    const e = data.equipment.find(x => String(x.name || '').trim() === String(item || '').trim());
+    const b = act && e && Array.isArray(e.blocks) ? e.blocks[act.blockIndex] : null;
+    if (!b?.charges) return false;
+    b.charges.left = Math.max(0, Math.floor(Number(left) || 0));
+    return !!storeSheetOfKey(f, data);
+}
+
+// ── v2: reads ──
+
+/** A copy of the character's sheet as it is used now (normalized), or null when it has none / it is off. */
+export function getSheet(key) {
+    const f = sheetOfKey(key);
+    return f?.data?.enabled ? copy(f.data) : null;
+}
+
+/** compute(sheet): attrs, values (secondary), bases, skills (level / points / diff), abilities, lift, dodge, move, resources… */
+export function getComputed(key) {
+    const f = sheetOfKey(key);
+    return f?.data?.enabled ? copy(compute(f.data)) : null;
+}
+
+/** The active rules template's structure (read-only copies). */
+export function getRules() {
+    const r = rules();
+    return copy({
+        templateId: libraryScopeId(),
+        attributes: r.attributes.map(a => ({ key: a.key, label: a.label })),
+        secondary: secondaryList().map(x => ({ key: x.key, label: x.label, step: x.step, roll: x.roll })),
+        skillAttrs: skillAttrs(),
+        skillsUsePoints: skillsUsePoints(),
+        skillDifficulties: r.skillDifficulties,
+        skillCosts: r.skillCosts,
+        skillCostEach: r.skillCostEach,
+        resourceNames: resourceNames(),
+        hpRoll: r.hpRoll,
+        attrBase: r.attrBase,
+    });
+}
+
+/** Level above the attribute that `points` buy at difficulty `diff` (null below the first row). */
+export const skillLevelFor = (diff, points) => relativeLevel(diff, points);
+/** Fewest points that reach relative level `level` at difficulty `diff`. */
+export const skillPointsFor = (diff, level) => pointsForRelative(diff, level);
+
+/** Copies of the active rules template's library: 'skills' | 'traits' | 'abilities' | 'items'. */
+export function getLibrary(kind) {
+    return LIBRARY_KINDS[kind] ? copy(library(kind)) : [];
+}
+
+/**
+ * Can the character take this entry (a library entry, or a name in the library of `kind`)? Its `requires` are checked
+ * against the sheet; a trait / ability it has already is refused. `vars`: extra formula names, e.g. { Level: 3 }.
+ * No requirements: { allowed: true }.
+ */
+export function canAcquire(key, kind, entryOrName, vars = {}) {
+    const f = sheetOfKey(key);
+    if (!f?.data?.enabled) return { allowed: false, reason: 'No sheet' };
+    const entry = typeof entryOrName === 'string' ? libraryEntry(kind, entryOrName) : entryOrName;
+    if (!entry) return { allowed: false, reason: `"${entryOrName}" is not in the ${kind} library` };
+    return canTake(f.data, kind, entry, vars);
+}
+
+// ── v2: writes ──
+
+/**
+ * Apply a batch of changes in one save (see engine/advance.js applyPatch for the patch). All or nothing.
+ * Returns { ok: true, sheet, computed } or { ok: false, error }.
+ */
+export function applyChanges(key, patch = {}) {
+    const f = sheetOfKey(key, { chat: true });
+    if (!f) return { ok: false, error: 'No sheet' };
+    if (!f.data.enabled) return { ok: false, error: 'The sheet is off' };
+    const r = applyPatch(f.data, patch, (kind, name) => libraryEntry(kind, name));
+    if (!r.ok) return r;
+    if (!storeSheetOfKey(f, r.sheet)) return { ok: false, error: key === 'user' ? 'No chat open' : 'Not stored' };
+    return { ok: true, sheet: copy(r.sheet), computed: copy(compute(r.sheet)) };
+}
+
+export const setAttr = (key, attrKey, value) => applyChanges(key, { attrs: { [attrKey]: value }, mode: 'set' });
+export const setSkill = (key, skill) => applyChanges(key, { skills: [skill] });
+export const addTrait = (key, traitOrName) => applyChanges(key, { traits: { add: [traitOrName] } });
+export const addAbility = (key, abilityOrName) => applyChanges(key, { abilities: { add: [abilityOrName] } });
+
+/**
+ * The sheet's own editor for a new library entry ('skills' | 'traits' | 'abilities' | 'items'). Resolves with the saved
+ * entry (a copy), or null when cancelled.
+ */
+export function openCreator(kind) {
+    if (!LIBRARY_KINDS[kind]) return Promise.resolve(null);
+    return createLibraryEntry(kind, librarySection(kind));
+}
+
 export function exposeSheetApi() {
-    window.NPCBookSheet = { apiVersion: SHEET_API_VERSION, getHeld, setHeld };
+    window.NPCBookSheet = {
+        apiVersion: SHEET_API_VERSION,
+        getHeld, setHeld, setAttackCharges,
+        getSheet, getComputed, getRules, getLibrary, canAcquire, skillLevelFor, skillPointsFor,
+        applyChanges, setAttr, setSkill, addTrait, addAbility, openCreator,
+    };
     document.dispatchEvent(new CustomEvent('npcbooksheet:ready', { detail: window.NPCBookSheet }));
 }

@@ -1,7 +1,7 @@
 // Items built from blocks: attacks, ammo, armor slots, modifiers, item abilities with charges, and the XML they send.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setRules, compute, combatActions, toXml, armorList, totalDR, spendUse, normalizeSheet, itemFromText, sheetFromLLM } from '../src/engine/index.js';
+import { setRules, compute, combatActions, toXml, armorList, totalDR, spendUse, normalizeSheet, itemFromText, sheetFromLLM, linkAttackSkills, sheetMacros } from '../src/engine/index.js';
 
 const RULES = {
     attributes: [{ key: 'Dex', label: 'Dexterity' }, { key: 'Mind', label: 'Mind' }], attrBase: 10, roles: { defaultAttr: 'Dex' },
@@ -90,8 +90,8 @@ test('XML: category as typed, blocks as child elements', () => {
 
 test('items the LLM describes by text get blocks', () => {
     setRules(RULES);
-    const acts = combatActions({ enabled: true, attrs: { Dex: 12 }, skills: [{ name: 'Sword', attr: 'Dex', level: 12 }],
-        equipment: [{ name: 'Sword', category: 'weapon', stat: 'sw cut', qty: 1 }, { name: 'Mail', category: 'armor', stat: 'DR 3 covers torso, arms', qty: 1 }].map(itemFromText) });
+    const acts = combatActions(linkAttackSkills({ enabled: true, attrs: { Dex: 12 }, skills: [{ name: 'Sword', attr: 'Dex', level: 12 }],
+        equipment: [{ name: 'Sword', category: 'weapon', stat: 'sw cut', qty: 1 }, { name: 'Mail', category: 'armor', stat: 'DR 3 covers torso, arms', qty: 1 }].map(itemFromText) }));
     assert.equal(find(acts, 'Sword Attack').target, 12);
     assert.equal(find(acts, 'Parry (Sword)').target, 9);
     assert.deepEqual(armorList({ equipment: [itemFromText({ name: 'Mail', category: 'armor', stat: 'DR 3 covers torso, arms', qty: 1 })] }), [{ name: 'Mail', dr: 3, covers: ['torso', 'arms'] }]);
@@ -132,6 +132,7 @@ test('the generic default rules load, compute a sheet and give working item pres
     for (const f of [r.dodge, r.parry, r.block, r.unskilled, r.basicLift, ...r.secondary.map(x => x.base)]) assert.equal(formulaError(f), '', f);
     const sh = { enabled: true, attrs: { BOD: 12, AGI: 11, MND: 10, SPI: 10 }, skills: [{ name: 'Sword', attr: 'AGI', level: 12 }],
         equipment: r.itemPresets.map(p => ({ name: p.name === 'Sword / axe' ? 'Sword' : p.name, qty: p.qty ?? 1, category: p.category, blocks: JSON.parse(JSON.stringify(p.blocks)) })) };
+    linkAttackSkills(sh); // the attacks name their skill (done when an item is made from the library or by the AI)
     const c = compute(sh);
     assert.equal(c.values.HP, 12);
     assert.equal(c.values.Move, 5);
@@ -145,4 +146,39 @@ test('the generic default rules load, compute a sheet and give working item pres
     assert.ok(find(acts, 'Drink (Healing potion)'));
     assert.deepEqual(armorList(sh).map(a => a.dr), [2, 5, 3]);
     assert.equal(c.attrs.SPI, 11, 'ring');
+});
+
+test('an attack rolls its Skill (by name, no guessing), else its Attribute, else untrained; older attribute-as-skill still reads', () => {
+    setRules(RULES);
+    const base = { enabled: true, attrs: { Dex: 12 }, skills: [{ name: 'Sword', attr: 'Dex', level: 15 }] };
+    const atk = (b) => find(combatActions({ ...base, equipment: [{ name: 'Sword', qty: 1, blocks: [{ type: 'attack', use: 'melee', roll: 'skill', damage: '1d6', ...b }] }] }), 'Sword Attack')?.target;
+    assert.equal(atk({ skill: 'Sword' }), 15);
+    assert.equal(atk({ skill: 'Sword', attr: 'Dex' }), 15);
+    assert.equal(atk({ attr: 'Dex' }), 12);
+    assert.equal(atk({ skill: 'Dex' }), 12, 'an older sheet\'s attribute under Skill used');
+    assert.notEqual(atk({}), 15, 'no skill named: the item\'s name is not matched any more');
+    const sh = sheetFromLLM({ Dex: 12, skills: [['Sword', 'Dex', 15]], equipment: [{ name: 'Sword', category: 'weapon', damage: '1d6' }] });
+    assert.equal(sh.equipment[0].blocks[0].skill, 'Sword', 'the AI\'s items are linked to their skill once, when made');
+});
+
+test('an attack\'s own [+]: effect, notes, modifier, ability, charges (rechargeable), consumes', () => {
+    setRules(RULES);
+    const base = { enabled: true, attrs: { Dex: 12 }, skills: [{ name: 'Sword', attr: 'Dex', level: 15 }], abilities: [{ name: 'Flame Edge', effects: 'burn' }] };
+    const thrust = { type: 'attack', label: 'Thrust', use: 'melee', roll: 'skill', skill: 'Sword', damage: '1d6', notes: 'glows', mod: 2, ability: 'Flame Edge', charges: { max: 3, left: '', recharge: '' }, consumes: { from: 'item', item: 'Oil', per: 1 } };
+    const sh = { ...base, equipment: [{ name: 'Sword', qty: 1, blocks: [{ type: 'attack', label: 'Swing', use: 'melee', roll: 'skill', skill: 'Sword', damage: '1d6' }, thrust] }, { name: 'Oil', qty: 5 }] };
+    const t = find(combatActions(sh), 'Sword Thrust');
+    assert.equal(t.target, 17);
+    assert.equal(t.effect, 'glows');
+    assert.deepEqual(t.charges, { pool: 'Sword Thrust charges', left: 3, max: 3, recharge: '' });
+    assert.deepEqual(t.ammo, [{ item: 'Oil', per: 1, left: 5 }]);
+    assert.ok(!find(combatActions(sh), 'Sword Swing').ammo, 'the item has no Consumes: Swing uses nothing');
+    assert.ok(sheetMacros(sh).some(m => m.name === 'burn' && m.from === 'Sword Thrust'));
+    spendUse(sh, 0, { type: 'attack', index: 1 });
+    assert.equal(thrust.charges.left, 2);
+    assert.equal(sh.equipment[1].qty, 4);
+    thrust.charges.recharge = 'after-combat';
+    spendUse(sh, 0, { type: 'attack', index: 1 });
+    assert.equal(find(combatActions(sh), 'Sword Thrust').charges.left, 3, 'after combat: every fight starts full');
+    thrust.charges = { max: 3, left: 0, recharge: '' };
+    assert.ok(!find(combatActions(sh), 'Sword Thrust'), 'used up for good');
 });

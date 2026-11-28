@@ -6,6 +6,7 @@ import { attrKeys, defaultAttr, skillAttrs } from '../rules/ruleset.js';
 import { defaultSheet } from './sheet.js';
 import { setHeld } from './held.js';
 import { itemFromText } from './items.js';
+import { linkAttackSkills } from './combat.js';
 import { num } from '../utils/number.js';
 import { libraryEffectsOnly } from '../integrations/combat.js';
 import { library, libraryRow, putLibraryEntry, autoAddItems } from '../library/store.js';
@@ -22,6 +23,16 @@ function addSkills(sh, g) {
         if (!name) continue;
         const attr = attrs.includes(String(attr0)) ? String(attr0) : defaultAttr();
         const level = Number(lvl);
+        // a skill of the skills library: its attribute, difficulty, notes, stats and effects come from there (the AI's level is kept)
+        const m = bestMatch(String(name), library('skills'));
+        if (m) {
+            const sk = libraryRow('skills', m.entry);
+            delete sk.auto;
+            if (Number.isFinite(level) && lvl !== null && lvl !== '') sk.level = level;
+            if (attrs.includes(String(attr0))) sk.attr = String(attr0);
+            sh.skills.push(sk);
+            continue;
+        }
         sh.skills.push({ name: String(name), attr, level: Number.isFinite(level) ? level : '' });
     }
 }
@@ -157,6 +168,7 @@ export function sheetFromLLM(g) {
     addSkills(sh, g);
     addTraits(sh, g);
     addEquipment(sh, g);
+    linkAttackSkills(sh); // each attack names its skill (the sheet's skill for that weapon)
     addAbilities(sh, g);
     setHeld(sh, sh.held); // drops a held item the sheet doesn't carry, or an off-hand next to a two-handed one
     return sh;

@@ -32,11 +32,13 @@ src/
     dice.js                   parseDice, weaponDamage, parseDR, totalDR, gearBonuses
     combat.js                 combatActions, weaponSkill
     skills.js                 relativeLevel / pointsForRelative (skillCosts table)
+    advance.js                checkRequires / canTake (library entries' Requires), applyPatch (Sheet API v2 batch)
   chat/
     generation.js             per-chat "generate sheets for new NPCs" choice + change listeners
   integrations/
     rollDice/                 api.js (open), rollables.js, source.js (character source)
-    npcBook/                  register.js (registerExtension), sceneButton.js, prompt.js
+    npcBook/                  register.js (registerExtension, sheetOfKey / chat copy of your sheet, npcbooksheet:changed), sceneButton.js, prompt.js
+    sheetApi.js               window.NPCBookSheet (v2; see RULES.md "What other extensions receive")
   ui/
     settings/                 template.js (markup, notice), panel.js (bindings, rules editor, chat state line)
     sheet/

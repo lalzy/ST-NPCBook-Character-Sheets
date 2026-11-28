@@ -221,16 +221,21 @@ A character the LLM makes (Bestiary, new NPC) can say what it holds: a weapon wi
 
 | Block `type` | Fields (default) |
 |---|---|
-| `attack` | On the sheet: **Name (optional)** · **Rolled against** · **Skill used** · **Damage** · **Damage type** · **Reach** (melee) or **Range** (ranged) · **Hits** · Effects. Fields: `label`; `roll`: `skill` (default) or `fixed`; `skill`: a skill name, an attribute key or a secondary key; `level`: number or formula, used with `roll: "fixed"`; `damage`: damage text (grammar below; `sw` / `thr` from `damageTable`; `[formula]` parts are worked out from the character, e.g. `1d8+[floor((Str-10)/2)]`); `dmgType`: the damage type (any word; the rules' types are offered; it wins over a type word in `damage`); `use`: `melee` (default) or `ranged`, set by how the attack was made (*Melee weapon* / *Ranged weapon*, *+ Melee attack* / *+ Ranged attack*): there is no Delivery field; `range`: yards (for melee: reach, default 1); `hits`: `roll` (default: the target can defend) · `direct` (rolled, but no defense) · `auto` (always hits, no roll or defense). An older sheet's `use: "utility"` reads as ranged, hits direct. Counts while the item is carried. |
+| `attack` | On the sheet: **Name (optional)** · **Damage** · **Damage type** · **Reach** (melee) or **Range** (ranged) · **Hits**, then **Rolled against** and the attack's own **[+]** options: **Skill** (`skill`: a sheet skill, searched by name; nothing is guessed from the item's name), **Attribute** (`attr`: used when the wielder lacks the skill; older sheets' attribute under Skill used reads as this), **Effect** (`effects`: this attack only), **Notes** (`notes`: for the AI), **Modifier** (`mod`: added to this attack's roll), **Ability** (`ability`: a sheet ability whose effects go on this attack), **Uses / charges** (`charges: { max, left, recharge }`: one per use, stored on the item and carried past the fight; out of charges, the attack can't be used; [+] **Rechargeable** `recharge`: `after-combat` (every fight starts full) or `story` (a Recharge button, when the narrative allows it); off = used up for good), **Consumes** (`consumes: { from: item \| pool, item, pool, per }`: this attack only; it replaces the item's Consumes blocks for it). With neither Skill nor Attribute: the untrained level. An item made by the AI or added from the library gets its attacks' Skill filled in once. Other fields: `label`; `roll`: `skill` (default) or `fixed`; `level` (with `roll: "fixed"`); `damage` (grammar below; `[formula]` parts are worked out from the character); `dmgType`; `use`: `melee` (default) or `ranged`, set by how the attack was made; `range`: yards (melee: reach, default 1); `hits`: `roll` · `direct` · `auto`. Counts while the item is carried. Example *Sword of fire stabbing*: the item has no effect; attack *Swing* 1d6; attack *Thrust* 1d6 + Effect `burn` + Uses / charges 3. |
 | `defense` | `kind`: `armor` (default) or `block`. For `armor`: `value` = armor points, `slots` = where it is worn, a comma list (`"torso, arms"`; empty or `all` = everywhere). For `block`: `value` = bonus added to the Block, `skill` = what it rolls with (as for `attack`). Counts only while the item is equipped. |
 | `modifier` | `amount`: a number; `target`: `item:attack`, `item:damage`, `item:both`, `item:armor`, `item:block` (this item only), `attack`, `damage`, `armor`, `dodge`, `parry`, `block`, `armorClass` (everything), `attr:<attribute key>`, `sec:<secondary key>`, `skill:<skill name>`; `when`: `equipped` (default), `carried` or `always`. |
 | `ability` | The ability fields listed under *Abilities* below, plus `roll`: `fixed` (default) or `skill`, and `level` (number or formula, used with `roll: "fixed"`). `resource: "charges:<name>"` pays the cost from this item's `charges` block of that name. Counts while the item is equipped. |
 | `charges` | `name` (default `Charges`); `left` (empty = unlimited); `max`. |
 | `consumes` | `from`: `item` (default) or `pool`; `item`: the name of another inventory item (arrows…); `pool`: a resource name (FP, mana, HP…); `per`: amount used per attack (default 1). An attack whose ammo has run out is not offered. |
 
-### Traits (positive and negative)
-A trait row has a **name**, a **kind** (positive, negative or neither), **stats**, **notes** and **effects**:
-- **Stats** are always-on stat changes, written `Body +3; Limb Health -1; Dodge +1`: an attribute or a secondary stat by its key or label, `dodge` / `parry` / `block` / `armor` / `AC`, else a skill by its name. They count everywhere, like an item's Modifier block: *Might* `Body +3` raises Health and everything worked out from Body. A ✓ after the field shows it reads (hover for what it changes), a ? that it doesn't.
+### Traits (positive and negative) and skills
+A trait row is **name | notes**, then optional blocks added with the buttons under it:
+- **+ Set as negative**: the trait is negative. Without it the trait is positive (stored as `kind: "negative"` / empty).
+- **+ Effect**: one effect (any number of Effect blocks; stored together in `effects`, separated by `;`).
+- **+ Stat increase** / **+ Stat decrease**: one stat and an amount (any number of each; stored together in `stats`, e.g. `Body +3; Health -1`).
+
+A skill row has the same notes, **Effect** and **Stat increase / decrease** blocks (no Set as negative). A skill's stat blocks and effects count for the whole character, like a trait's.
+- **Stat blocks** are always-on stat changes: an attribute or a secondary stat, `Dodge` / `Parry` / `Block` / `Defense`, or a skill on the sheet. They count everywhere, like an item's Modifier block: *Might* (Stat increase Body +3) raises Health and everything worked out from Body.
 - **Effects** (with Combat Mode) are what the trait does in a fight: `bloodless` (can't bleed), `no-condition: Blinded`, `berserk` (a state that starts on a trigger and ends on its own), or any effect of your own in Combat Mode's effects library.
 - The LLM writes traits as `["Name", "note"]` or `{"name", "kind", "stats", "effect"}`.
 
@@ -252,11 +257,29 @@ Where an effect is written decides what it applies to (Combat Mode): on a **trai
 ### `macros` (old): effects written in the rules
 Effects used to be defined here. They now live in Combat Mode's effects library (see *Effects* above, and NPC-Book-Combat/RULES.md → *Effects library*, which lists every field). An old template's `macros` are still read and sent with each character, and Combat Mode copies them into its library once; new templates leave the key out.
 
-## Items, abilities and traits libraries
-Items, abilities and traits you define once and add to any sheet (Extensions → NPC Book - Character Sheet):
-- **Edit** opens the sheet's own Inventory or Abilities editor on the library, so a library item has blocks exactly like one on a sheet. **Import / Export** read and write JSON: `{ "format": "npcbook-sheet-items", "version": 1, "items": [ … ] }` (abilities: `npcbook-sheet-abilities`, `abilities`; traits: `npcbook-sheet-traits`, `traits`); a bare list, or a sheet with `equipment` / `abilities`, imports too.
-- On a sheet: **Add item** (Inventory) and **+ From library** (Abilities, Traits) search the library and add a copy. **Create item** is the item editor as before (Blank, Melee weapon, Ranged weapon…). The bookmark button on a sheet row saves it to its library.
-- **New characters from the LLM**: the LLM is told the library names. Each item it writes is matched to the items library by name: a library name matches when all of its words are in the LLM's name (whole words, plurals ignored, "short sword" = "shortsword"), and the longest match wins. "Shortsword +1 of the north" uses your *Shortsword* (not *Sword*): its blocks and numbers, with the LLM's name, qty and effects. Abilities and traits match their libraries the same way and keep the library's name (a library trait brings its kind, stats and effects; the LLM's note is kept when the library's has none). An item that matches nothing is built from what the LLM wrote and, when **Add new items the AI makes** is on, added to the items library (marked AI), like a new NPC to NPC Book's library.
+## Items, abilities, traits and skills libraries
+Items, abilities, traits and skills you define once and add to any sheet (Extensions → NPC Book - Character Sheet):
+- **Edit** opens the sheet's own Inventory or Abilities editor on the library, so a library item has blocks exactly like one on a sheet. **Import / Export** read and write JSON: `{ "format": "npcbook-sheet-items", "version": 1, "items": [ … ] }` (abilities: `npcbook-sheet-abilities`, `abilities`; traits: `npcbook-sheet-traits`, `traits`; skills: `npcbook-sheet-skills`, `skills`); a bare list, or a sheet with `equipment` / `abilities`, imports too.
+- On a sheet: **Add item** (Inventory) and **+ From library** (Abilities, Traits, Skills) search the library and add a copy. **Create item** is the item editor as before (Blank, Melee weapon, Ranged weapon…). The bookmark button on a sheet row saves it to its library.
+- **New characters from the LLM**: the LLM is told the library names. Each item it writes is matched to the items library by name: a library name matches when all of its words are in the LLM's name (whole words, plurals ignored, "short sword" = "shortsword"), and the longest match wins. "Shortsword +1 of the north" uses your *Shortsword* (not *Sword*): its blocks and numbers, with the LLM's name, qty and effects. Abilities and traits match their libraries the same way and keep the library's name (a library trait brings its kind, stats and effects; the LLM's note is kept when the library's has none; a library skill brings its attribute, difficulty, notes, stats and effects, and keeps the LLM's level). An item that matches nothing is built from what the LLM wrote and, when **Add new items the AI makes** is on, added to the items library (marked AI), like a new NPC to NPC Book's library.
+
+### Items: [+] Effects and Story notes
+An item's own **Effects** (on every attack of it and on whoever carries it) and **Story notes** are **[+]** options too: shown only when added or filled in. An item's effect is not an attack's effect: put an effect that only one attack has on that attack.
+
+### Libraries belong to the rules template
+**Each rules template has its own items, abilities, traits and skills libraries.** Picking another template switches to its libraries: its default entries and the ones you made while it was in use. Your own entries stay with the template they were made under. An older install's single libraries go to the template in use when this version first starts.
+
+A template brings its default entries in its rules, under `library`:
+```json
+"library": { "items": [ … ], "abilities": [ … ], "traits": [ … ], "skills": [ … ] }
+```
+Each entry has the shape of a sheet row. They go in that template's libraries once (one you delete stays deleted); **Restore defaults** puts them back. A duplicated template copies its `library` with it, so a new *Core-fantasy* or *Core-sci-fi* template can carry its own skills, spells and gear.
+
+### Core library entries (put in once)
+The libraries start with core entries (src/library/core.js), each added once: edit or delete them like your own, and a deleted one doesn't come back on its own. **Restore defaults** (Skills, Abilities and Traits libraries in settings) puts them all back: missing ones are added, changed ones reset, your own kept.
+- **Skills** (passive: their level is what combat rolls use): combat (Blades, Axes and Maces, Polearms, Bows, Crossbows, Throwing, Brawling, Shield, Athletics: dodging uses it), general (Stealth, Perception, First Aid, Survival, Lore, Persuasion, Intimidation, Deception), and seven **magic schools**, one per magical damage type: Fire, Cold, Shock, Poison, Arcane, Necrotic and Holy Magic.
+- **Abilities: spells only.** Each spell rolls its school, costs Fatigue (raises it: low 1-2, mid 3-5, high 6-9; some high spells take 2 turns to cast) and says its tier first in its notes. Every school has low, mid and high spells, for combat and utility. Summon spells (Summon Fire Spirit, Summon Ice Wraith, Summon Arcane Construct, Raise Dead, Summon Guardian Spirit) bring in a Bestiary creature of that name for a number of rounds; add the creature to Combat Mode's Bestiary.
+- **Traits** for summons: *Summoned* (`temporary 5 vanish`: desummoned after 5 rounds) and *Short-lived* (`temporary 3 die`). Put one on the summoned creature's sheet.
 
 ### `sheetXml` (`{ stats, level, cost }`)
 - `stats`: lines of `{ tag, of }`. `tag` is the XML name the LLM sees and must be key-like. `of` is an attribute key, a secondary key or `lift`. Secondary stats you don't list go on one extra line. If there are no lines and no secondary stats, no `<stats>` block is sent.
@@ -298,6 +321,28 @@ The sheet registers with Roll Dice. For each enabled sheet it sends:
 - `setHeld(key, { primary, off })` puts items in hands (names; `''` = empty; left out = unchanged), with the same checks as the tab, and stores it. Returns the new `held`, or null.
 ```js
 window.NPCBookSheet.setHeld('user', { primary: 'Dagger' });
+```
+
+**API version 2** (`apiVersion: 2`, for a progression / level-up extension). Writes go to this chat's copy (an NPC's instance; your chat copy, made from the persona's sheet on the first write), so a swipe or a deleted message rolls them back. Library cards are never changed. Your persona sheet editor shows and saves the chat copy while the chat has one.
+- `getSheet(key)` → a normalized copy of the sheet (`attrs`, `sec`, `traits`, `skills`, `abilities`, `equipment`, `hpRolls`…), or null when there is none or it is off.
+- `getComputed(key)` → `compute(sheet)`: `attrs`, `values` (secondary stats), `bases`, `skills` (`level`, `points`, `diff`, `fromPoints`), `abilities`, `lift`, `dodge`, `move`, `resources`…, or null.
+- `getRules()` → `{ templateId, attributes: [{ key, label }], secondary: [{ key, label, step, roll }], skillAttrs, skillsUsePoints, skillDifficulties, skillCosts, skillCostEach, resourceNames, hpRoll, attrBase }` of the rules template in use.
+- `skillLevelFor(diff, points)` / `skillPointsFor(diff, level)`: the cost table both ways (levels relative to the attribute).
+- `getLibrary(kind)` → copies of the template's library: `'skills'` · `'traits'` · `'abilities'` · `'items'`.
+- `canAcquire(key, kind, entryOrName, vars?)` → `{ allowed, reason? }`: the entry's **Requires** (set in the library editors) against the sheet. No requirements: allowed. A trait or ability the character has already is refused (skills can be raised). `vars` adds formula names, e.g. `{ Level: 3 }`.
+  Requires, one condition per `;`: a formula (`Mind >= 12`, `Body + Mind > 10`, `Level >= 3`), `skill: Lore` / `skill: Lore >= 30` (computed level), `trait: Mage`, `ability: Firebolt`, `item: Spellbook`, `not trait: Undead`.
+- `applyChanges(key, patch)` → `{ ok, sheet, computed }` or `{ ok: false, error }`. One save; nothing is stored when any part fails. `patch`:
+  - `attrs: { Body: 1 }` with `mode: 'delta'` (default) or `'set'`; `sec: { Health: 2 }` (steps) with `secMode: 'delta'` / `'set'`
+  - `skills: [{ name, attr?, diff?, levelDelta?, pointsDelta?, setLevel?, setPoints? }]`: a skill not on the sheet is added (from the skills library when it has it). With a cost table, `levelDelta` / `setLevel` buy the fewest points for that level; without one, `pointsDelta` is an error.
+  - `traits` / `abilities` / `items`: `{ add: [name | row], remove: [name] }`. Names come from the library (an unknown name is an error); one it has already is kept once (an item adds to its quantity).
+  - `hpRolls: [n…]`: rolled HP dice to append (rules `hpRoll`).
+- `setAttr(key, attr, value)`, `setSkill(key, change)`, `addTrait(key, nameOrRow)`, `addAbility(key, nameOrRow)`: one-change shortcuts for `applyChanges`.
+- `openCreator(kind)` → `Promise<entry | null>`: the sheet's own editor for a new library entry; resolves with the saved entry, or null when cancelled.
+- Event **`npcbooksheet:changed`** on `document`, `detail: { key, scope, source }`: after every API write (`source: 'api'`) and every save in NPC Book's sheet editors (`'ui'`; `key` is `'user'`, the NPC's id, or a card id with `scope: 'template'`).
+```js
+const S = window.NPCBookSheet;
+if (S?.apiVersion >= 2 && S.canAcquire('user', 'abilities', 'Fireball', { Level: 3 }).allowed)
+    S.applyChanges('user', { attrs: { Mind: 1 }, skills: [{ name: 'Fire Magic', levelDelta: 5 }], abilities: { add: ['Fireball'] } });
 ```
 Combat Mode finds attributes by these **keys**. For Combat's free-form checks and resistance rolls (strength, agility, will…), the Roll Dice game system pack has to name your keys under `stats`. See RollDice/RULES.md.
 

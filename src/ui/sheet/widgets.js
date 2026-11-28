@@ -14,3 +14,7 @@ export const rollBtn = (name, target) => (rollDice() && target !== null && targe
     ? `<button class="menu_button gs-roll" data-name="${esc(name)}" data-target="${esc(target)}" title="Roll ${esc(name)} (vs ${esc(target)})"><i class="fa-solid fa-dice"></i></button>` : '');
 
 export const emptyRow = (text) => `<div class="gs-empty">${text}</div>`;
+
+/** Library entries only: what a character needs to take it (Sheet API canAcquire; e.g. a progression extension). */
+export const requiresField = (list, value) => `
+              <div class="gs-row"><input class="text_pole gs-f gs-requires" data-list="${list}" data-field="requires" value="${esc(value || '')}" placeholder="Requires (optional), e.g. Level >= 3; Mind >= 12; skill: Fire Magic >= 2; trait: Mage" title="Prerequisites, separated by ;. A formula (Mind >= 12, Level >= 3), or has a skill / trait / ability / item (skill: Lore >= 2, not trait: Undead)."></div>`;

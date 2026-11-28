@@ -17,5 +17,5 @@ jQuery(() => {
     const { eventSource, eventTypes } = ctx();
     eventSource.on(eventTypes.CHAT_CHANGED, renderChatState);
     initNpcBook();
-    exposeSheetApi(); // window.NPCBookSheet: held equipment for Combat Mode
+    exposeSheetApi(); // window.NPCBookSheet (v2): held equipment for Combat Mode; sheet reads and atomic changes for Progression
 });

@@ -54,8 +54,8 @@ const definition = () => ({
     label: 'Sheet',
     sheetLabel: 'Character Sheet',
     defaultData: () => defaultSheet(),
-    cardTab: { label: 'Sheet', icon: 'fa-users-viewfinder', render: (host, { data, template }) => renderSheet(host, data, { prefix: template?.name ? `${template.name}'s` : '', key: template?.id }) },
-    personaSheet: { label: 'Character Sheet', icon: 'fa-users-viewfinder', render: (host, { data }) => renderSheet(host, data, { prefix: '', key: 'user' }) },
+    cardTab: { label: 'Sheet', icon: 'fa-users-viewfinder', render: (host, { data, template }) => renderSheet(host, data, { prefix: template?.name ? `${template.name}'s` : '', key: template?.id }), onSave: onSaved },
+    personaSheet: { label: 'Character Sheet', icon: 'fa-users-viewfinder', render: (host, { data }) => { useChatCopy(data); renderSheet(host, data, { prefix: '', key: 'user' }); }, onSave: onSaved },
     sceneXml,
     sceneXmlAlways: true, // also asked for NPCs whose chat copy has no sheet, so the card's sheet can be used
     instructions,
@@ -71,6 +71,7 @@ const definition = () => ({
  * of it, and Save makes it this chat's own copy.
  */
 function renderEquipmentTab(host, ctx) {
+    if (ctx.kind === 'user') useChatCopy(ctx.data);
     if (ctx.kind === 'char' && !normalizeSheet(ctx.data).enabled) {
         const tid = ctx.instance?.instanceOf ?? ctx.id;
         const card = npcBook?.getExtData(tid, EXT_ID, { scope: 'template' });
@@ -79,10 +80,30 @@ function renderEquipmentTab(host, ctx) {
     renderEquipment(host, ctx.data);
 }
 
-/** The sheet a scene character uses now (key: 'user' or an NPC id) and where it is stored, or null. */
-export function sheetOfKey(key) {
+/** This chat's own copy of your sheet (written by Sheet API v2, e.g. a level-up), or null when the chat uses the persona's. */
+export function chatUserSheet() {
+    if (!npcBook?.getExtData) return null;
+    const own = npcBook.getExtData('user', EXT_ID, { scope: 'user' });
+    const persona = npcBook.getPersonaData(EXT_ID);
+    return own && JSON.stringify(own) !== JSON.stringify(persona ?? null) ? own : null;
+}
+
+/** Your sheet as this chat uses it: the chat's own copy, else the persona's. Raw data or null. */
+export function userSheetData() {
+    return chatUserSheet() ?? npcBook?.getPersonaData(EXT_ID) ?? null;
+}
+
+/**
+ * The sheet a scene character uses now (key: 'user' or an NPC id) and where it is stored, or null.
+ * `chat`: store your sheet in this chat's copy (so a swipe / delete rolls it back), cloned from the persona's.
+ */
+export function sheetOfKey(key, { chat = false } = {}) {
     if (!npcBook) return null;
-    if (key === 'user') { const d = npcBook.getPersonaData(EXT_ID); return d ? { data: normalizeSheet(d), ref: null, scope: 'persona' } : null; }
+    if (key === 'user') {
+        const own = chatUserSheet();
+        const d = own ?? npcBook.getPersonaData(EXT_ID);
+        return d ? { data: normalizeSheet(JSON.parse(JSON.stringify(d))), ref: 'user', scope: own || chat ? 'user' : 'persona' } : null;
+    }
     const inst = npcBook.getInstance(key);
     if (!inst) return null;
     const own = inst.ext?.[EXT_ID];
@@ -91,9 +112,28 @@ export function sheetOfKey(key) {
     return card && normalizeSheet(card).enabled ? { data: normalizeSheet(card), ref: inst.id, scope: 'instance' } : null;
 }
 
-/** Store a scene character's sheet (as found by sheetOfKey). */
+/** Store a scene character's sheet (as found by sheetOfKey) and tell other extensions (npcbooksheet:changed). */
 export function storeSheetOfKey(found, data) {
-    return !!npcBook?.setExtData(found.ref, EXT_ID, data, { scope: found.scope });
+    const ok = !!npcBook?.setExtData(found.ref, EXT_ID, data, { scope: found.scope });
+    if (ok) sheetChanged(found.scope === 'persona' || found.scope === 'user' ? 'user' : found.ref, found.scope, 'api');
+    return ok;
+}
+
+/** npcbooksheet:changed on document: { key ('user' | NPC id | card id), scope, source: 'api' | 'ui' }. */
+export function sheetChanged(key, scope, source = 'ui') {
+    try { document.dispatchEvent(new CustomEvent('npcbooksheet:changed', { detail: { key, scope, source } })); } catch { /* no DOM */ }
+}
+
+/** A sheet saved in NPC Book's editors. Your sheet saved while this chat has its own copy: the copy gets it too. */
+function onSaved({ id, scope, data } = {}) {
+    if (scope === 'persona' && chatUserSheet()) npcBook?.setExtData('user', EXT_ID, data, { scope: 'user' });
+    sheetChanged(scope === 'persona' || scope === 'user' ? 'user' : id, scope, 'ui');
+}
+
+/** Your sheet in the persona editors: this chat's own copy when it has one (what the prompt and rolls use). */
+function useChatCopy(data) {
+    const own = chatUserSheet();
+    if (own) { for (const k of Object.keys(data)) delete data[k]; Object.assign(data, JSON.parse(JSON.stringify(own))); }
 }
 
 export function register(api) {

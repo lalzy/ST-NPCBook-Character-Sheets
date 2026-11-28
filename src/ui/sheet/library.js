@@ -3,12 +3,13 @@ import { compute } from '../../engine/index.js';
 import { abilities } from './sections/abilities.js';
 import { inventory } from './sections/inventory.js';
 import { traits } from './sections/traits.js';
+import { skills } from './sections/skills.js';
 import { bindSheetEvents } from './events.js';
 import { refreshComputed } from './refresh.js';
 
-const SECTION = { abilities, items: inventory, traits };
+const SECTION = { abilities, items: inventory, traits, skills };
 
-/** `(host, draft)` → draws and binds the section of `kind` ('items' | 'abilities' | 'traits'). */
+/** `(host, draft)` → draws and binds the section of `kind` ('items' | 'abilities' | 'traits' | 'skills'). */
 export const librarySection = (kind) => (host, draft) => {
     const draw = () => host.html(SECTION[kind](draft, compute(draft)));
     const refresh = () => refreshComputed(host, draft);

@@ -54,6 +54,8 @@ export function sheetMacros(sheet) {
     const sh = normalizeSheet(sheet);
     const out = [];
     for (const t of sh.traits) for (const m of rowMacros(t)) out.push({ ...m, from: String(t.name || ''), row: 'trait' });
+    // a skill's effects count for the character as a whole, like a trait's
+    for (const t of sh.skills) for (const m of effectsIn(t?.effects)) out.push({ ...m, from: String(t.name || ''), row: 'trait' });
     for (const e of sh.equipment) {
         const item = String(e.name || '').trim();
         for (const m of rowMacros(e)) out.push({ ...m, from: item, row: 'item' });
@@ -64,6 +66,10 @@ export function sheetMacros(sheet) {
             const label = String(b.label || '').trim();
             const name = attacks.length > 1 ? `${item} ${label || `Attack ${k + 1}`}` : label ? `${item} ${label}` : `${item} Attack`;
             for (const m of rowMacros(b)) out.push({ ...m, from: name, row: 'attack' });
+            // [+] Ability: a sheet ability's effects go on this attack too (Thrust + Burning Touch)
+            const ab = String(b.ability || '').trim().toLowerCase();
+            const src = ab ? (sh.abilities || []).find(a => String(a.name || '').trim().toLowerCase() === ab) : null;
+            if (src) for (const m of effectsIn(src.effects)) out.push({ ...m, from: name, row: 'attack' });
         });
         // an ability stored on an item: its macros apply to that ability ("Fireball (Oak Wand)")
         for (const b of blocks.filter(x => x.type === 'ability' && String(x.name || '').trim())) {

@@ -1,5 +1,7 @@
 // Traits: positive or negative qualities (Might, Weakness, Undead, Berserk…). A trait row is
-// { name, kind: 'positive' | 'negative' | '', stats, effect (notes), effects }:
+// { name, effect (notes), kind: 'negative' (Set as negative) | '' (positive; an older 'positive' too), stats, effects }.
+// On the sheet: name and notes, then blocks: Set as negative · Effect (one per entry of effects) · Stat increase /
+// decrease (one per part of stats). Skill rows have the same stats and effects (no kind).
 //   stats    always-on stat modifiers, written "Body +3; Limb Health -1; Dodge +1" (attributes, secondary stats,
 //            skills or the defenses by name or key); they count everywhere on the sheet, like an item's Modifier block
 //   effects  Combat Mode effects (behaviour in a fight: immune to bleeding, a berserk state that starts on a trigger…)
@@ -37,9 +39,13 @@ export function parseTraitStats(text) {
     return out;
 }
 
-/** The always-on modifiers of every trait (as compute's item modifiers: { i, target, amount }; i = 'trait:<n>'). */
-export function traitMods(traits) {
+/**
+ * The always-on modifiers of every trait, and of every skill's stat blocks (as compute's item modifiers:
+ * { i, target, amount }; i = 'trait:<n>' / 'skill:<n>').
+ */
+export function traitMods(traits, skills = []) {
     const out = [];
     (traits || []).forEach((t, n) => { for (const m of parseTraitStats(t?.stats)) out.push({ i: `trait:${n}`, target: m.target, amount: m.amount }); });
+    (skills || []).forEach((t, n) => { for (const m of parseTraitStats(t?.stats)) out.push({ i: `skill:${n}`, target: m.target, amount: m.amount }); });
     return out;
 }

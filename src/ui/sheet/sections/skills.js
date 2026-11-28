@@ -1,6 +1,9 @@
 import { skillAttrs, skillsUsePoints, rules } from '../../../engine/index.js';
 import { esc } from '../../../utils/html.js';
-import { rollBtn, emptyRow } from '../widgets.js';
+import { rollBtn, emptyRow, requiresField } from '../widgets.js';
+import { effectsDatalist } from '../effectsPicker.js';
+import { isLibraryDraft } from '../../library.js';
+import { rowBlocks } from '../rowBlocks.js';
 
 const options = (list, selected) => list.map(x => `<option ${x === selected ? 'selected' : ''}>${esc(x)}</option>`).join('');
 
@@ -13,19 +16,27 @@ const pointsCells = (s, raw) => {
                 ${diffs.length ? `<select class="text_pole gs-f" data-list="skills" data-field="diff">${options(diffs, raw?.diff || diffs[0])}</select>` : ''}`;
 };
 
-const skillRow = (raw) => (s, i) => `
-              <div class="gs-row gs-skill${skillsUsePoints() ? ` gs-skill-pts${rules().skillDifficulties.length ? ' gs-skill-diff' : ''}` : ''}" data-i="${i}">
+// A skill: name, attribute, (points), level, notes; then any number of Effect / Stat increase / Stat decrease blocks
+const skillRow = (data, raw, lib) => (s, i) => `
+              <div class="gs-skillrow" data-i="${i}">
+              <div class="gs-row gs-skill${skillsUsePoints() ? ` gs-skill-pts${rules().skillDifficulties.length ? ' gs-skill-diff' : ''}` : ''}">
                 <input class="text_pole gs-f" data-list="skills" data-field="name" value="${esc(s.name)}" placeholder="Skill">
                 <select class="text_pole gs-f" data-list="skills" data-field="attr">${options(skillAttrs(), s.attr)}</select>${pointsCells(s, raw[i])}
                 <input class="text_pole gs-f gs-num" type="number" data-list="skills" data-field="level" value="${esc(s.fromPoints ? (s.level ?? '') : (raw[i]?.level ?? s.level ?? ''))}" title="${s.fromPoints ? 'Level from the points' : 'Level'}"${s.fromPoints ? ' disabled' : ''}>
                 <span class="gs-level" data-calc="skill-${i}">${s.level !== null && String(s.name || '').trim() ? rollBtn(s.name, s.level) : ''}</span>
-                <button class="menu_button gs-del" data-list="skills" title="Remove">✕</button>
+                <span class="gs-itembtns">${lib ? '' : '<button class="menu_button gs-libsave" data-kind="skills" title="Save to the skills library"><i class="fa-solid fa-bookmark"></i></button>'}<button class="menu_button gs-del" data-list="skills" title="Remove">✕</button></span>
+              </div>
+              <div class="gs-row"><input class="text_pole gs-f gs-effect" data-list="skills" data-field="effect" value="${esc(raw[i]?.effect || '')}" placeholder="Notes (sent to the AI)"></div>
+              ${lib ? requiresField('skills', raw[i]?.requires) : ''}
+              ${raw[i] ? rowBlocks(data, 'skills', raw[i]) : ''}
               </div>`;
 
 export const skills = (data, c) => `
           <section>
             <h5>Skills</h5>
             <div class="gs-row gs-skill${skillsUsePoints() ? ` gs-skill-pts${rules().skillDifficulties.length ? ' gs-skill-diff' : ''}` : ''} gs-hdr"><span>Name</span><span>Attr</span>${skillsUsePoints() ? `<span>Pts</span>${rules().skillDifficulties.length ? '<span>Diff</span>' : ''}` : ''}<span>Level</span><span></span><span></span></div>
-            ${c.skills.map(skillRow(data.skills || [])).join('') || emptyRow('No skills.')}
+            ${c.skills.map(skillRow(data, data.skills || [], isLibraryDraft(data))).join('') || emptyRow('No skills.')}
+            ${effectsDatalist()}
+            ${isLibraryDraft(data) ? '' : '<button class="menu_button gs-libadd" data-kind="skills" title="Search the skills library"><i class="fa-solid fa-magnifying-glass"></i> + From library</button>'}
             <button class="menu_button gs-add" data-list="skills">+ Skill</button>
           </section>`;

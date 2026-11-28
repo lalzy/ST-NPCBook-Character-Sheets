@@ -3,6 +3,7 @@ import { MODULE, DEFAULTS } from './constants.js';
 import { setRules } from '../rules/ruleset.js';
 import { BUILT_INS } from './builtins.js';
 import { isTemplateStore, newStore, templateRules } from '../ui/rulesTemplates.js';
+import { seedCoreLibraries } from '../library/store.js';
 
 export const ctx = () => SillyTavern.getContext();
 
@@ -28,7 +29,10 @@ export const activeRules = () => templateRules(settings().rulesTemplates, BUILT_
 
 /** Load the active template's rules into the engine (at start, and when another template is picked). */
 export function applyRules() {
-    return setRules(activeRules());
+    const r = setRules(activeRules());
+    // the template's own skills, abilities, traits and items go in its libraries (once each)
+    try { seedCoreLibraries(); } catch (e) { console.warn('[Character Sheet] library defaults', e); }
+    return r;
 }
 
 /** This chat's metadata. */

@@ -1,7 +1,7 @@
 import { skillAttrs, ABILITY_KINDS, USES_SHOWN, HITS, ABILITY_FX, ABILITY_AIMS, ABILITY_STATS, DICE_FX, SAVE_RESULTS, resistAttrs, resourceNames, damageTypes } from '../../../engine/index.js';
 import { esc } from '../../../utils/html.js';
 import { rollDice } from '../../../integrations/rollDice/index.js';
-import { emptyRow } from '../widgets.js';
+import { emptyRow, requiresField } from '../widgets.js';
 import { effectsField, effectsDatalist } from '../effectsPicker.js';
 import { isLibraryDraft } from '../../library.js';
 import { abilityLevelLabel } from '../labels.js';
@@ -80,6 +80,7 @@ const abilityRow = (data) => (a, i) => {
                   ${cell('Effects', effectsField(raw.effects, 'gs-f', 'data-list="abilities" data-field="effects"', 'e.g. explosive 3; missile'), 'gs-abfull')}
                   ${cell('Notes', `<input class="text_pole gs-f" data-list="abilities" data-field="effect" value="${esc(a.effect)}" placeholder="What it does in the story, limits, special cases… (sent to the AI)">`, 'gs-abfull')}
                 </div>
+                ${isLibraryDraft(data) ? requiresField('abilities', raw.requires) : ''}
               </div>`;
 };
 

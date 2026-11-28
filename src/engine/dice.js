@@ -88,7 +88,7 @@ export function armorItem(e) {
  */
 export function gearBonuses(sheet) {
     const sh = normalizeSheet(sheet);
-    const mods = [...activeMods(sh.equipment), ...traitMods(sh.traits)]; // trait stats too ("Dodge +1")
+    const mods = [...activeMods(sh.equipment), ...traitMods(sh.traits, sh.skills)]; // trait stats too ("Dodge +1")
     return { dodge: modSum(mods, 'dodge'), parry: modSum(mods, 'parry'), block: modSum(mods, 'block'), armorClass: modSum(mods, 'armorClass') };
 }
 

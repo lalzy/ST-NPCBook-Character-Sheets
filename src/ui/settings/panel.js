@@ -57,6 +57,7 @@ function mountRules(html) {
             // the store already has the active id: the engine reads the rules by it
             ctx().saveSettingsDebounced();
             const r = applyRules();
+            $('#gs_libraries .gs-libblock').trigger('gs:libscope'); // each template has its own libraries
             window.NPCBook?.refreshScene();
             return r.macros.length ? `These rules still define ${r.macros.length} effect(s): Combat Mode moves them into its effects library, where effects are defined now.` : '';
         },
@@ -66,7 +67,7 @@ function mountRules(html) {
 
 function mountLibraries(html) {
     const box = html.find('#gs_libraries');
-    for (const kind of ['items', 'abilities', 'traits']) {
+    for (const kind of ['items', 'abilities', 'traits', 'skills']) {
         const el = $(libraryBlockHtml(kind));
         box.append(el);
         bindLibraryBlock(el, kind, librarySection(kind));

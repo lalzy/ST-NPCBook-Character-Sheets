@@ -1,12 +1,14 @@
-// The items, abilities and traits libraries: items, abilities and traits you define once (Settings → Character sheet), then
+// The items, abilities, traits and skills libraries: rows you define once (Settings → Character sheet), then
 // add to any sheet by search. Stored in this extension's settings; imported and exported as JSON like the rules.
 // An entry has exactly the shape of a sheet row (an inventory item with its blocks, or an ability).
 import { MODULE } from '../core/constants.js';
+import { rules } from '../rules/ruleset.js';
 
 export const LIBRARY_KINDS = {
     items: { key: 'itemLibrary', list: 'equipment', label: 'Items library', one: 'item', format: 'npcbook-sheet-items' },
     abilities: { key: 'abilityLibrary', list: 'abilities', label: 'Abilities library', one: 'ability', format: 'npcbook-sheet-abilities' },
     traits: { key: 'traitLibrary', list: 'traits', label: 'Traits library', one: 'trait', format: 'npcbook-sheet-traits' },
+    skills: { key: 'skillLibrary', list: 'skills', label: 'Skills library', one: 'skill', format: 'npcbook-sheet-skills' },
 };
 
 const lc = (s) => String(s ?? '').trim().toLowerCase();
@@ -23,14 +25,40 @@ function bag() {
 }
 /** Tests: start from an empty library. */
 export const resetLibraries = () => { scratch = {}; };
+/** Tests: act as if template `id` were in use. */
+export const useLibraryScope = (id) => { bag().rulesTemplates = { active: id, items: {} }; };
 
 function save() { try { SillyTavern.getContext().saveSettingsDebounced?.(); } catch { /* tests */ } }
 
-/** The live list of a library ('items' | 'abilities' | 'traits'). */
+/**
+ * The libraries of the rules template in use: settings.libraries[template id] = { itemLibrary: [...], ...,
+ * coreSeen: { kind: [names] } }. Each template has its own items, abilities, traits and skills (yours and its
+ * defaults). An older install's single libraries go to the template in use when this version starts.
+ */
+export function libraryScopeId() {
+    return String(bag().rulesTemplates?.active || 'builtin:core');
+}
+function scope() {
+    const b = bag();
+    const id = libraryScopeId();
+    if (!b.libraries || typeof b.libraries !== 'object' || Array.isArray(b.libraries)) b.libraries = {};
+    if (!b.libraries[id] || typeof b.libraries[id] !== 'object') b.libraries[id] = {};
+    const sc = b.libraries[id];
+    // older versions: one set of libraries for everything → the template in use now
+    for (const k of Object.values(LIBRARY_KINDS)) {
+        if (!Array.isArray(b[k.key])) continue;
+        if (!Array.isArray(sc[k.key]) || !sc[k.key].length) sc[k.key] = b[k.key];
+        delete b[k.key];
+    }
+    if (b.coreLibrarySeen && typeof b.coreLibrarySeen === 'object') { if (!sc.coreSeen) sc.coreSeen = b.coreLibrarySeen; delete b.coreLibrarySeen; }
+    return sc;
+}
+
+/** The live list of a library ('items' | 'abilities' | 'traits' | 'skills') of the template in use. */
 export function library(kind) {
     const k = LIBRARY_KINDS[kind];
     if (!k) return [];
-    const s = bag();
+    const s = scope();
     if (!Array.isArray(s[k.key])) s[k.key] = [];
     return s[k.key];
 }
@@ -40,6 +68,7 @@ export function libraryRow(kind, row) {
     const r = copy(row) || {};
     r.name = String(r.name ?? '').trim();
     if (kind === 'items') { delete r.equipped; if (!(Number(r.qty) > 0)) r.qty = 1; }
+    if (kind === 'traits' && r.kind === 'positive') r.kind = '';
     return r;
 }
 
@@ -116,3 +145,39 @@ export function importLibrary(kind, json, mode = 'merge') {
 /** Settings of the libraries: add new items the AI makes to the items library (default on). */
 export const autoAddItems = () => bag().libraryAutoAddItems !== false;
 export const setAutoAddItems = (on) => { bag().libraryAutoAddItems = !!on; save(); };
+
+/** The template's own entries of a library (its rules' `library`). */
+const defaultsOf = (kind) => (Array.isArray(rules().library?.[kind]) ? rules().library[kind] : []);
+
+/** True when the template in use has default entries for a library (a Restore defaults button). */
+export const hasCoreDefaults = (kind) => defaultsOf(kind).length > 0;
+
+/**
+ * Restore defaults: every entry the template brings, back as it ships (missing ones added, ones of the same name
+ * reset). Your own entries are kept. Returns { added, replaced }.
+ */
+export function restoreCoreLibrary(kind) {
+    const out = { added: 0, replaced: 0 };
+    for (const r of defaultsOf(kind)) { const x = putLibraryEntry(kind, r, { replace: true }); if (x in out) out[x]++; }
+    return out;
+}
+
+/**
+ * Put the template's own entries (its rules' `library`) in its libraries, each name once: one already there is kept,
+ * and one you delete doesn't come back (coreSeen, per template). Called at start and when another template is picked.
+ */
+export function seedCoreLibraries() {
+    const sc = scope();
+    const seen = sc.coreSeen && typeof sc.coreSeen === 'object' ? sc.coreSeen : (sc.coreSeen = {});
+    let added = 0;
+    for (const kind of Object.keys(LIBRARY_KINDS)) {
+        const done = Array.isArray(seen[kind]) ? seen[kind] : (seen[kind] = []);
+        for (const r of defaultsOf(kind)) {
+            if (done.includes(lc(r.name))) continue;
+            done.push(lc(r.name));
+            if (putLibraryEntry(kind, r, { replace: false }) === 'added') added++;
+        }
+    }
+    save();
+    return added;
+}

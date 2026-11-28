@@ -115,7 +115,7 @@ export function compute(sheet) {
     const sh = normalizeSheet(sheet);
     const base = attrBase();
     // item Modifier blocks and trait stats (attributes, secondary stats, skills, defenses…)
-    const mods = [...activeMods(sh.equipment), ...traitMods(sh.traits)];
+    const mods = [...activeMods(sh.equipment), ...traitMods(sh.traits, sh.skills)];
     const a = Object.fromEntries(attrKeys().map(k => [k, num(sh.attrs[k], base) + modSum(mods, `attr:${k}`)]));
     const { v, bases, vars, lift } = secondaryValues(a, sh.sec, sh.hpRolls, mods);
     const dmg = damage(a[role('damage')]);
