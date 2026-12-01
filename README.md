@@ -40,7 +40,7 @@ The plugin also comes with an inventory system (not to be confused by the outfit
 
 
 ## Creating a ruleset.
-First look at (Rules.MD)[https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/RULES.md] file which defines how to do it. The best way is to have claude read this and produce whatever ruleset it is you want as a .json, then import it.
+First look at [Rules.MD](https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/RULES.md) file which defines how to do it. The best way is to have claude read this and produce whatever ruleset it is you want as a .json, then import it.
 
 
 # LLM Fine-Tuning
