@@ -9,6 +9,7 @@ import { bindRowBlocks } from './rowBlocks.js';
 import { bindRequirements } from './requirements.js';
 import { bindAbilityEditor } from './abilityEditor.js';
 import { bindEffectBlocks } from './effectBlocks.js';
+import { bindCards, openRows } from './cards.js';
 import { pendingOpt } from './sections/inventory.js';
 import { pickFromLibrary, saveToLibrary } from '../library.js';
 
@@ -19,6 +20,9 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
     const reactionOf = (el) => data.reactions[Number($(el).closest('.gs-reaction').data('i'))];
 
     host.off('.gs');
+    // the data this host edits now (a redraw from NPC Book can bring a new copy; open windows read it from here)
+    host.data('gsData', data);
+    host.data('gsDraw', draw);
 
     // Rolls
     // An item's roll button also spends what the item uses: ammo for an attack, charges for an item ability.
@@ -79,6 +83,7 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
     host.on('click.gs', '.gs-add', (e) => {
         const list = $(e.currentTarget).data('list');
         addRow(data, list, Number($(e.currentTarget).data('sign')));
+        if (['traits', 'skills', 'abilities'].includes(list)) openRows.add(data[list].at(-1)); // a new row opens to be filled in
         draw();
         host.find(`[data-list="${list}"][data-field="name"]`).last().trigger('focus');
     });
@@ -180,17 +185,22 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
     // Libraries: add from the items / abilities library (search), save a row to its library
     host.on('click.gs', '.gs-libadd', async (e) => {
         e.preventDefault();
+        // one window per click: a sheet inside another sheet host must not open a second one (on other data)
+        const oe = e.originalEvent || e;
+        if (oe.gsLibPick) return;
+        oe.gsLibPick = true;
         const kind = String($(e.currentTarget).data('kind'));
-        let added = 0;
-        await pickFromLibrary(kind, data, (row) => { added++; if (kind === 'items') openItems.add(row); if (kind === 'skills') startSkillAtBase(data, row); });
-        if (added) draw();
+        let changed = 0;
+        const liveData = () => host.data('gsData') || data;
+        await pickFromLibrary(kind, liveData, (row) => { changed++; if (kind === 'items') openItems.add(row); if (kind === 'skills') startSkillAtBase(liveData(), row); }, () => { changed++; });
+        if (changed) (host.data('gsDraw') || draw)();
     });
     host.on('click.gs', '.gs-libsave', (e) => {
         e.preventDefault();
         const kind = String($(e.currentTarget).data('kind'));
         const i = Number($(e.currentTarget).closest('[data-i]').data('i'));
         const row = (kind === 'items' ? data.equipment : kind === 'traits' ? data.traits : kind === 'skills' ? data.skills : data.abilities)[i];
-        if (row) saveToLibrary(kind, row);
+        if (row) Promise.resolve(saveToLibrary(kind, row)).then(() => draw());
     });
 
     bindEffectsPickers(host);
@@ -198,4 +208,5 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
     bindRequirements(host, data, draw);
     bindAbilityEditor(host, data, draw);
     bindEffectBlocks(host, data, draw);
+    bindCards(host, data, draw);
 }

@@ -38,7 +38,7 @@ test('a spell on a sheet rolls its school; a summon spell sends its creature, co
     const fire = CORE_ABILITIES.find(a => a.name === 'Fireball');
     const sh = { enabled: true, attrs: { Body: 5, Mind: 6, Personality: 7 }, skills: [{ name: 'Necrotic Magic', attr: 'Personality', level: 50 }], abilities: [raise, fire] };
     const c = compute(sh);
-    assert.equal(c.abilities[0].level, 50);
+    assert.equal(c.abilities[0].level, 60, 'the school 50, rolled with Personality 7: +10');
     const m = sheetMacros(sh).find(x => x.name === 'summon');
     assert.deepEqual(m.args, ['Skeleton', '2', '5']);
     const t = sheetMacros({ ...sh, traits: [CORE_TRAITS.find(t => t.name === 'Summoned')] }).find(x => x.name === 'temporary');

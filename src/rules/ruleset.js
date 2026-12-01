@@ -68,7 +68,7 @@ export const BLANK_TEMPLATE = {
     sheetXml: { stats: [[{ tag: '', of: '' }]], level: '', cost: '' },
     roles: { damage: '', defaultAttr: '', health: '', stamina: '', speed: '', move: '' },
     itemPresets: [{ name: '', category: '', blocks: [{ type: 'attack', use: 'melee', damage: '' }] }],
-    skillHint: '', skillExample: null, skillBase: '',
+    skillHint: '', skillExample: null, skillBase: '', skillRollBonus: '',
     armorSlots: [''],
     abilityKinds: [''],
     restoreTypes: [],
@@ -173,6 +173,8 @@ export function normalizeRules(r) {
         skillExample: nOrNull(o.skillExample),
         // the level a newly learned skill starts at (ATTR = its attribute's value; '' = typed in)
         skillBase: str(o.skillBase),
+        // what a skill's attribute adds to its rolls (ATTR = its value); never to the skill's level
+        skillRollBonus: str(o.skillRollBonus),
         macros: macroDefs(o.macros),
         // the template's own library entries (items, abilities, traits, skills): put in this template's libraries once
         library: Object.fromEntries(['items', 'abilities', 'traits', 'skills'].map(k => [k, arr(o.library?.[k]).filter(x => plainObj(x) && str(x.name)).map(x => JSON.parse(JSON.stringify(x)))])),

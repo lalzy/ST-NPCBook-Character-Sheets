@@ -1,6 +1,7 @@
 // Trait and skill rows: name and notes, then optional blocks added with [+] buttons, any number of each:
 //   Set as negative (traits only; without it a trait is positive) · Non-earnable (traits only: a level-up can't give it) · Effect (one Combat Mode effect) ·
-//   Stat increase / Stat decrease (a stat by name and an amount).
+//   Stat increase / Stat decrease (traits: a stat by name and an amount) · Roll bonus / Roll penalty (skills: rollMods,
+//   "Body +10": changes how likely that roll succeeds, not the stat).
 // Stored as before, so every reader keeps working: kind ('negative' | ''), noEarn (true | left out), effects ("a; b 2"), stats ("Body +3; Health -1").
 import { attrKeys, secondaryList, statLabel } from '../../engine/index.js';
 import { esc } from '../../utils/html.js';
@@ -24,6 +25,12 @@ export function statChoices(data) {
     return [...attrKeys().map(k => statLabel(k)), ...secondaryList().map(x => x.label || x.key), 'Dodge', 'Parry', 'Block', 'Defense', ...skills];
 }
 
+/** The rolls a skill's roll modifier can name: attributes, checks, Dodge, the sheet's skills and abilities. */
+export function rollChoices(data) {
+    const named = (l) => [...new Set((l || []).map(s => String(s?.name || '').trim()).filter(Boolean))];
+    return [...attrKeys().map(k => statLabel(k)), ...secondaryList().filter(x => x.roll).map(x => x.roll), 'Dodge', ...named(data?.skills), ...named(data?.abilities)];
+}
+
 const opt = (v, sel) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(v)}</option>`;
 
 /** The blocks and [+] buttons of one row (`list`: 'traits' | 'skills'). */
@@ -33,6 +40,17 @@ export function rowBlocks(data, list, row, { negative = false } = {}) {
     if (negative && row.noEarn === true) out.push(`<div class="gs-rblock gs-rb-noearn"><span>Non-earnable</span><small class="gs-dim">Not offered on a level-up. Add it by hand (or the AI does, e.g. becoming a skeleton).</small><button class="menu_button gs-rbdel" data-type="noearn" title="Remove: the trait can be earned again">✕</button></div>`);
     out.push(effectBlocks(row, { data, withAdd: false }));
     const choices = statChoices(data);
+    // skills: roll modifiers (how likely a roll succeeds) instead of stat changes; older stat blocks still show
+    if (list === 'skills') {
+        const rc = rollChoices(data);
+        statParts(row.rollMods).forEach((p, k) => {
+            const up = !isDown(p.amount);
+            out.push(`<div class="gs-rblock gs-rb-${up ? 'up' : 'down'}"><span>Roll ${up ? 'bonus' : 'penalty'}</span>
+            <select class="text_pole gs-rbroll" data-k="${k}" data-part="label" title="The roll it changes">${rc.includes(p.label) ? '' : opt(p.label, p.label)}${rc.map(c => opt(c, p.label)).join('')}</select>
+            <b>${up ? '+' : '−'}</b><input class="text_pole gs-rbroll gs-num" type="number" min="0" data-k="${k}" data-part="amount" value="${esc(Math.abs(p.amount))}" title="Added to the roll's number (its chance to succeed), not to the stat">
+            <button class="menu_button gs-rbdel" data-type="roll" data-k="${k}" title="Remove">✕</button></div>`);
+        });
+    }
     statParts(row.stats).forEach((p, k) => {
         const up = !isDown(p.amount);
         out.push(`<div class="gs-rblock gs-rb-${up ? 'up' : 'down'}"><span>Stat ${up ? 'increase' : 'decrease'}</span>
@@ -42,7 +60,9 @@ export function rowBlocks(data, list, row, { negative = false } = {}) {
     });
     const add = (type, label, title) => `<button class="menu_button gs-rbadd" data-type="${type}" title="${esc(title)}">+ ${label}</button>`;
     return `<div class="gs-rblocks" data-list="${list}">${out.join('')}
-        <div class="gs-addblocks">${negative && row.kind !== 'negative' ? add('negative', 'Set as negative', 'Without it the trait is positive') : ''}${negative && row.noEarn !== true ? add('noearn', 'Non-earnable', 'A level-up can never give it (e.g. Undead); it can still be added by hand') : ''}${effectAddButton()}${add('up', 'Stat increase', 'A stat it raises, always on')}${add('down', 'Stat decrease', 'A stat it lowers, always on')}</div></div>`;
+        <div class="gs-addblocks">${negative && row.kind !== 'negative' ? add('negative', 'Set as negative', 'Without it the trait is positive') : ''}${negative && row.noEarn !== true ? add('noearn', 'Non-earnable', 'A level-up can never give it (e.g. Undead); it can still be added by hand') : ''}${effectAddButton()}${list === 'skills'
+            ? `${add('rollup', 'Roll bonus', 'A roll it makes more likely to succeed (Body, Climbing, Dodge…): the stat itself stays as it is')}${add('rolldown', 'Roll penalty', 'A roll it makes less likely to succeed')}`
+            : `${add('up', 'Stat increase', 'A stat it raises, always on')}${add('down', 'Stat decrease', 'A stat it lowers, always on')}`}</div></div>`;
 }
 
 /** Wire the blocks (delegated; call once per host). `rowOf(el)` → the row object; `draw()` redraws. */
@@ -59,6 +79,11 @@ export function bindRowBlocks(host, data, draw) {
         const type = $(e.currentTarget).data('type');
         if (type === 'negative') row.kind = 'negative';
         if (type === 'noearn') row.noEarn = true;
+        if (type === 'rollup' || type === 'rolldown') {
+            const parts = statParts(row.rollMods);
+            parts.push({ label: rollChoices(data)[0] || 'Roll', amount: type === 'rollup' ? 5 : -5 });
+            row.rollMods = statText(parts);
+        }
         if (type === 'up' || type === 'down') {
             const parts = statParts(row.stats);
             parts.push({ label: statChoices(data)[0] || 'Stat', amount: type === 'up' ? 1 : -1 });
@@ -75,6 +100,18 @@ export function bindRowBlocks(host, data, draw) {
         if (type === 'negative') row.kind = '';
         if (type === 'noearn') delete row.noEarn;
         if (type === 'stat') { const p = statParts(row.stats); p.splice(k, 1); row.stats = statText(p); }
+        if (type === 'roll') { const p = statParts(row.rollMods); p.splice(k, 1); row.rollMods = statText(p); }
+        draw();
+    });
+    host.on('change.gs', '.gs-rbroll', (e) => {
+        const row = rowOf(e.target);
+        if (!row) return;
+        const k = Number($(e.target).data('k'));
+        const p = statParts(row.rollMods);
+        if (!p[k]) return;
+        if ($(e.target).data('part') === 'label') p[k].label = String(e.target.value);
+        else { const n = Math.abs(Number(e.target.value) || 0); p[k].amount = isDown(p[k].amount) ? -n : n; }
+        row.rollMods = statText(p);
         draw();
     });
     host.on('change.gs', '.gs-rbstat', (e) => {

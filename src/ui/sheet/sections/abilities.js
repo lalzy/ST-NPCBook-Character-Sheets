@@ -7,6 +7,7 @@ import { emptyRow } from '../widgets.js';
 import { effectsDatalist } from '../effectsPicker.js';
 import { isLibraryDraft } from '../../library.js';
 import { abilityLevelLabel } from '../labels.js';
+import { isOpen, cardToggle, cardLine, libSaveBtn } from '../cards.js';
 import { abilityEditor, USE_LABEL, HITS_LABEL, SAVE_LABEL, AIM_LABEL, STAT_LABEL, DOES_LABEL } from '../abilityEditor.js';
 
 export { USE_LABEL, HITS_LABEL, SAVE_LABEL, AIM_LABEL, STAT_LABEL };
@@ -26,9 +27,18 @@ const abilityRow = (data) => (a, i) => {
     const raw = data.abilities[i] || {};
     const lib = isLibraryDraft(data);
     const pools = resourceNames().map(r => [r, r]);
-    const buttons = `${rollAbilityBtn(a, lib)}${lib ? '' : '<button class="menu_button gs-libsave" data-kind="abilities" title="Save to the abilities library"><i class="fa-solid fa-bookmark"></i></button>'}<button class="menu_button gs-del" data-list="abilities" title="Remove">✕</button>`;
+    const del = '<button class="menu_button gs-del" data-list="abilities" title="Remove">✕</button>';
+    if (!lib && !isOpen(raw)) {
+        const sum = [raw.kind, raw.effects || (raw.fx && raw.fx !== 'none' ? raw.fx : ''), Number(raw.cost) ? `${raw.cost} ${raw.resource || ''}`.trim() : '', Number(raw.castTime) > 1 ? `${raw.castTime} turns` : '']
+            .map(x => String(x || '').trim()).filter(Boolean).join(' · ');
+        return `
+              <div class="gs-ability gs-card gs-closed" data-i="${i}">
+                ${cardLine({ name: raw.name, placeholder: 'New ability', summary: esc(sum), right: `<span class="gs-level">${abilityLevelLabel(a)}</span>`, buttons: `${rollAbilityBtn(a, lib)}${libSaveBtn('abilities', raw)}${del}` })}
+              </div>`;
+    }
+    const buttons = `${lib ? '' : cardToggle(true)}${rollAbilityBtn(a, lib)}${lib ? '' : libSaveBtn('abilities', raw)}${del}`;
     return `
-              <div class="gs-ability" data-i="${i}">
+              <div class="gs-ability gs-card" data-i="${i}">
                 ${abilityEditor(raw, bindRow, { mode: 'row', i, level: abilityLevelLabel(a), buttons, pools, poolAuto: '', data, list: 'abilities' })}
               </div>`;
 };

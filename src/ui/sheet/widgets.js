@@ -14,3 +14,10 @@ export const rollBtn = (name, target) => (rollDice() && target !== null && targe
     ? `<button class="menu_button gs-roll" data-name="${esc(name)}" data-target="${esc(target)}" title="Roll ${esc(name)} (vs ${esc(target)})"><i class="fa-solid fa-dice"></i></button>` : '');
 
 export const emptyRow = (text) => `<div class="gs-empty">${text}</div>`;
+
+/** A skill's roll: the dice button and, when its attribute changes the roll, "rolls 35 (Mind +15)". */
+export const skillRollCell = (s) => {
+    if (s.level === null || !String(s.name || '').trim()) return '';
+    const b = Number(s.bonus) || 0;
+    return `${rollBtn(s.name, s.roll ?? s.level)}${b ? ` <small class="gs-dim" title="The skill's attribute changes its rolls, not its level">rolls ${esc(s.roll)} (${esc(s.attr)} ${b > 0 ? '+' : ''}${b})</small>` : ''}`;
+};

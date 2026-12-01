@@ -1,7 +1,7 @@
 // Derive every computed value of a sheet from the user's rules config (secondary stats, encumbrance, skills).
 import { traitMods } from './traits.js';
 import { attrKeys, role, defaultAttr, rules, attrBase, secondaryList, skillAttrs, skillsUsePoints, statLabel as statLabelOf } from '../rules/ruleset.js';
-import { relativeLevel } from './skills.js';
+import { relativeLevel, skillRollBonus } from './skills.js';
 import { evalFormula } from '../rules/formula.js';
 import { normalizeSheet } from './sheet.js';
 import { basicLift, damage } from './strength.js';
@@ -70,6 +70,8 @@ const given = (v) => v !== '' && v !== null && v !== undefined && Number.isFinit
  * those points buy (fromPoints true); otherwise, and for a skill without points, the typed level is used.
  */
 function computeSkills(skills, attrVal, mods = []) {
+    // level: the skill itself; roll: what it is rolled at (+ its attribute's roll bonus, rules.skillRollBonus)
+    const withRoll = (s) => { const bonus = s.level === null ? 0 : skillRollBonus(s.attr, attrVal); return { ...s, bonus, roll: s.level === null ? null : s.level + bonus }; };
     const attrs = skillAttrs();
     const usePts = skillsUsePoints();
     return skills.map(sk => {
@@ -78,9 +80,9 @@ function computeSkills(skills, attrVal, mods = []) {
             const rel = relativeLevel(sk.diff, Number(sk.points));
             const base = Number(attrVal?.[attr]);
             const level = rel === null || !Number.isFinite(base) ? null : base + rel + modSum(mods, `skill:${String(sk.name || '').trim()}`);
-            return { name: sk.name, attr, level, points: Number(sk.points), diff: sk.diff || '', fromPoints: true };
+            return withRoll({ name: sk.name, attr, level, points: Number(sk.points), diff: sk.diff || '', fromPoints: true });
         }
-        return { name: sk.name, attr, level: given(sk.level) ? Number(sk.level) + modSum(mods, `skill:${String(sk.name || '').trim()}`) : null, points: given(sk.points) ? Number(sk.points) : null, diff: sk.diff || '', fromPoints: false };
+        return withRoll({ name: sk.name, attr, level: given(sk.level) ? Number(sk.level) + modSum(mods, `skill:${String(sk.name || '').trim()}`) : null, points: given(sk.points) ? Number(sk.points) : null, diff: sk.diff || '', fromPoints: false });
     });
 }
 

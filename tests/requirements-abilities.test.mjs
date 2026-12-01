@@ -154,26 +154,51 @@ test('magic: schools need Magic Capacity, spells need their school at the tier l
     assert.deepEqual([fb.fx, fb.damage, fb.effects, fb.requires, fb.range], ['none', '', 'damage 2d6 damage-fire; blast 2; burn', 'skill: Fire Magic >= 40', 30]);
 });
 
-test('a new skill starts at its baseline (Core: attribute x 5), on the sheet and when learned by a patch', async () => {
+test('a new skill starts at 20 (Core), never with its attribute; the attribute only changes the roll', async () => {
     setRules(CORE_RULES);
     resetLibraries();
-    const { skillBaseLevel, applyPatch } = await import('../src/engine/index.js');
-    assert.equal(skillBaseLevel('Body', { Body: 5, Mind: 7 }), 25);
-    assert.equal(skillBaseLevel('Mind', { Body: 5, Mind: 7 }), 35);
-    const { addRow, setListField, startSkillAtBase } = await import('../src/ui/sheet/mutations.js');
-    const data = { enabled: true, attrs: { Body: 5, Mind: 7, Personality: 5 }, skills: [], traits: [], abilities: [], equipment: [] };
-    const brawling = { name: 'Brawling', attr: 'Body', level: '', points: '', effect: 'Fists, kicks, grapples, unarmed fighting.' };
-    data.skills.push(brawling);
-    startSkillAtBase(data, brawling);
-    assert.equal(brawling.level, 25);
-    setListField(data, 'skills', 0, 'attr', 'Mind');
-    assert.equal(brawling.level, 35, 'still at its baseline: follows the attribute');
-    brawling.level = 50;
-    setListField(data, 'skills', 0, 'attr', 'Body');
-    assert.equal(brawling.level, 50, 'trained: kept');
+    const { skillBaseLevel, skillRollBonus, applyPatch } = await import('../src/engine/index.js');
+    assert.equal(skillBaseLevel('Mind', { Body: 5, Mind: 8 }), 20);
+    assert.deepEqual([skillRollBonus('Mind', { Mind: 8 }), skillRollBonus('Mind', { Mind: 3 }), skillRollBonus('Mind', { Mind: 5 })], [15, -10, 0]);
+    const { addRow, startSkillAtBase } = await import('../src/ui/sheet/mutations.js');
+    const data = { enabled: true, attrs: { Body: 5, Mind: 8, Personality: 5 }, skills: [], traits: [], abilities: [], equipment: [] };
+    const perception = { name: 'Perception', attr: 'Mind', level: '', points: '' };
+    data.skills.push(perception);
+    startSkillAtBase(data, perception);
+    assert.equal(perception.level, 20, 'Perception [Mind] 20, not 40');
+    const sk = compute(data).skills[0];
+    assert.deepEqual([sk.level, sk.bonus, sk.roll], [20, 15, 35]);
+    const { rollablesFor } = await import('../src/integrations/rollDice/rollables.js');
+    assert.equal(rollablesFor(data).find(r => r.name === 'Perception').target, 35);
     addRow(data, 'skills');
-    assert.equal(data.skills[1].level, 25);
+    assert.equal(data.skills[1].level, 20);
     const r = applyPatch({ ...data, skills: [] }, { skills: [{ name: 'Brawling', attr: 'Body', levelDelta: 5 }] });
     const sh = r.sheet || r;
-    assert.equal((sh.skills || []).find(s => s.name === 'Brawling')?.level, 30);
+    assert.equal((sh.skills || []).find(s => s.name === 'Brawling')?.level, 25);
+    // requirements check the level, not the roll
+    assert.equal(checkRequires(data, 'skill: Perception >= 30').allowed, false);
+});
+
+test('skill roll modifiers change the roll, not the stat; cards and the library button', async () => {
+    setRules(CORE_RULES);
+    resetLibraries();
+    const { rollModsOf, combatActions } = await import('../src/engine/index.js');
+    const { rollablesFor } = await import('../src/integrations/rollDice/rollables.js');
+    const sh = { enabled: true, attrs: { Body: 5, Mind: 5, Personality: 5 }, traits: [], abilities: [], equipment: [],
+        skills: [{ name: 'Brawling', attr: 'Body', level: 40, rollMods: 'Body +10; Athletics +5' }, { name: 'Athletics', attr: 'Body', level: 30 }] };
+    assert.deepEqual(rollModsOf(sh), { body: 10, athletics: 5 });
+    const r = rollablesFor(sh);
+    assert.equal(r.find(x => x.name === 'Body').target, 5 + 10);
+    assert.equal(r.find(x => x.name === 'Athletics').target, 35, 'Body 5: no attribute roll bonus');
+    assert.equal(compute(sh).attrs.Body, 5, 'the attribute itself is unchanged');
+    assert.equal(combatActions(sh).find(x => x.name === 'Athletics').target, 35);
+    const { differsFromLibrary } = await import('../src/ui/sheet/cards.js');
+    const store = await import('../src/library/store.js');
+    const fb = { name: 'Fireball', kind: 'spell', effects: 'damage 2d6 damage-fire', fx: 'none' };
+    assert.equal(differsFromLibrary('abilities', fb), true, 'not in the library');
+    store.putLibraryEntry('abilities', fb);
+    assert.equal(differsFromLibrary('abilities', { ...fb }), false, 'same as the library');
+    assert.equal(differsFromLibrary('abilities', { ...fb, effects: 'damage 6d6 damage-fire' }), true, 'a signature Fireball');
+    store.putLibraryEntry('skills', { name: 'Brawling', attr: 'Body', level: '' });
+    assert.equal(differsFromLibrary('skills', { name: 'Brawling', attr: 'Body', level: 45 }), false, "a character's own level is not a difference");
 });

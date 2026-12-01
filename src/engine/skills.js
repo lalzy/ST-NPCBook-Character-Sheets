@@ -44,3 +44,12 @@ export function skillBaseLevel(attr, attrVal = {}) {
     const v = evalFormula(f, { ...attrVal, ATTR: Number(attrVal?.[a]) }, null);
     return v === null || !Number.isFinite(v) ? null : Math.floor(v);
 }
+
+/** What a skill's attribute adds to its rolls (rules.skillRollBonus, ATTR = the attribute's value); 0 without it. */
+export function skillRollBonus(attr, attrVal = {}) {
+    const f = rules().skillRollBonus;
+    if (!f) return 0;
+    const a = skillAttrs().includes(attr) ? attr : defaultAttr();
+    const v = evalFormula(f, { ...attrVal, ATTR: Number(attrVal?.[a]) }, null);
+    return v === null || !Number.isFinite(v) ? 0 : Math.floor(v);
+}

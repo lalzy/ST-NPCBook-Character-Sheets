@@ -16,6 +16,7 @@ import { inventoryLabel, encumbranceLine } from '../labels.js';
 import { HITS_LABEL, dmgTypeField, dmgTypesDatalist } from './abilities.js';
 import { abilityEditor } from '../abilityEditor.js';
 import { effectBlocks, effectAddButton } from '../effectBlocks.js';
+import { libSaveBtn } from '../cards.js';
 import { pendingOpt } from '../pending.js';
 
 /** Item cards the user has opened (UI state only, not saved). */
@@ -221,7 +222,7 @@ const blockHtml = (data, e) => (b, bi) => `
 /** Roll buttons for an item: one per attack, one per item ability (when Roll Dice is installed). */
 function itemButtons(data, e, i, acts) {
     if (isLibraryDraft(data)) return '';
-    const save = `<button class="menu_button gs-libsave" data-kind="items" title="Save to the items library"><i class="fa-solid fa-bookmark"></i></button>`;
+    const save = libSaveBtn('items', e);
     if (!rollDice() || !String(e.name || '').trim()) return save;
     const name = String(e.name).trim();
     const out = [];

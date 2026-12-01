@@ -49,7 +49,7 @@ export function abilityLevel(ab, skills, attrVal) {
     if (skillAttrs().includes(link)) return { level: attrVal[link] ?? null, via: link };
     const byName = (n) => skills.find(s => lc(s.name) === lc(n) && s.level !== null);
     const sk = link ? byName(link) : byName(ab.name);
-    if (sk) return { level: sk.level, via: sk.name };
+    if (sk) return { level: sk.roll ?? sk.level, via: sk.name };
     return untrainedLevel(attrVal);
 }
 

@@ -1,8 +1,11 @@
 # NPC Book Character Sheet (SillyTavern extension)
+A sister extension for [NPC Book](https://github.com/lalzy/ST-NPC-Book) which give all characters (user or NPC) a character sheet (see [character sheet below](#character-sheet)).
 
-A sister extension for [NPC Book](https://github.com/lalzy/ST-NPC-Book) that gives every NPC, and you, a character sheet (intended for use with the **GURPS® system**). Note that **No rules data is included** so you need to define all this yourself in **Extensions → NPC Book Character Sheet → Rules** (see [RULES.md](RULES.md)). Until you do, the sheet still works as a plain record: it stores what you type, sums trait points and lets you roll against any value.
+The extension is self-contained (beyond the NPC Book requirement) but is primarily designed for use with it's [sister extensions](#sister-extensions) which utilizes this for the book-keeping (of inventory/character-details) and do other mechanics ontop.
 
-![GURPS sheet](https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/image1.png)
+It comes with a default ruleset (see [core rules](https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/CORE-RULES.md) for character-creation notes) **however it is extremely modular** and you can ("easily" especially with claude) define for systems such as D&D, Gurps, Star Wars, Fates, etc.
+
+**NOTE:** Not all systems can be made to work well (the more weird it's mechanics are the more unlikely to fit), however D&D 5E, Gurps, Star Wars, Fates, Pathfinder, and Call of Cuthulu seem to be working relatively fine (I have not tested these systems, I had claude define the rulesets and try it so bear that in mind).
 
 # Install
 In SillyTavern, open **Extensions** (the stacked-cubes icon) → **Install extension**, paste this link and install:
@@ -15,24 +18,30 @@ Or install it manually: download this repository and put the files in `SillyTave
 
 **If NPC Book is missing, you get a warning a few seconds after loading and nothing else happens.**
 
-# Using it
 
-### During Chat
-To open current character(or user)'s stat sheet, click on the chat sheet and press the new Character Sheet button
+## Character sheet
+![character sheet example](https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/image1.png)
 
-![GURPS sheet](https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/image2.png)
+Each instance of a character owns it's own character-sheet with the template (NPC Template, User persona Template etc) simply being given/attached when a new instance of the character/user is made.
 
-![GURPS sheet](https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/image3.png)
+If the Dice-roller extension is installed It will alter the extension to support the character-sheet, and your defined rules will be used with it.
 
-### New NPC Sheets:
-Press the ![Generate Icon](https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/icon.svg) button ontop of the character bar in the chat to toggle on/off character-sheet generation on new NPCs.
+The plugin also comes with an inventory system (not to be confused by the outfit or wardrobe system) as seen in image below
+
+![image of inventory panel](https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/image2.png)
+
+## Sister extensions
+
+### Dice Roller:
+[Dice Roller](https://github.com/lalzy/ST-DiceRoller) is an (yet-another) extension that helps you roll dice, the results get sent as a user message to the LLM. When paired with this extension it makes rolling against skills/attributes/inventory possible (see images below).
+
+![dice-roller image](https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/image3.png)
+![dice-roller image of attack tab showing weapon](https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/image3.png)
 
 
-### Items and abilities libraries
-**Extensions → NPC Book Character Sheet** has an **items library** and an **abilities library** (Edit, Import, Export). On a sheet, **Add item** and **+ From library** search them; **Create item** builds a new one as before. Items the LLM gives new NPCs are matched to the items library by name ("Shortsword +1 of the north" gets your Shortsword), and new ones are added to it. See [RULES.md](RULES.md) → *Items library and abilities library*.
+## Creating a ruleset.
+First look at (Rules.MD)[https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/RULES.md] file which defines how to do it. The best way is to have claude read this and produce whatever ruleset it is you want as a .json, then import it.
 
-### Effects
-With **Combat Mode** installed, an ability's or item's **Effects** are picked from Combat Mode's effects library (a searchable list), so every effect is one you defined there. Without Combat Mode they are free text.
 
 # LLM Fine-Tuning
 This extention will work better if you fine-tune your own model, to this end here is how the character-sheet is sent to the LLM so you can use this to generate your training data

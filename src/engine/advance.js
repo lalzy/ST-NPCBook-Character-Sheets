@@ -100,7 +100,7 @@ function changeSkill(sh, ch, lookup) {
         sh.skills.push(sk);
     }
     if (ch.attr !== undefined) { if (!skillAttrs().includes(ch.attr)) throw new Error(`Unknown attribute "${ch.attr}" for skill ${name}`); sk.attr = ch.attr; }
-    // a newly learned skill starts at the rules' baseline (skillBase: Core rules, its attribute x 5); raises add to that
+    // a newly learned skill starts at the rules' baseline (skillBase: Core rules 20); raises add to that
     if (isNew && !pts) { const base = skillBaseLevel(sk.attr, compute(sh).attrVal); if (base !== null) sk.level = base; }
     if (ch.diff !== undefined) sk.diff = String(ch.diff);
     if (given(ch.setPoints)) sk.points = Math.max(0, Number(ch.setPoints));

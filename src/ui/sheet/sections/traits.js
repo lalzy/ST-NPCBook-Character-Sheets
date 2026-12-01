@@ -6,18 +6,26 @@ import { effectsDatalist } from '../effectsPicker.js';
 import { isLibraryDraft } from '../../library.js';
 import { rowBlocks } from '../rowBlocks.js';
 import { reqBlocks } from '../requirements.js';
+import { isOpen, cardToggle, cardLine, libSaveBtn } from '../cards.js';
 
-const traitRow = (data, lib) => (t, i) => `
-            <div class="gs-trait gs-trait-${t.kind === 'negative' ? 'negative' : 'positive'}" data-i="${i}">
+/** A closed trait: its notes, effects and stat changes on one line. */
+const traitSummary = (t) => esc([t.noEarn ? 'non-earnable' : '', t.effect, t.effects, t.stats].map(x => String(x || '').trim()).filter(Boolean).join(' · '));
+
+const traitRow = (data, lib) => (t, i) => (!lib && !isOpen(t) ? `
+            <div class="gs-trait gs-card gs-closed gs-trait-${t.kind === 'negative' ? 'negative' : 'positive'}" data-i="${i}">
+              ${cardLine({ name: t.name, placeholder: 'New trait', summary: traitSummary(t), buttons: `${libSaveBtn('traits', t)}<button class="menu_button gs-del" data-list="traits" title="Remove">✕</button>` })}
+            </div>` : `
+            <div class="gs-trait gs-card gs-trait-${t.kind === 'negative' ? 'negative' : 'positive'}" data-i="${i}">
               <div class="gs-row">
+                ${lib ? '' : cardToggle(true)}
                 <input class="text_pole gs-f gs-tname" data-list="traits" data-field="name" value="${esc(t.name)}" placeholder="Name">
                 <input class="text_pole gs-f gs-effect" data-list="traits" data-field="effect" value="${esc(t.effect || '')}" placeholder="Notes (sent to the AI)">
-                ${lib ? '' : '<button class="menu_button gs-libsave" data-kind="traits" title="Save to the traits library"><i class="fa-solid fa-bookmark"></i></button>'}
+                ${lib ? '' : libSaveBtn('traits', t)}
                 <button class="menu_button gs-del" data-list="traits" title="Remove">✕</button>
               </div>
               ${rowBlocks(data, 'traits', t, { negative: true })}
               ${reqBlocks(data, 'traits', t)}
-            </div>`;
+            </div>`);
 
 export const traits = (data) => `
           <section>

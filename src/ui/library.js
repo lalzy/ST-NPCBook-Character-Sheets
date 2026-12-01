@@ -44,8 +44,10 @@ function entryLine(kind, r) {
  * Search a library and add entries to a sheet (`data`): copies, so the sheet's row is its own.
  * `onAdd(row)` is called for each added row. Resolves when the window closes.
  */
-export async function pickFromLibrary(kind, data, onAdd) {
+export async function pickFromLibrary(kind, sheet, onAdd, onRemove) {
     const K = LIBRARY_KINDS[kind];
+    // `sheet`: the sheet data, or a function giving the live one (the sheet can be redrawn with a new copy while this is open)
+    const live = () => (typeof sheet === 'function' ? sheet() : sheet) || {};
     const c = ctx();
     const html = `
       <div class="gs-libpick">
@@ -57,6 +59,9 @@ export async function pickFromLibrary(kind, data, onAdd) {
     const popup = new c.Popup(html, c.POPUP_TYPE.TEXT, '', { okButton: 'Done', wide: true, allowVerticalScrolling: true });
     const showing = popup.show();
     const dlg = popup.dlg;
+    // traits, skills and abilities are on a sheet once (Add ↔ Remove, from what the sheet has); items can be added again
+    const lcn = (s) => String(s ?? '').trim().toLowerCase();
+    const onSheet = (r) => kind !== 'items' && (live()[K.list] || []).some(x => lcn(x?.name) === lcn(r?.name));
     const render = () => {
         const words = nameWords(dlg.querySelector('.gs-libq').value);
         const rows = library(kind).map((r, i) => ({ r, i, hay: `${nameWords(r.name).join(' ')} ${nameWords(entryLine(kind, r)).join(' ')}` }))
@@ -65,20 +70,32 @@ export async function pickFromLibrary(kind, data, onAdd) {
         dlg.querySelector('.gs-liblist').innerHTML = rows.map(({ r, i }) => `
             <div class="gs-librow" data-i="${i}">
               <div class="gs-libmain"><b>${esc(r.name)}</b>${r.auto ? ' <span class="gs-dim" title="Made by the AI">(AI)</span>' : ''}<div class="gs-dim">${esc(entryLine(kind, r))}</div></div>
-              <button class="menu_button gs-libpick-add"><i class="fa-solid fa-plus"></i> Add</button>
+              ${onSheet(r) ? '<button class="menu_button gs-libpick-rm" title="On this sheet: remove it"><i class="fa-solid fa-minus"></i> Remove</button>' : '<button class="menu_button gs-libpick-add"><i class="fa-solid fa-plus"></i> Add</button>'}
             </div>`).join('') || (library(kind).length ? '<div class="gs-dim">Nothing matches.</div>' : '');
     };
     dlg.querySelector('.gs-libq').addEventListener('input', render);
     dlg.addEventListener('click', (e) => {
+        const rm = e.target.closest('.gs-libpick-rm');
+        if (rm) {
+            const r = library(kind)[Number(rm.closest('.gs-librow').dataset.i)];
+            const list = live()[K.list] || [];
+            const i = r ? list.findIndex(x => lcn(x?.name) === lcn(r.name)) : -1;
+            if (i >= 0) { const [gone] = list.splice(i, 1); onRemove?.(gone); }
+            render();
+            return;
+        }
         const b = e.target.closest('.gs-libpick-add');
         if (!b) return;
         const r = library(kind)[Number(b.closest('.gs-librow').dataset.i)];
         if (!r) return;
         const row = libraryRow(kind, r);
         delete row.auto;
+        const data = live();
+        if (!Array.isArray(data[K.list])) data[K.list] = [];
         if (kind === 'items') { row.equipped = true; linkAttackSkills(data, [row]); }
         data[K.list].push(row);
         onAdd?.(row);
+        if (kind !== 'items') { render(); return; }
         b.innerHTML = '<i class="fa-solid fa-check"></i> Added';
         setTimeout(() => { b.innerHTML = '<i class="fa-solid fa-plus"></i> Add'; }, 1200);
     });

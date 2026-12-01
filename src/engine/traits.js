@@ -49,3 +49,21 @@ export function traitMods(traits, skills = []) {
     (skills || []).forEach((t, n) => { for (const m of parseTraitStats(t?.stats)) out.push({ i: `skill:${n}`, target: m.target, amount: m.amount }); });
     return out;
 }
+
+/**
+ * Roll modifiers of the sheet's skills (a skill's rollMods: "Body +10; Climbing +5"): they change how likely a roll
+ * succeeds, not the stat itself (no Health from Body, no skill baselines). { [lower-case roll name]: total }.
+ * A name is an attribute (key or label), a skill, an ability, Dodge, or another rollable check.
+ */
+export function rollModsOf(sheet) {
+    const out = {};
+    for (const s of sheet?.skills || []) {
+        for (const part of String(s?.rollMods ?? '').split(/[;\n]+/)) {
+            const m = part.trim().match(/^(.*?)\s*([+-−]\s*\d+(?:\.\d+)?)$/);
+            if (!m || !m[1].trim()) continue;
+            const k = m[1].trim().toLowerCase();
+            out[k] = (out[k] || 0) + Number(m[2].replace(/\s+/g, '').replace('−', '-'));
+        }
+    }
+    return out;
+}

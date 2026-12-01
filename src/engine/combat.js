@@ -8,6 +8,7 @@ import { hitsOf } from './rules.js';
 import { num } from '../utils/number.js';
 import { abilityReachText, untrainedLevel } from './abilities.js';
 import { itemBlocks, isEquipped, isCarried, modSum, ammoOf, poolCostsOf, expandFormulas, findItem } from './items.js';
+import { rollModsOf } from './traits.js';
 
 /** Parry / block level from the rules' formula, or null when the rules have none. */
 const defense = (formula, skill, bonus) => {
@@ -26,7 +27,7 @@ export function weaponSkill(w, skills) {
     const tryName = (n) => {
         const key = String(n || '').trim().toLowerCase();
         const s = key ? skills.find(x => String(x.name || '').trim().toLowerCase() === key && x.level !== null) : null;
-        return s ? { level: s.level, skill: String(s.name).trim() } : null;
+        return s ? { level: s.roll ?? s.level, skill: String(s.name).trim() } : null;
     };
     const cat = words(w.category);
     return tryName(String(w.skill || '').trim())
@@ -69,7 +70,7 @@ function itemLevel(b, e, c) {
         let skill = link, attr = String(b.attr || '').trim();
         if (skill && skillAttrs().includes(skill)) { attr = attr || skill; skill = ''; } // older sheets: an attribute under Skill used
         const s = skill ? c.skills.find(x => String(x.name || '').trim().toLowerCase() === skill.toLowerCase() && x.level !== null) : null;
-        if (s) return { level: s.level, via: String(s.name).trim() };
+        if (s) return { level: s.roll ?? s.level, via: String(s.name).trim() };
         if (attr && skillAttrs().includes(attr)) return { level: c.attrVal[attr] ?? null, via: attr };
         const u = untrainedLevel(c.attrVal);
         return { level: u.level, via: u.via };
@@ -243,7 +244,7 @@ function abilityActions(c) {
 function skillActions(c) {
     // Skills & spells (magic is just a skill)
     return [...c.skills].filter(x => String(x.name || '').trim() && x.level !== null).sort((a, b) => a.name.localeCompare(b.name))
-        .map(s => ({ group: 'Skills & spells', kind: 'roll', name: s.name, target: s.level }));
+        .map(s => ({ group: 'Skills & spells', kind: 'roll', name: s.name, target: s.roll ?? s.level }));
 }
 
 /**
@@ -255,15 +256,25 @@ export function combatActions(sheet) {
     const c = compute(sh);
     const skillLevel = (name) => {
         const s = c.skills.find(x => String(x.name).trim().toLowerCase() === String(name || '').trim().toLowerCase());
-        return s && s.level !== null ? s.level : null;
+        return s && s.level !== null ? s.roll ?? s.level : null;
     };
     const traitNames = sh.traits.map(t => String(t.name || '').trim().toLowerCase());
     const defBonus = rules().defenseTraits.reduce((sum, d) => sum + (traitNames.some(n => n.startsWith(d.name.toLowerCase())) ? d.bonus : 0), 0);
-    return [
+    const list = [
         ...weaponActions(sh, c, skillLevel, defBonus),
         ...unarmedActions(c, skillLevel, defBonus),
         ...abilityActions(c),
         ...(c.dodge !== null ? [{ group: 'Defense', kind: 'roll', name: 'Dodge', target: c.dodge + defBonus, def: 'dodge' }] : []),
         ...skillActions(c),
     ];
+    // skills' roll modifiers: on the roll of that name, and on an attack rolled with that skill (its note names it)
+    const rm = rollModsOf(sh);
+    if (!Object.keys(rm).length) return list;
+    const lc = (x) => String(x ?? '').trim().toLowerCase();
+    return list.map(a => {
+        if (a.kind !== 'roll' || !Number.isFinite(Number(a.target))) return a;
+        const via = a.group === 'Attack' ? lc(String(a.note || '').replace(/\s*[+-]\d+$/, '')) : '';
+        const n = (rm[lc(a.name)] || 0) + (via && via !== lc(a.name) ? rm[via] || 0 : 0);
+        return n ? { ...a, target: Number(a.target) + n } : a;
+    });
 }

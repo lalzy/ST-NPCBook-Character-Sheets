@@ -4,7 +4,8 @@
 //   Body, Mind, Personality: 1-10, 5 = average. An attribute rolls at score x 5 on 1d100 (roll at or under).
 //   Health = 5 + Body · Limb Health = Health / 3 (each arm and leg) · Max Fatigue = 10 + (Body + Mind) / 2
 //   Appearance: -20, 0 or +20 on social rolls · Move: 5 yards
-//   Skills: attribute x 5 plus training, at most 99 (no skills are defined here: you or the LLM name them)
+//   Skills: training only, a new skill 20, at most 99. The skill's attribute adds (attribute - 5) x 5 to its rolls
+//   (never to the level): Perception 20 with Mind 8 rolls at 35. No skills are defined here: you or the LLM name them.
 //   Defense comes from armor: 0 (none), 10 (light), 15 (medium), 20 (heavy)
 import { CORE_SKILLS, CORE_ABILITIES, CORE_TRAITS } from '../library/core.js';
 
@@ -40,10 +41,12 @@ export const CORE_RULES = {
     // an ability's Kind is picked from these; a Restore ability restores one of these
     abilityKinds: ['spell', 'prayer', 'power', 'innate'],
     restoreTypes: ['Health', 'Fatigue'],
-    skillHint: 'skill level = its attribute x 5 plus training (an untrained skill is the attribute x 5, a trained one usually 30-60, a master 70-90), at most 99',
+    skillHint: 'skill level = training only, never the attribute (a newly learned skill 20, a trained one usually 30-60, a master 70-90), at most 99; the attribute only changes the roll',
     skillExample: 45,
-    // a newly learned skill starts at its attribute x 5 (Brawling with Body 5: 25)
-    skillBase: 'ATTR * 5',
+    // a newly learned skill starts at 20 (attributes never add to a skill's level)
+    skillBase: '20',
+    // a skill's attribute is a modifier on its rolls: (attribute - 5) x 5 (Mind 8: +15, Mind 3: -10)
+    skillRollBonus: '(ATTR - 5) * 5',
     roles: { defaultAttr: 'Body', health: 'Health', stamina: 'Fatigue', speed: 'Initiative', move: 'Move' },
     // the Core rules' library: its skills, spells and summon traits (each template has its own libraries)
     library: { items: [], skills: CORE_SKILLS, abilities: CORE_ABILITIES, traits: CORE_TRAITS },
