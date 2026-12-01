@@ -1,13 +1,11 @@
 // Trait and skill rows: name and notes, then optional blocks added with [+] buttons, any number of each:
-//   Set as negative (traits only; without it a trait is positive) · Effect (one Combat Mode effect) ·
+//   Set as negative (traits only; without it a trait is positive) · Non-earnable (traits only: a level-up can't give it) · Effect (one Combat Mode effect) ·
 //   Stat increase / Stat decrease (a stat by name and an amount).
-// Stored as before, so every reader keeps working: kind ('negative' | ''), effects ("a; b 2"), stats ("Body +3; Health -1").
+// Stored as before, so every reader keeps working: kind ('negative' | ''), noEarn (true | left out), effects ("a; b 2"), stats ("Body +3; Health -1").
 import { attrKeys, secondaryList, statLabel } from '../../engine/index.js';
 import { esc } from '../../utils/html.js';
-import { effectEntries, splitEffect, effectLibrary } from '../../integrations/combat.js';
+import { effectBlocks, effectAddButton } from './effectBlocks.js';
 
-/** Effect blocks added but not picked yet (UI state only): row → how many. */
-export const pendingFx = new WeakMap();
 
 /** "Body +3; Health -1" → [{ label, amount }] (parts that don't read are kept as label with amount 0). */
 export function statParts(text) {
@@ -32,18 +30,8 @@ const opt = (v, sel) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''
 export function rowBlocks(data, list, row, { negative = false } = {}) {
     const out = [];
     if (negative && row.kind === 'negative') out.push(`<div class="gs-rblock gs-rb-neg"><span>Negative</span><button class="menu_button gs-rbdel" data-type="negative" title="Remove: the ${list === 'traits' ? 'trait' : 'row'} is positive again">✕</button></div>`);
-    const lib = effectLibrary();
-    effectEntries(row.effects).forEach((entry, k) => {
-        const { name, rest } = splitEffect(entry);
-        const d = lib ? lib.find(e => e.name === name || (e.aliases || []).includes(name)) : null;
-        const bad = lib && !d;
-        out.push(`<div class="gs-rblock gs-rb-fx${bad ? ' gs-fxbad' : ''}"><span>Effect</span>
-            <input class="text_pole gs-rbfx" data-k="${k}" list="gs-fxlist" value="${esc(rest ? `${name} ${rest}` : name)}" title="${esc(d ? d.text || d.name : bad ? `"${name}" is not in Combat Mode's effects library` : 'An effect, with its values after the name (resist cold)')}">
-            <button class="menu_button gs-rbdel" data-type="effect" data-k="${k}" title="Remove">✕</button></div>`);
-    });
-    for (let n = 0; n < (pendingFx.get(row) || 0); n++) {
-        out.push(`<div class="gs-rblock gs-rb-fx"><span>Effect</span><input class="text_pole gs-rbfx" data-k="new" list="gs-fxlist" placeholder="pick an effect (search)"><button class="menu_button gs-rbdel" data-type="pending" title="Remove">✕</button></div>`);
-    }
+    if (negative && row.noEarn === true) out.push(`<div class="gs-rblock gs-rb-noearn"><span>Non-earnable</span><small class="gs-dim">Not offered on a level-up. Add it by hand (or the AI does, e.g. becoming a skeleton).</small><button class="menu_button gs-rbdel" data-type="noearn" title="Remove: the trait can be earned again">✕</button></div>`);
+    out.push(effectBlocks(row, { data, withAdd: false }));
     const choices = statChoices(data);
     statParts(row.stats).forEach((p, k) => {
         const up = !isDown(p.amount);
@@ -54,7 +42,7 @@ export function rowBlocks(data, list, row, { negative = false } = {}) {
     });
     const add = (type, label, title) => `<button class="menu_button gs-rbadd" data-type="${type}" title="${esc(title)}">+ ${label}</button>`;
     return `<div class="gs-rblocks" data-list="${list}">${out.join('')}
-        <div class="gs-addblocks">${negative && row.kind !== 'negative' ? add('negative', 'Set as negative', 'Without it the trait is positive') : ''}${add('effect', 'Effect', 'A Combat Mode effect (what it does in a fight)')}${add('up', 'Stat increase', 'A stat it raises, always on')}${add('down', 'Stat decrease', 'A stat it lowers, always on')}</div></div>`;
+        <div class="gs-addblocks">${negative && row.kind !== 'negative' ? add('negative', 'Set as negative', 'Without it the trait is positive') : ''}${negative && row.noEarn !== true ? add('noearn', 'Non-earnable', 'A level-up can never give it (e.g. Undead); it can still be added by hand') : ''}${effectAddButton()}${add('up', 'Stat increase', 'A stat it raises, always on')}${add('down', 'Stat decrease', 'A stat it lowers, always on')}</div></div>`;
 }
 
 /** Wire the blocks (delegated; call once per host). `rowOf(el)` → the row object; `draw()` redraws. */
@@ -70,7 +58,7 @@ export function bindRowBlocks(host, data, draw) {
         if (!row) return;
         const type = $(e.currentTarget).data('type');
         if (type === 'negative') row.kind = 'negative';
-        if (type === 'effect') pendingFx.set(row, (pendingFx.get(row) || 0) + 1);
+        if (type === 'noearn') row.noEarn = true;
         if (type === 'up' || type === 'down') {
             const parts = statParts(row.stats);
             parts.push({ label: statChoices(data)[0] || 'Stat', amount: type === 'up' ? 1 : -1 });
@@ -85,20 +73,8 @@ export function bindRowBlocks(host, data, draw) {
         const type = $(e.currentTarget).data('type');
         const k = Number($(e.currentTarget).data('k'));
         if (type === 'negative') row.kind = '';
-        if (type === 'pending') pendingFx.set(row, Math.max(0, (pendingFx.get(row) || 0) - 1));
-        if (type === 'effect') { const l = effectEntries(row.effects); l.splice(k, 1); row.effects = l.join('; '); }
+        if (type === 'noearn') delete row.noEarn;
         if (type === 'stat') { const p = statParts(row.stats); p.splice(k, 1); row.stats = statText(p); }
-        draw();
-    });
-    host.on('change.gs', '.gs-rbfx', (e) => {
-        const row = rowOf(e.target);
-        if (!row) return;
-        const raw = String(e.target.value || '').trim();
-        const k = $(e.target).data('k');
-        const l = effectEntries(row.effects);
-        if (k === 'new') { if (!raw) return; l.push(raw); pendingFx.set(row, Math.max(0, (pendingFx.get(row) || 0) - 1)); }
-        else if (raw) l[Number(k)] = raw; else l.splice(Number(k), 1);
-        row.effects = l.join('; ');
         draw();
     });
     host.on('change.gs', '.gs-rbstat', (e) => {

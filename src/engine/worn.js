@@ -1,4 +1,4 @@
-// What a character wears (the Equipment tab's paperdoll): one armor item per armor slot. The slots come from the rules
+// What a character wears (the Inventory tab's paperdoll): one armor item per armor slot. The slots come from the rules
 // (rules.armorSlots); the hands (held.js) are the paperdoll's other two slots.
 // An armor item is an item with an armor Defense block; its blocks' `slots` ("torso, arms") say where it goes, by a
 // slot's key or label. One with no slots (or "all") fits any slot. Worn in one of its slots, it fills all of them.

@@ -44,6 +44,8 @@ export const EMPTY_RULES = Object.freeze({
                              // still read (and moved into that library once by Combat Mode) but new templates leave them out
     armorSlots: [],          // the Equipment tab's paperdoll slots for armor: ["Head", "Torso"…] or [{ key, label }]. An armor item's
                              // `slots` name them; [] = no paperdoll armor (armor is equipped on the Inventory)
+    abilityKinds: [],        // the Kind choices of an ability ("spell", "prayer"…): picked from this list, never typed in
+    restoreTypes: [],        // what a Restore ability can restore ("Health", "Fatigue"…). [] = the health role and the resources
     hands: { primary: '', off: '', handedness: [] }, // the Equipment tab's hands: names of the primary hand and the off-hand
                              // ('' = "Primary hand" / "Off-hand"); handedness: [{ name, primary, off }] = a choice per character
                              // (e.g. right- / left-handed) that names its hands. Labels only: nothing is enforced
@@ -68,6 +70,8 @@ export const BLANK_TEMPLATE = {
     itemPresets: [{ name: '', category: '', blocks: [{ type: 'attack', use: 'melee', damage: '' }] }],
     skillHint: '', skillExample: null,
     armorSlots: [''],
+    abilityKinds: [''],
+    restoreTypes: [],
 };
 
 const KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -102,6 +106,13 @@ function armorSlotList(v) {
         const key = String((x && typeof x === 'object' ? x.key || x.label : x) ?? '').trim().toLowerCase();
         if (key && key !== 'all' && !out.some(s => s.key === key)) out.push({ key, label: label || key });
     }
+    return out;
+}
+
+/** A list of names (kinds, restore types): trimmed, each once (case ignored), empty ones dropped. */
+function wordList(v) {
+    const out = [];
+    for (const x of Array.isArray(v) ? v : []) { const w = str(x); if (w && !out.some(o => o.toLowerCase() === w.toLowerCase())) out.push(w); }
     return out;
 }
 
@@ -164,6 +175,8 @@ export function normalizeRules(r) {
         // the template's own library entries (items, abilities, traits, skills): put in this template's libraries once
         library: Object.fromEntries(['items', 'abilities', 'traits', 'skills'].map(k => [k, arr(o.library?.[k]).filter(x => plainObj(x) && str(x.name)).map(x => JSON.parse(JSON.stringify(x)))])),
         armorSlots: armorSlotList(o.armorSlots),
+        abilityKinds: wordList(o.abilityKinds),
+        restoreTypes: wordList(o.restoreTypes),
         hands: {
             primary: str(o.hands?.primary) || 'Primary hand',
             off: str(o.hands?.off) || 'Off-hand',
@@ -208,3 +221,6 @@ export const skillsUsePoints = () => active.skillCosts.length > 0;
 
 /** The level modifier of a skill difficulty (0 for none / an unknown one). */
 export const diffBase = (name) => active.skillDifficulties.find(d => d.name.toLowerCase() === String(name ?? '').trim().toLowerCase())?.base ?? 0;
+
+/** The ability kinds the rules allow (an ability's Kind is picked from these). */
+export const abilityKinds = () => active.abilityKinds;

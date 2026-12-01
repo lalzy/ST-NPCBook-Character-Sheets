@@ -1,4 +1,4 @@
-// What a character holds (the Equipment tab): one item in the primary hand and one in the off-hand.
+// What a character holds (the Inventory tab's Equipped side): one item in the primary hand and one in the off-hand.
 // Only weapons (items with an Attack block) are held. A weapon takes 1 or 2 hands (its own `hands` field; not set = 1). A two-handed item in the primary hand fills both.
 // Hand names and handedness come from the rules (rules.hands); nothing about them is enforced here: it is a record
 // that Combat Mode reads (what is ready to use, what has to be readied first).

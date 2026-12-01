@@ -6,7 +6,7 @@ import { generateInChat } from '../../chat/generation.js';
 import { renderSheet } from '../../ui/sheet/index.js';
 import { newNpcRule, addSheetToExample } from './prompt.js';
 import { sceneButton } from './sceneButton.js';
-import { renderEquipment } from '../../ui/sheet/equipment.js';
+import { renderInventoryTab } from '../../ui/sheet/inventoryTab.js';
 
 let npcBook = null;
 
@@ -54,7 +54,9 @@ const definition = () => ({
     label: 'Sheet',
     sheetLabel: 'Character Sheet',
     defaultData: () => defaultSheet(),
-    cardTab: { label: 'Sheet', icon: 'fa-users-viewfinder', render: (host, { data, template }) => renderSheet(host, data, { prefix: template?.name ? `${template.name}'s` : '', key: template?.id }), onSave: onSaved },
+    // a scene character's (instance) sheet has no Inventory section: its inventory is on the Inventory scene tab.
+    // The NPC's card (template) keeps it.
+    cardTab: { label: 'Sheet', icon: 'fa-users-viewfinder', render: (host, { data, template, scope }) => renderSheet(host, data, { prefix: template?.name ? `${template.name}'s` : '', key: template?.id }, { inventory: scope !== 'instance' }), onSave: onSaved },
     personaSheet: { label: 'Character Sheet', icon: 'fa-users-viewfinder', render: (host, { data }) => { useChatCopy(data); renderSheet(host, data, { prefix: '', key: 'user' }); }, onSave: onSaved },
     sceneXml,
     sceneXmlAlways: true, // also asked for NPCs whose chat copy has no sheet, so the card's sheet can be used
@@ -62,22 +64,23 @@ const definition = () => ({
     transformInstructions,
     fromTracker,
     sceneButton,
-    // The Equipment tab on the scene cards (NPC Book API 14): what the character holds now
-    sceneTabs: [{ id: 'equipment', label: 'Equipment', icon: 'fa-hand-fist', kinds: ['char', 'user'], render: renderEquipmentTab }],
+    // The Inventory tab on the scene cards (NPC Book API 14): Equipped (the paperdoll) | Inventory (the items)
+    sceneTabs: [{ id: 'inventory', label: 'Inventory', icon: 'fa-box-open', kinds: ['char', 'user'], wide: true, render: renderInventoryTabFor }],
 });
 
 /**
  * An NPC whose chat copy has no sheet of its own uses its card's sheet (as the prompt does): the tab starts from a copy
  * of it, and Save makes it this chat's own copy.
  */
-function renderEquipmentTab(host, ctx) {
+function renderInventoryTabFor(host, ctx) {
     if (ctx.kind === 'user') useChatCopy(ctx.data);
     if (ctx.kind === 'char' && !normalizeSheet(ctx.data).enabled) {
         const tid = ctx.instance?.instanceOf ?? ctx.id;
         const card = npcBook?.getExtData(tid, EXT_ID, { scope: 'template' });
         if (card && normalizeSheet(card).enabled) Object.assign(ctx.data, JSON.parse(JSON.stringify(card)));
     }
-    renderEquipment(host, ctx.data);
+    const name = ctx.kind === 'user' ? '' : (ctx.instance?.name || ctx.template?.name || '');
+    renderInventoryTab(host, ctx.data, { prefix: name ? `${name}'s` : '', key: ctx.kind === 'user' ? 'user' : ctx.id });
 }
 
 /** This chat's own copy of your sheet (written by Sheet API v2, e.g. a level-up), or null when the chat uses the persona's. */

@@ -6,6 +6,9 @@ import { setSecFromValue, stepValue, setListField, addRow, removeRow, addGroup, 
 import { openItems, ITEM_PRESETS } from './sections/inventory.js';
 import { bindEffectsPickers } from './effectsPicker.js';
 import { bindRowBlocks } from './rowBlocks.js';
+import { bindRequirements } from './requirements.js';
+import { bindAbilityEditor } from './abilityEditor.js';
+import { bindEffectBlocks } from './effectBlocks.js';
 import { pendingOpt } from './sections/inventory.js';
 import { pickFromLibrary, saveToLibrary } from '../library.js';
 
@@ -192,4 +195,7 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
 
     bindEffectsPickers(host);
     bindRowBlocks(host, data, draw);
+    bindRequirements(host, data, draw);
+    bindAbilityEditor(host, data, draw);
+    bindEffectBlocks(host, data, draw);
 }

@@ -32,6 +32,8 @@ src/
     dice.js                   parseDice, weaponDamage, parseDR, totalDR, gearBonuses
     combat.js                 combatActions, weaponSkill
     skills.js                 relativeLevel / pointsForRelative (skillCosts table)
+    worn.js                   armorSlots, wearable, wornOf, setWorn (the Inventory tab's paperdoll armor; held.js has the hands)
+    requires.js               parseRequires, requiresText, isEarnable (requirement blocks ↔ the `requires` text; non-earnable traits)
     advance.js                checkRequires / canTake (library entries' Requires), applyPatch (Sheet API v2 batch)
   chat/
     generation.js             per-chat "generate sheets for new NPCs" choice + change listeners
@@ -49,6 +51,11 @@ src/
       refresh.js              in-place refresh of computed values (keeps input focus)
       mutations.js            pure edits to the sheet draft
       events.js               delegated DOM handlers
+      abilityEditor.js        the ability editor (Name | Kind | Cast time, then [+] blocks), shared by the Abilities section and item Ability blocks
+      requirements.js         requirement blocks (Required skill / attribute / trait / ability) of skills, traits and abilities
+      rowBlocks.js            trait / skill blocks (Set as negative, Non-earnable, Effect, Stat increase / decrease)
+      inventoryTab.js         the Inventory scene tab: Equipped (paperdoll) | Inventory (filter, sort, +), item pop-up
+      pending.js              [+] blocks added but not filled in yet (UI state)
 ```
 
 Dependency direction: `ui` / `integrations` → `engine` → `rules` → `utils`. `engine` and `rules` never touch the DOM or SillyTavern. The storage keys (`MODULE`, `EXT_ID`) never change, so saved settings and sheets still load.
@@ -163,3 +170,9 @@ Registered with `registerExtension` (on `window.NPCBook` if present, else on the
 - `getCharacters()` returns the persona (key `user`) and each scene NPC with an enabled sheet: `{ key, name, prefix, rollables, combat, dr, hp, fp, move, speed, attrs }`.
 - `rollables`: attributes, secondary stats that have a `roll` name, Dodge (if defined), each skill and ability with a level.
 - Sheet buttons call `RollDice.open({ preset: 'skill' | 'combat', skill, target, character, rollable })`. Dice, comparison and criticals come from the chat's game system in Roll Dice (1.2+): the sheet value is a target to roll under, or a bonus against a target number.
+
+
+## Effect blocks (1.13.0)
+`src/ui/sheet/effectBlocks.js` renders a row's `effects` text (`"name a b; name2 …"`) as one block per effect: a name input (datalist `gs-fxnames`, damage-type effects left out) and one input per param, by the effect's `ui.fields` widget from Combat Mode's effects API 2 (`damageType` is a select of the library's `kind: 'damage-type'` effects). `usesOf(row)` collects the `ui.uses` of the row's effects; the ability editor shows those blocks without [+]. Picking a first effect that uses `target` on an ability with no `aim` sets it (`ally` for helpful effects, else `enemy`). Without Combat Mode the effects stay free text.
+
+The ability's `fx` (Does) is no longer offered. New abilities use `fx: 'none'` and effects. Old rows keep their `fx` (Combat Mode still reads it) and show *Does (older)* with a convert button (`convertOlder`: damage → `damage <dice> damage-<type>`, restore → `heal`/`rest`). Core library spells keep `fx: 'none'` and put their damage in `damage <dice> damage-<school>`.

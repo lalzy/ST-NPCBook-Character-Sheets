@@ -3,9 +3,9 @@
 
 export { ABILITY_KINDS, ABILITY_USES, USES_SHOWN, HITS, hitsOf, ABILITY_FX, ABILITY_AIMS, ABILITY_STATS, DICE_FX, SAVE_RESULTS, resistAttrs } from './rules.js';
 export { macrosIn, sheetMacros } from './macros.js';
-export { EMPTY_RULES, BLANK_TEMPLATE, normalizeRules, setRules, rules, skillsUsePoints, diffBase, rulesConfigured, attrBase, secondaryList, attrKeys, statLabel, role, defaultAttr, skillAttrs, woundMult, damageTypes } from '../rules/ruleset.js';
+export { EMPTY_RULES, BLANK_TEMPLATE, normalizeRules, setRules, rules, skillsUsePoints, diffBase, rulesConfigured, attrBase, secondaryList, attrKeys, statLabel, role, defaultAttr, skillAttrs, woundMult, damageTypes, abilityKinds } from '../rules/ruleset.js';
 export { evalFormula, formulaError } from '../rules/formula.js';
-export { abilityUse, isAttackAbility, abilityFx, abilityAim, fxText, abilityLevel, untrainedLevel, computeAbilities, abilityReachText, resourceNames, resourceOf } from './abilities.js';
+export { abilityUse, isAttackAbility, abilityFx, abilityAim, defaultAim, fxText, abilityLevel, untrainedLevel, computeAbilities, abilityReachText, resourceNames, resourceOf, restoreTypes, restoreFx, restoreOf } from './abilities.js';
 export { defaultSheet, isBlankSheet, normalizeSheet } from './sheet.js';
 export { itemHands, isWeapon, holdable, heldOf, handednessOf, handLabels, setHeld, twoOf } from './held.js';
 export { basicLift, damage } from './strength.js';
@@ -19,4 +19,5 @@ export { relativeLevel, pointsForRelative } from './skills.js';
 export { combatActions, weaponSkill, linkAttackSkills } from './combat.js';
 export { BLOCK_TYPES, DEFENSE_KINDS, MOD_WHEN, SLOT_SUGGESTIONS, NEW_BLOCK, blocksFromText, itemFromText, itemBlocks, isCarried, isEquipped, modTargets, modTargetLabel, slotList, ammoOf, findItem, chargesOf, spendUse, ammoCandidates, poolCostsOf, consumablePools, expandFormulas } from './items.js';
 export { LIST_OF, checkRequires, canTake, applyPatch } from './advance.js';
+export { REQ_TYPES, parseRequires, requiresText, isEarnable } from './requires.js';
 export { armorSlots, slotOf, isArmor, itemSlots, fits, isSlotted, wearable, wornOf, setWorn, syncEquipped } from './worn.js';

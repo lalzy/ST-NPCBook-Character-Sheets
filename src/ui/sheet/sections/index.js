@@ -12,7 +12,7 @@ import { notes } from './footer.js';
 
 export { disabledSheet };
 
-export const sheetHtml = (data, c) => `
+export const sheetHtml = (data, c, opts = {}) => `
         <div class="gs-sheet">
           ${enableToggle(data)}
           ${header(data, c)}
@@ -27,6 +27,6 @@ export const sheetHtml = (data, c) => `
           ${skills(data, c)}
           ${abilities(data, c)}
           ${reactions(data)}
-          ${inventory(data, c)}
+          ${opts.inventory === false ? '' : inventory(data, c)}
           ${notes(data)}
         </div>`;

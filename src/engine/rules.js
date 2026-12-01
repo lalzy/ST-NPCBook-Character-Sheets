@@ -2,7 +2,7 @@
 
 import { skillAttrs } from '../rules/ruleset.js';
 
-// Abilities: spells, psionics, powers… (the kind is free text, these are suggestions)
+// Older suggestion list (kinds now come from the rules' abilityKinds; kept for other readers)
 export const ABILITY_KINDS = ['spell', 'psionic', 'power', 'prayer', 'chi', 'innate', 'tech'];
 /** How an ability reaches its target: ranged or melee ('utility' is from older sheets: ranged, hits direct). */
 export const ABILITY_USES = ['ranged', 'melee', 'utility'];

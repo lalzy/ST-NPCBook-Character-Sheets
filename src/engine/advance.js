@@ -64,7 +64,7 @@ export function checkRequires(sheet, requires, vars = {}) {
 
 /**
  * Can this sheet take `entry` (a library row of `kind`)? Its prerequisites, and: a trait / ability it already has
- * can't be taken again (skills can be raised). { allowed, reason? }
+ * can't be taken again (skills can be raised); a non-earnable trait (noEarn) is never allowed. { allowed, reason? }
  */
 export function canTake(sheet, kind, entry, vars = {}) {
     if (!LIST_OF[kind]) return { allowed: false, reason: `Unknown kind "${kind}"` };
@@ -72,6 +72,7 @@ export function canTake(sheet, kind, entry, vars = {}) {
     const name = String(entry?.name ?? '').trim();
     if (!name) return { allowed: false, reason: 'No such entry' };
     if ((kind === 'traits' || kind === 'abilities') && has(sh, kind, name)) return { allowed: false, reason: `Already has ${name}` };
+    if (kind === 'traits' && entry?.noEarn === true) return { allowed: false, reason: `${name} can't be earned (non-earnable trait)` };
     return checkRequires(sh, entry?.requires, vars);
 }
 

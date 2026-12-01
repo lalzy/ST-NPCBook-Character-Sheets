@@ -166,3 +166,44 @@
 .gs-wear-name { font-weight: bold; word-break: break-word; }
 .gs-wear-stat { opacity: .85; }
 .gs-wear-card small { font-size: .8em; }
+
+/* ── Requirements and non-earnable (traits, skills, abilities) ── */
+.gs-rb-req { border-left-color: #64b5f6; }
+.gs-rb-req b { opacity: .7; }
+.gs-rb-noearn { border-left-color: #b39ddb; }
+.gs-rb-noearn small { flex: 1; }
+.gs-reqblocks .gs-addblocks { margin-top: 2px; }
+
+/* ── Ability editor: Name | Kind | Cast time, then [+] blocks ── */
+.gs-abblocks { margin-left: 0; }
+.gs-abblk { flex-wrap: wrap; }
+.gs-abblk > small { opacity: .7; }
+.gs-abblk input.gs-num, .gs-abblk .gs-num { flex: 0 0 5em; }
+.gs-abblk select { flex: 1 1 8em; }
+.gs-block .gs-ability { border-bottom: 0; padding: 0; margin: 0; }
+
+/* ── Inventory tab: Equipped (paperdoll) | Inventory (items) ── */
+.gs-invtab { display: grid; grid-template-columns: minmax(200px, 2fr) 3fr; gap: 12px; align-items: start; }
+.gs-invtab-col { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.gs-invtab-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 30px; border-bottom: 1px solid var(--SmartThemeBorderColor); padding-bottom: 3px; }
+.gs-invtab-head > b { margin-right: auto; }
+.gs-invtab-head select { width: auto; max-width: 11em; margin: 0; }
+.gs-invtab-head .menu_button { margin: 0; padding: 3px 8px; min-width: 0; font-size: .85em; }
+.gs-invtab-head .menu_button.active { outline: 2px solid var(--SmartThemeQuoteColor, #6a6); }
+.gs-inv-addmenu { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px solid var(--SmartThemeBorderColor); border-radius: 8px; }
+.gs-inv-addmenu > .menu_button { align-self: flex-start; margin: 0; }
+.gs-invgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.gs-invtile { border: 1px solid var(--SmartThemeBorderColor); border-radius: 8px; padding: 4px 6px; cursor: pointer; min-height: 34px; font-size: .82em; background: rgba(0, 0, 0, .15); display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.gs-invtile:hover { background: rgba(255, 255, 255, .08); }
+.gs-invtile-on { border-color: var(--SmartThemeQuoteColor, #6a6); }
+.gs-invtile-name { word-break: break-word; }
+.gs-invtile-cat { flex-basis: 100%; font-size: .9em; }
+.gs-invtile-place { font-size: .8em; opacity: .8; text-transform: uppercase; letter-spacing: .03em; }
+@media (max-width: 560px) { .gs-invtab { grid-template-columns: 1fr; } }
+
+/* ── Item pop-up ── */
+.gs-itemmodal { text-align: left; }
+.gs-iteminfo h3 { margin: 0 0 6px; }
+.gs-iteminfo-row { display: flex; gap: 10px; padding: 2px 0; border-bottom: 1px dashed var(--SmartThemeBorderColor); }
+.gs-iteminfo-row > span:first-child { flex: 0 0 7em; }
+.gs-itemmodal-editor { margin-top: 8px; }

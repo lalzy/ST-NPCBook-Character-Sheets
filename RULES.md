@@ -156,14 +156,27 @@ With a table, each skill row gets a **Pts** field (and a **Diff** dropdown when 
 ### `categorySkills` (list of `{ category, skill }`)
 The skill an item of that category uses when its *skill* field is empty (or names a skill the sheet doesn't have) and no skill is named like the item. Example: `[ { "category": "buckler", "skill": "Buckler Use" } ]`.
 
+### `abilityKinds` (list of names)
+The **Kind** choices of an ability (and of an item's Ability block): a Kind is picked from this list, never typed in. Empty: no kinds (an older ability's kind is still shown, marked *not in the rules*). The Core rules: `["spell", "prayer", "power", "innate"]`.
+
+### `restoreTypes` (list of names)
+What an ability with **Does: Restore** can restore, picked from this list. Empty: the health role's label and the resources (`resources`, else the stamina role). A type that is the health role (by key or label) restores health in Combat Mode (`fx: "heal"`); the stamina role, or a resource whose `max` is the stamina value, restores stamina (`fx: "fp"`); any other type (Mana…) is rolled and narrated (`fx: "none"`, with `restore` naming it). The Core rules: `["Health", "Fatigue"]`.
+
+### `armorSlots` (list of names, or `{ key, label }`)
+The armor slots of the **Inventory** tab's paperdoll (its *Equipped* side). The paperdoll is built from the rules: the two hands (`hands`, below) and these slots, nothing else. `["Arm1", "Arm2", "Arm3", "Arm4"]` gives four arm slots. A name is its own label; its key is the name in lowercase.
+
+An armor item (an item with an armor `defense` block) goes in the slots its block's `slots` names, by key or label (`"slots": "torso, arms"`). Put on in one of them, it fills all of them and takes off what was there. One with no `slots` (or `all`) fits any single slot. Armor that fits a slot counts only while it is worn: the Inventory has no Equipped box for it, and its card says where it is worn. Armor that names no slot of these rules is equipped on the Inventory as before. Empty list: no armor slots; the paperdoll has the hands only.
+
+The Core rules: `["Head", "Torso", "Arms", "Hands", "Legs", "Feet"]`.
+
 ### `hands` (`{ primary, off, handedness }`)
-The two hand slots of the **Equipment** tab: a primary hand and an off-hand. The off-hand holds a one-handed item; a two-handed item takes both. What each hand is called, and whether there is a handedness choice, are yours. Nothing is enforced: they are labels.
+The two hand slots of the **Inventory** tab's paperdoll: a primary hand and an off-hand. The off-hand holds a one-handed item; a two-handed item takes both. What each hand is called, and whether there is a handedness choice, are yours. Nothing is enforced: they are labels.
 
 | Key | Default | Meaning |
 |---|---|---|
 | `primary` | `"Primary hand"` | The primary hand's name. |
 | `off` | `"Off-hand"` | The off-hand's name. |
-| `handedness` | `[]` | `[{ name, primary, off }]`: choices shown on the Equipment tab (right-handed, left-handed…). The one picked names the hands with its `primary` / `off`. Empty: no choice, the hands are always `primary` / `off`. |
+| `handedness` | `[]` | `[{ name, primary, off }]`: choices shown on the Inventory tab (right-handed, left-handed…). The one picked names the hands with its `primary` / `off`. Empty: no choice, the hands are always `primary` / `off`. |
 
 With a handedness system, the off-hand is the non-dominant hand:
 ```json
@@ -204,8 +217,12 @@ Your rule set's **New item** buttons in the inventory. `name` is the button's la
 ### Items: blocks
 Every item is made of blocks. Each block is optional and can be repeated. Item fields: `name`, `qty` (default 1; 0 = not carried), `weight`, `value`, `category` (label only), `equipped` (default true), `hands` (weapons only, 1 or 2: how many hands it takes to hold; empty = 1; set per item in the inventory's *Hands* field, so a crossbow can be either), `effect` (the item's **notes**: text for the LLM; `{{macros}}` allowed), `effects` (the item's **Effects** field: rule effects, see *Effects*), `blocks`. Attack and ability blocks have their own `effects` too.
 
-### The Equipment tab (what is in hand)
-A tab on the character's card in NPC Book's scene (the in-scene card, for NPCs and for you), separate from the outfit. It has one dropdown per hand (named by `hands`), and a handedness choice when the rules have one. **Only weapons are held** (items with an attack block): every carried weapon can go in the primary hand; the off-hand takes one-handed weapons only, and is empty while a two-handed item is held. One item can't be in both hands unless there are two of it (`qty` 2+). It is stored on the sheet as `held: { primary, off }` (item names) and `handedness`.
+### The Inventory tab (Equipped | Inventory)
+A tab on the character's card in NPC Book's scene (the in-scene card, for NPCs and for you), separate from the outfit. It replaces the old Equipment tab:
+- **Equipped** (left): the paperdoll, one slot per hand (named by `hands`) and one per armor slot (`armorSlots`), and a handedness choice when the rules have one. Click a slot to pick what goes in it.
+- **Inventory** (right): every item as a tile (its name, qty, category, and whether it is held, worn or equipped), with a **category filter**, a **sort** button (name → category → weight → value) and **+** (add an item from the items library, or create one from a preset). Click an item to open it in a pop-up: its info, and **Edit item** for the full item editor.
+
+On a scene character (an NPC's chat instance) the inventory lives here: that character sheet has no Inventory section. The NPC's card (template) and your persona sheet keep their Inventory section. **Only weapons are held** (items with an attack block): every carried weapon can go in the primary hand; the off-hand takes one-handed weapons only, and is empty while a two-handed item is held. One item can't be in both hands unless there are two of it (`qty` 2+). It is stored on the sheet as `held: { primary, off }` (item names) and `handedness`.
 
 Only what is in hand can attack or parry in Combat Mode (with its `held.hands` rule): a dagger in the backpack can't be used until it is readied. Other items are never held: a shield blocks without being in a hand. Combat Mode reads `held` when a fight starts, and writes it back when the fight ends.
 
@@ -234,7 +251,10 @@ A trait row is **name | notes**, then optional blocks added with the buttons und
 - **+ Effect**: one effect (any number of Effect blocks; stored together in `effects`, separated by `;`).
 - **+ Stat increase** / **+ Stat decrease**: one stat and an amount (any number of each; stored together in `stats`, e.g. `Body +3; Health -1`).
 
-A skill row has the same notes, **Effect** and **Stat increase / decrease** blocks (no Set as negative). A skill's stat blocks and effects count for the whole character, like a trait's.
+- **+ Non-earnable**: a level-up can never give it (`noEarn: true`; Sheet API `canAcquire` refuses it). It can still be put on a sheet by hand, or by the AI (a character who becomes a skeleton gets Undead). The Core library's Summoned, Short-lived, Undead, Construct, Frost-born and Flame-born are non-earnable.
+- **Requirements** (traits, skills and abilities, on the sheet and in the library editors): **+ Required skill** (a skill, and the lowest level; empty = any level), **+ Required attribute** (an attribute or secondary stat, and the lowest value), **+ Required ability**, **+ Required trait** (skills offer attribute, trait and skill). Any number of each; all must be met. Every choice is picked from a list: the rules' attributes, and the skills / traits / abilities on the sheet and in the libraries. Stored as `requires`, one condition per `;`: *Expert Climber* = `Body >= 3; skill: Climbing >= 40; skill: Juggling >= 30`. A condition written by hand that is none of these (`Level >= 3`, `not trait: Undead`) is kept and shown as written.
+
+A skill row has the same notes, **Effect** and **Stat increase / decrease** blocks (no Set as negative, no Non-earnable). A skill's stat blocks and effects count for the whole character, like a trait's.
 - **Stat blocks** are always-on stat changes: an attribute or a secondary stat, `Dodge` / `Parry` / `Block` / `Defense`, or a skill on the sheet. They count everywhere, like an item's Modifier block: *Might* (Stat increase Body +3) raises Health and everything worked out from Body.
 - **Effects** (with Combat Mode) are what the trait does in a fight: `bloodless` (can't bleed), `no-condition: Blinded`, `berserk` (a state that starts on a trigger and ends on its own), or any effect of your own in Combat Mode's effects library.
 - The LLM writes traits as `["Name", "note"]` or `{"name", "kind", "stats", "effect"}`.
@@ -305,6 +325,9 @@ The libraries start with core entries (src/library/core.js), each added once: ed
   - `fx` is damage, heal, fp, buff, debuff, stun, disarm, haste, poison, bleed or none.
   - `aim` is enemy, ally, self or any.
   - `stat` is attack, defense, skill, resist, dr, move or all.
+  - `restore` (Does: Restore) is one of the rules' `restoreTypes`; `kind` is one of the rules' `abilityKinds`.
+  - On the sheet an ability is **Name | Kind | Cast time**, then only the blocks it needs, each added with **[+]**: **Cost** (`cost`, `resource`) · **Vs roll** (`defendWith`) · **Success roll** (`skill`) · **Does** (`fx`: Damage, Restore + type + amount, Buff / Debuff + stat, mod and turns, Stun + turns, Disarm, Extra actions, Poison / Bleeding + per turn and turns) · **Target** (`aim`) · **Delivery** (`use`; Range only when ranged, melee reach is 1) · **Damage** (`damage` + `dmgType`; Does: Damage shows it) · **Resisted by** (`resist`) · **Hit type** (`hits`, roll unless set) · **DC** (`dc`) · **On save** (`save`) · **Effect** (`effects`) · **Story note** (`effect`). A new ability does nothing automatically (`fx: "none"`) until Does is set. Example *Wish*: Name Wish · Kind spell · Cast time 1 · Success roll Mind · DC 25 · Story note "summons a genie who does what the caster asks".
+  - **1.13:** Does and Damage are no longer offered. On the sheet an ability is **Name | Kind | Cast time | Level**, then [+] **Effect** (any number) and the blocks above. Each effect brings the inputs it declares in Combat Mode's effects library (`ui.fields`) and the blocks it uses (`ui.uses`: `heal` brings Success roll and Target). Damage is the effect `damage <dice> <type>` (type: a damage-type effect such as `damage-cold`), any number per attack or ability; each is checked against immunity on its own. Older abilities keep `fx` / `damage` (Combat Mode still reads them) and show *Does (older)* with a **→ Effect** button: damage → `damage`, heal → `heal`, fp → `rest`, stun/disarm/haste/poison → that effect, bleed → `bleed`.
   - The other fields are `name`, `kind`, `skill`, `damage`, `range`, `effect`, `duration` (turns; default 3, or 1 for stun), `mod` (0 or empty = +2 for buff, −2 for debuff, 1 for haste), `resist` (an attribute or secondary key), `dc`, `save` (none or half), `castTime`, `defendWith` (with hits roll: which defenses work), `cost` and `resource`.
   - The ability's level: a *skill* field that is an attribute or secondary key gives that value; one that names a skill on the sheet gives its level; one that names anything else gives `unskilled`. Only an empty *skill* field tries a skill named like the ability first, then `unskilled`.
 - **Macros** in trait, item or ability text: `{{name}}`, `{{name arg}}`, `{{name arg1 arg2}}`, `{{name:arg}}`, `{{name=arg}}` or `{{name a, b}}`. Searched: a trait's name and effect; an item's name and effect; an ability's (or ability block's) name, kind and effect. A macro is sent with `from` = the trait, item or ability it was written on, so its attack fields apply to that attack or ability. What they do comes from `macros` (above) and Combat Mode's rules pack; only `{{extra-turn}}` / `{{extra-turn:N}}` is built in.
@@ -314,10 +337,11 @@ The libraries start with core entries (src/library/core.js), each added once: ed
 ## What other extensions receive
 
 The sheet registers with Roll Dice. For each enabled sheet it sends:
-`{ key, name, rollables, combat, dr, hp (health role), fp (stamina role), move, speed (speed role), ac, attrs (every attribute, every secondary stat and lift, under their keys), resources, macros ([{ name, arg, args, from, row }]: every Effects entry and notes `{{macro}}`; `from` = the trait, item, ability or attack it is written on, as sent in `combat` (an attack block: "Longsword Swing"; an item's ability: "Fireball (Oak wand)"); `row` = `trait` · `item` · `ability` · `attack`), macroDefs (the rules' macros), armor ([{ name, dr, covers }]: each armor `defense` block of an equipped item, with its `slots`), held ({ primary, off }: the Equipment tab's items), hands ({ primary, off }: what the hands are called), holdable ([{ name, hands }]: every carried item and the hands it takes), posture (the character's live posture in NPC Book's scene: Standing, Lying down…) }`. Each `combat` entry from an item has its `item`; defenses have their kind (`def`: `parry`, `block`, `dodge`) and unarmed attacks `unarmed: true`.
+`{ key, name, rollables, combat, dr, hp (health role), fp (stamina role), move, speed (speed role), ac, attrs (every attribute, every secondary stat and lift, under their keys), resources, macros ([{ name, arg, args, from, row }]: every Effects entry and notes `{{macro}}`; `from` = the trait, item, ability or attack it is written on, as sent in `combat` (an attack block: "Longsword Swing"; an item's ability: "Fireball (Oak wand)"); `row` = `trait` · `item` · `ability` · `attack`), macroDefs (the rules' macros), armor ([{ name, dr, covers }]: each armor `defense` block of an equipped item, with its `slots`), held ({ primary, off }: the Equipment tab's items), hands ({ primary, off }: what the hands are called), holdable ([{ name, hands }]: every carried item and the hands it takes), worn ({ [slot key]: item name }: the paperdoll's armor), slots ([{ key, label }]: the rules' `armorSlots`), posture (the character's live posture in NPC Book's scene: Standing, Lying down…) }`. Each `combat` entry from an item has its `item`; defenses have their kind (`def`: `parry`, `block`, `dodge`) and unarmed attacks `unarmed: true`.
 
 **`window.NPCBookSheet`** (after the event `npcbooksheet:ready`): what other extensions may read and change on a scene character's sheet. `key` is `'user'` or an NPC Book instance id (as in the entries above).
 - `getHeld(key)` → `{ primary, off, twoHanded, labels: { primary, off }, items: [{ name, hands }] }`, or null.
+- `getWorn(key)` → `{ slots: [{ key, label }], worn: { [slot key]: item name } }`, or null. `setWorn(key, slot, item)` puts an armor item on (`''` takes it off), as on the paperdoll, and stores it. Returns the new `worn`, or null. (API 2)
 - `setHeld(key, { primary, off })` puts items in hands (names; `''` = empty; left out = unchanged), with the same checks as the tab, and stores it. Returns the new `held`, or null.
 ```js
 window.NPCBookSheet.setHeld('user', { primary: 'Dagger' });
@@ -329,7 +353,8 @@ window.NPCBookSheet.setHeld('user', { primary: 'Dagger' });
 - `getRules()` → `{ templateId, attributes: [{ key, label }], secondary: [{ key, label, step, roll }], skillAttrs, skillsUsePoints, skillDifficulties, skillCosts, skillCostEach, resourceNames, hpRoll, attrBase }` of the rules template in use.
 - `skillLevelFor(diff, points)` / `skillPointsFor(diff, level)`: the cost table both ways (levels relative to the attribute).
 - `getLibrary(kind)` → copies of the template's library: `'skills'` · `'traits'` · `'abilities'` · `'items'`.
-- `canAcquire(key, kind, entryOrName, vars?)` → `{ allowed, reason? }`: the entry's **Requires** (set in the library editors) against the sheet. No requirements: allowed. A trait or ability the character has already is refused (skills can be raised). `vars` adds formula names, e.g. `{ Level: 3 }`.
+- `canAcquire(key, kind, entryOrName, vars?)` → `{ allowed, reason? }`: the entry's requirements (its Required skill / attribute / trait / ability blocks) against the sheet. No requirements: allowed. A trait or ability the character has already is refused (skills can be raised), and so is a **non-earnable** trait.
+- `getRequirements(kind, entryOrName)` → `{ name, requires: [{ type: 'attr', key, min } | { type: 'skill', name, min } | { type: 'trait' | 'ability', name } | { type: 'other', text }], earnable }`, or null: the entry's requirements as blocks (to show them), and whether a level-up may give it. (1.12) `vars` adds formula names, e.g. `{ Level: 3 }`.
   Requires, one condition per `;`: a formula (`Mind >= 12`, `Body + Mind > 10`, `Level >= 3`), `skill: Lore` / `skill: Lore >= 30` (computed level), `trait: Mage`, `ability: Firebolt`, `item: Spellbook`, `not trait: Undead`.
 - `applyChanges(key, patch)` → `{ ok, sheet, computed }` or `{ ok: false, error }`. One save; nothing is stored when any part fails. `patch`:
   - `attrs: { Body: 1 }` with `mode: 'delta'` (default) or `'set'`; `sec: { Health: 2 }` (steps) with `secMode: 'delta'` / `'set'`

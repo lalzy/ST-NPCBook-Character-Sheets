@@ -2,6 +2,7 @@
 // shown as chips, plus a search box over the library. Without Combat Mode: free text ("a; b 2").
 import { esc } from '../../utils/html.js';
 import { effectLibrary, splitEffect, effectEntries, combatEffects } from '../../integrations/combat.js';
+import { effectNamesDatalist } from './effectBlocks.js';
 
 /**
  * `cls` / `attrs`: the classes and data attributes of the field as the sheet's handlers know it
@@ -28,7 +29,7 @@ export function effectsField(value, cls, attrs, placeholder = 'e.g. haste; resis
 export function effectsDatalist() {
     const lib = effectLibrary();
     if (!lib) return '';
-    return `<datalist id="gs-fxlist">${lib.map(e => `<option value="${esc(e.name)}${e.params.length ? ' ' : ''}">${esc([e.params.length ? `${e.name} <${e.params.join('> <')}>` : '', e.text].filter(Boolean).join(' · '))}</option>`).join('')}</datalist>`;
+    return `${effectNamesDatalist()}<datalist id="gs-fxlist">${lib.map(e => `<option value="${esc(e.name)}${e.params.length ? ' ' : ''}">${esc([e.params.length ? `${e.name} <${e.params.join('> <')}>` : '', e.text].filter(Boolean).join(' · '))}</option>`).join('')}</datalist>`;
 }
 
 /** Wire the pickers in `host` (delegated; call once per host). */

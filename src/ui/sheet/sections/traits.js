@@ -1,10 +1,11 @@
-// Traits: name and notes, then any number of blocks: Set as negative (else positive), Effect, Stat increase / decrease.
+// Traits: name and notes, then any number of blocks: Set as negative (else positive), Non-earnable, Effect, Stat increase /
+// decrease, and requirement blocks (Required skill / attribute / ability / trait).
 import { esc } from '../../../utils/html.js';
 import { emptyRow } from '../widgets.js';
 import { effectsDatalist } from '../effectsPicker.js';
 import { isLibraryDraft } from '../../library.js';
 import { rowBlocks } from '../rowBlocks.js';
-import { requiresField } from '../widgets.js';
+import { reqBlocks } from '../requirements.js';
 
 const traitRow = (data, lib) => (t, i) => `
             <div class="gs-trait gs-trait-${t.kind === 'negative' ? 'negative' : 'positive'}" data-i="${i}">
@@ -14,8 +15,8 @@ const traitRow = (data, lib) => (t, i) => `
                 ${lib ? '' : '<button class="menu_button gs-libsave" data-kind="traits" title="Save to the traits library"><i class="fa-solid fa-bookmark"></i></button>'}
                 <button class="menu_button gs-del" data-list="traits" title="Remove">✕</button>
               </div>
-              ${lib ? requiresField('traits', t.requires) : ''}
               ${rowBlocks(data, 'traits', t, { negative: true })}
+              ${reqBlocks(data, 'traits', t)}
             </div>`;
 
 export const traits = (data) => `

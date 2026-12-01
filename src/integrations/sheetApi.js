@@ -1,10 +1,10 @@
 // window.NPCBookSheet: what other extensions (Combat Mode, Progression) may read and change on a scene character's sheet.
 // key: 'user' (you) or an NPC id, as in the Roll Dice character entries this sheet sends.
-// v1: getHeld, setHeld, setAttackCharges. v2: getSheet, getComputed, getRules, getLibrary, canAcquire, applyChanges
+// v1: getHeld, setHeld, setAttackCharges. v2: getSheet, getComputed, getRules, getLibrary, canAcquire, getRequirements, applyChanges
 // (+ setAttr, setSkill, addTrait, addAbility), skillLevelFor, skillPointsFor, openCreator, and the npcbooksheet:changed event.
 // v2 writes go to this chat's copy (an NPC's instance, your chat copy cloned from the persona's on first write), so a
 // swipe or a deleted message rolls them back; library cards are never changed.
-import { normalizeSheet, heldOf, holdable, handLabels, setHeld as putHeld, combatActions, compute, rules, secondaryList, skillsUsePoints, skillAttrs, resourceNames, relativeLevel, pointsForRelative, canTake, applyPatch, wornOf, setWorn as putWorn, armorSlots } from '../engine/index.js';
+import { normalizeSheet, heldOf, holdable, handLabels, setHeld as putHeld, combatActions, compute, rules, secondaryList, skillsUsePoints, skillAttrs, resourceNames, restoreTypes, relativeLevel, pointsForRelative, canTake, applyPatch, parseRequires, isEarnable, wornOf, setWorn as putWorn, armorSlots } from '../engine/index.js';
 import { sheetOfKey, storeSheetOfKey } from './npcBook/register.js';
 import { LIBRARY_KINDS, library, libraryEntry, libraryScopeId } from '../library/store.js';
 import { createLibraryEntry } from '../ui/library.js';
@@ -55,7 +55,7 @@ export function getWorn(key) {
     return f ? { slots: copy(armorSlots()), worn: wornOf(f.data) } : null;
 }
 
-/** Put an armor item on in a slot ('' takes it off), as on the Equipment tab, and store it. Returns the new worn, or null. */
+/** Put an armor item on in a slot ('' takes it off), as on the Inventory tab, and store it. Returns the new worn, or null. */
 export function setWorn(key, slot, item) {
     const f = sheetOfKey(key);
     if (!f) return null;
@@ -93,6 +93,8 @@ export function getRules() {
         resourceNames: resourceNames(),
         hpRoll: r.hpRoll,
         attrBase: r.attrBase,
+        abilityKinds: r.abilityKinds,
+        restoreTypes: restoreTypes(),
     });
 }
 
@@ -117,6 +119,17 @@ export function canAcquire(key, kind, entryOrName, vars = {}) {
     const entry = typeof entryOrName === 'string' ? libraryEntry(kind, entryOrName) : entryOrName;
     if (!entry) return { allowed: false, reason: `"${entryOrName}" is not in the ${kind} library` };
     return canTake(f.data, kind, entry, vars);
+}
+
+/**
+ * The requirements of a library entry (or a name in the library of `kind`), as blocks:
+ * [{ type: 'attr', key, min } | { type: 'skill', name, min | null } | { type: 'trait' | 'ability', name } | { type: 'other', text }],
+ * and whether a level-up may give it (`earnable`: false for a non-earnable trait). null when there is no such entry.
+ */
+export function getRequirements(kind, entryOrName) {
+    const entry = typeof entryOrName === 'string' ? libraryEntry(kind, entryOrName) : entryOrName;
+    if (!entry) return null;
+    return { name: String(entry.name ?? ''), requires: parseRequires(entry.requires), earnable: kind !== 'traits' || isEarnable(entry) };
 }
 
 // ── v2: writes ──
@@ -153,7 +166,7 @@ export function exposeSheetApi() {
     window.NPCBookSheet = {
         apiVersion: SHEET_API_VERSION,
         getHeld, setHeld, setAttackCharges, getWorn, setWorn,
-        getSheet, getComputed, getRules, getLibrary, canAcquire, skillLevelFor, skillPointsFor,
+        getSheet, getComputed, getRules, getLibrary, canAcquire, getRequirements, skillLevelFor, skillPointsFor,
         applyChanges, setAttr, setSkill, addTrait, addAbility, openCreator,
     };
     document.dispatchEvent(new CustomEvent('npcbooksheet:ready', { detail: window.NPCBookSheet }));

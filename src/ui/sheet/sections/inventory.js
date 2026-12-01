@@ -9,11 +9,14 @@ import {
     ammoOf, combatActions, resourceNames, consumablePools, rules, ABILITY_FX, ABILITY_AIMS, USES_SHOWN, HITS, hitsOf, ABILITY_STATS, SAVE_RESULTS, DICE_FX, resistAttrs, damageTypes, isWeapon, isSlotted, wornOf, armorSlots,
 } from '../../../engine/index.js';
 import { emptyRow } from '../widgets.js';
-import { effectsField, effectsDatalist } from '../effectsPicker.js';
+import { effectsDatalist } from '../effectsPicker.js';
 import { isLibraryDraft } from '../../library.js';
 import { library } from '../../../library/store.js';
 import { inventoryLabel, encumbranceLine } from '../labels.js';
-import { USE_LABEL, HITS_LABEL, FX_LABEL, SAVE_LABEL, AIM_LABEL, STAT_LABEL, dmgTypeField, dmgTypesDatalist } from './abilities.js';
+import { HITS_LABEL, dmgTypeField, dmgTypesDatalist } from './abilities.js';
+import { abilityEditor } from '../abilityEditor.js';
+import { effectBlocks, effectAddButton } from '../effectBlocks.js';
+import { pendingOpt } from '../pending.js';
 
 /** Item cards the user has opened (UI state only, not saved). */
 export const openItems = new WeakSet();
@@ -67,12 +70,12 @@ function skillOptions(data, selected, autoLabel = '(auto)') {
  * Optional fields ([+]): shown when they have a value or were just added (pendingOpt: UI state, not saved).
  * `o` is the item or the block they belong to.
  */
-export const pendingOpt = new WeakMap();
+export { pendingOpt };
 const shownOpt = (o, k, val = o?.[k]) => String(val ?? '').trim() !== '' || !!pendingOpt.get(o)?.has(k);
 const optRm = (k) => ` <button type="button" class="menu_button gs-optdel" data-opt="${k}" title="Remove">✕</button>`;
-const optAdds = (o, list, vals = {}) => {
+const optAdds = (o, list, vals = {}, lead = '') => {
     const rest = list.filter(([k]) => !shownOpt(o, k, k in vals ? vals[k] : o?.[k]));
-    return rest.length ? `<div class="gs-optadds gs-ffull">${rest.map(([k, label, hint]) => `<button type="button" class="menu_button gs-optadd" data-opt="${k}" title="${esc(hint || '')}">+ ${label}</button>`).join('')}</div>` : '';
+    return rest.length || lead ? `<div class="gs-optadds gs-ffull">${lead}${rest.map(([k, label, hint]) => `<button type="button" class="menu_button gs-optadd" data-opt="${k}" title="${esc(hint || '')}">+ ${label}</button>`).join('')}</div>` : '';
 };
 
 /** Skill names to search: the sheet's skills, then the skills library. */
@@ -140,7 +143,6 @@ function attackBlock(data, b, e) {
     const has = (k) => (k === 'charges' || k === 'consumes' ? !!b[k] : shownOpt(b, k));
     const adds = [
         ...(b.roll === 'fixed' ? [] : [['skill', 'Skill', 'A skill on the sheet (search)'], ['attr', 'Attribute', 'Used when the wielder lacks the skill']]),
-        ['effects', 'Effect', 'Effects of this attack only (burn, bleed…)'],
         ['notes', 'Notes', 'For the AI only'],
         ['mod', 'Modifier', 'A bonus or penalty to this attack\'s roll'],
         ['ability', 'Ability', 'An ability of this sheet: its effects go on this attack'],
@@ -157,13 +159,13 @@ function attackBlock(data, b, e) {
     ${field('Hits', bSel('hits', opts(HITS, hitsOf(b), x => HITS_LABEL[x])), 'Roll: the target can defend. Direct: rolled, no defense. Always: no roll.')}
     <div class="gs-sep gs-ffull"></div>
     ${attackRoll(data, b)}
-    ${shownOpt(b, 'effects') ? field(`Effect${optRm('effects')}`, effectsField(b.effects, 'gs-bf', 'data-field="effects"', 'e.g. burn; bleed'), 'Effects of this attack only.', 'gs-ffull') : ''}
+    <div class="gs-ffull">${effectBlocks(b, { data, withAdd: false })}</div>
     ${shownOpt(b, 'notes') ? field(`Notes${optRm('notes')}`, bIn(b, 'notes', '', 'How it looks… (sent to the AI)'), 'For the AI only.', 'gs-ffull') : ''}
     ${shownOpt(b, 'mod') ? field(`Modifier${optRm('mod')}`, bIn(b, 'mod', 'type="number"', '+10'), 'Added to this attack\'s roll.', 'gs-fnum') : ''}
     ${shownOpt(b, 'ability') ? field(`Ability${optRm('ability')}`, bSel('ability', `<option value="">—</option>${opts(abilityNames, b.ability)}${!b.ability || abilityNames.includes(b.ability) ? '' : `<option selected>${esc(b.ability)}</option>`}`), 'Its effects go on this attack.') : ''}
     ${b.charges ? attackChargesFields(b) : ''}
     ${b.consumes ? attackConsumesFields(data, e, b) : ''}
-    ${optAdds({}, [...adds, ...recharge])}`;
+    ${optAdds({}, [...adds, ...recharge], {}, effectAddButton())}`;
 }
 
 function defenseBlock(data, b) {
@@ -187,34 +189,9 @@ function modifierBlock(data, b) {
 }
 
 function abilityBlock(data, b, e) {
-    const fx = ABILITY_FX.includes(b.fx) ? b.fx : 'damage';
-    const hasDice = DICE_FX.includes(fx);
-    const hasMod = ['buff', 'debuff', 'haste'].includes(fx);
-    const hasTurns = hasMod || ['stun', 'poison', 'bleed'].includes(fx);
+    // the same editor as the Abilities section: Name | Kind | Cast time, then [+] blocks
     const pools = [...resourceNames().map(r => [r, r]), ...chargesOf(e).map(p => [`charges:${p.name}`, `${p.name} (this item)`])];
-    const melee = b.use === 'melee';
-    return `
-    ${field('Name', bIn(b, 'name', '', 'e.g. Fireball'), 'Shows as “Name (item)” in rolls.', 'gs-fwide')}
-    ${field('Kind', bIn(b, 'kind', 'list="gs-abkinds"', 'spell / power…'), 'Free text.')}
-    ${rollFields(data, b)}
-    ${field('Effect', bSel('fx', opts(ABILITY_FX, fx, x => FX_LABEL[x])), 'Picks which fields below apply.')}
-    ${field('On', bSel('aim', `${opts(ABILITY_AIMS, b.aim, x => AIM_LABEL[x])}${b.aim ? '' : '<option value="" selected>auto</option>'}`), 'Who it can be used on.')}
-    ${field('Delivery', bSel('use', opts(USES_SHOWN, b.use === 'melee' ? 'melee' : 'ranged', x => USE_LABEL[x])), 'How it reaches the target.')}
-    ${field(melee ? 'Reach' : 'Range', `<input class="text_pole gs-bf" type="number" min="0" data-field="range" value="${esc(b.range || '')}" placeholder="${melee ? '1' : 'any'}">`, 'In your rules\' unit.', 'gs-fnum')}
-    ${field('Dice', bIn(b, 'damage', dis(hasDice), '2d / 1d+1'), 'Damage, healing or per-turn amount.')}
-    ${field('Damage type', dmgTypeField(b.dmgType, 'gs-bf', `data-field="dmgType" ${dis(fx === 'damage')}`), 'Optional.')}
-    ${field('Stat', bSel('stat', opts(ABILITY_STATS, b.stat, x => STAT_LABEL[x]), dis(['buff', 'debuff'].includes(fx))), 'Buff / debuff only.')}
-    ${field('Mod', bIn(b, 'mod', `type="number" ${dis(hasMod)}`, '+2'), 'Buff / debuff / haste only.', 'gs-fnum')}
-    ${field('Turns', bIn(b, 'duration', `type="number" min="1" ${dis(hasTurns)}`, '3'), 'Lasting effects only.', 'gs-fnum')}
-    ${field('Resisted by', bSel('resist', opts(resistAttrs(), b.resist, x => x || '— (not resisted)')), 'Optional.')}
-    ${field('DC', bIn(b, 'dc', dis(!!b.resist), '—'), 'Set: the target rolls against it.', 'gs-fnum')}
-    ${field('On save', bSel('save', opts(SAVE_RESULTS, b.save, x => SAVE_LABEL[x]), dis(!!b.resist && String(b.dc ?? '') !== '')), 'Optional.')}
-    ${field('Cast time', bIn(b, 'castTime', 'type="number" min="0"', '1'), 'Turns. 2+: goes off on the last turn.', 'gs-fnum')}
-    ${field('Hits', bSel('hits', opts(HITS, hitsOf(b), x => HITS_LABEL[x])), 'Direct: rolled, no defense. Always: no roll, defense or resistance.')}
-    ${field('Cost', bIn(b, 'cost', 'type="number" min="0"', '0'), 'Per use.', 'gs-fnum')}
-    ${field('Paid from', bSel('resource', `<option value="">${pools.length ? '(first pool)' : '— nothing'}</option>${opts(pools.map(p => p[0]), b.resource, x => pools.find(p => p[0] === x)?.[1] || x)}`), 'Your rules\' pools, or this item\'s charges.')}
-    ${field('Effects', effectsField(b.effects, 'gs-bf', 'data-field="effects"', 'e.g. explosive 3; missile'), 'Effects of this ability.', 'gs-ffull')}
-    ${field('Story notes', bIn(b, 'effect', '', 'How it looks, limits… (sent to the AI)'), 'For the AI only.', 'gs-ffull')}`;
+    return `<div class="gs-ability gs-ffull">${abilityEditor(b, (f) => `class="text_pole gs-bf" data-field="${f}"`, { mode: 'block', pools, poolAuto: pools.length ? '(first pool)' : '— nothing', data })}</div>`;
 }
 
 const chargesBlock = (b) => `
@@ -257,7 +234,7 @@ function itemButtons(data, e, i, acts) {
     return out.join('') + save;
 }
 
-/** Armor slots item e is worn in now (labels; the Equipment tab's paperdoll). */
+/** Armor slots item e is worn in now (labels; the Inventory tab's paperdoll). */
 function wornSlots(data, e) {
     const w = wornOf(data);
     const name = String(e.name || '').trim().toLowerCase();
@@ -265,7 +242,7 @@ function wornSlots(data, e) {
 }
 
 /** One-line summary shown on a closed card. */
-function summary(data, e) {
+export function summary(data, e) {
     const parts = [];
     const qty = Number(e.qty ?? 1);
     if (qty !== 1) parts.push(`×${qty}`);
@@ -286,7 +263,7 @@ function summary(data, e) {
     return parts.join(' · ');
 }
 
-const itemCard = (data, acts) => (e, i) => {
+export const itemCard = (data, acts) => (e, i) => {
     const open = openItems.has(e);
     return `
               <div class="gs-card${open ? ' gs-open' : ''}" data-i="${i}">
@@ -304,15 +281,23 @@ const itemCard = (data, acts) => (e, i) => {
                   ${field('Weight', `<input class="text_pole gs-f" type="number" min="0" step="0.1" data-list="equipment" data-field="weight" value="${esc(e.weight)}">`, 'Each. Counts toward encumbrance.', 'gs-fnum')}
                   ${field('Value', `<input class="text_pole gs-f" type="number" min="0" data-list="equipment" data-field="value" value="${esc(e.value)}">`, 'Each.', 'gs-fnum')}
                   ${isSlotted(e) ? '' : field('Equipped', `<input type="checkbox" class="gs-equip" ${e.equipped === false ? '' : 'checked'}>`, 'Its bonuses and abilities count.', 'gs-fnum')}
-                  ${isWeapon(e) ? field('Hands', `<select class="text_pole gs-f" data-list="equipment" data-field="hands">${[['', '1 (not set)'], ['1', '1'], ['2', '2']].map(([v, l]) => `<option value="${v}"${String(e.hands ?? '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`, 'How many hands it takes to hold (Equipment tab). Only weapons are held. Two-handed fills both hands.', 'gs-fnum') : ''}
-                  ${shownOpt(e, 'effects') ? field(`Effects${optRm('effects')}`, effectsField(e.effects, 'gs-f', 'data-list="equipment" data-field="effects"', 'e.g. fire-damage; resist cold'), 'Effects of the item: on every attack of it, and on whoever carries it. The name never does anything.', 'gs-ffull') : ''}
+                  ${isWeapon(e) ? field('Hands', `<select class="text_pole gs-f" data-list="equipment" data-field="hands">${[['', '1 (not set)'], ['1', '1'], ['2', '2']].map(([v, l]) => `<option value="${v}"${String(e.hands ?? '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`, 'How many hands it takes to hold (Inventory tab). Only weapons are held. Two-handed fills both hands.', 'gs-fnum') : ''}
+                  <div class="gs-ffull" title="Effects of the item: on every attack of it, and on whoever carries it">${effectBlocks(e, { data, withAdd: false })}</div>
                   ${shownOpt(e, 'effect') ? field(`Story notes${optRm('effect')}`, `<input class="text_pole gs-f" data-list="equipment" data-field="effect" value="${esc(e.effect)}" placeholder="Looks, history… (sent to the AI)">`, 'For the AI only. Combat reads the blocks.', 'gs-ffull') : ''}
-                  ${optAdds(e, [['effects', 'Effects', 'Effects of the item (on its attacks and whoever carries it)'], ['effect', 'Story notes', 'For the AI only']])}
+                  ${optAdds(e, [['effect', 'Story notes', 'For the AI only']], {}, effectAddButton())}
                 </div>
                 ${(Array.isArray(e.blocks) ? e.blocks : []).map(blockHtml(data, e)).join('')}
                 <div class="gs-addblocks"><span class="gs-dim">Add block:</span>${ADD_BUTTONS.map(([t, use, label]) => `<button class="menu_button gs-addblock" data-type="${t}"${use ? ` data-use="${use}"` : ''} title="${esc(BLOCK_HINT[use || t])}">+ ${label}</button>`).join('')}</div>` : ''}
               </div>`;
 };
+
+/** The lists the item fields offer (effects, damage types, skills, categories, slots). */
+export const inventoryDatalists = (data) => `
+            ${effectsDatalist()}
+            ${dmgTypesDatalist()}
+            ${skillDatalist(data)}
+            <datalist id="gs-cats">${CATEGORIES.map(x => `<option>${x}</option>`).join('')}</datalist>
+            <datalist id="gs-slots">${(armorSlots().length ? armorSlots().map(x => x.label) : SLOT_SUGGESTIONS).map(x => `<option>${esc(x)}</option>`).join('')}</datalist>`;
 
 export const inventory = (data, c) => {
     const acts = combatActions(data);
@@ -320,11 +305,7 @@ export const inventory = (data, c) => {
           <section>
             <h5>Inventory <span class="gs-dim" data-calc="inv">${inventoryLabel(c)}</span></h5>
             ${data.equipment.map(itemCard(data, acts)).join('') || emptyRow('Empty.')}
-            ${effectsDatalist()}
-            ${dmgTypesDatalist()}
-            ${skillDatalist(data)}
-            <datalist id="gs-cats">${CATEGORIES.map(x => `<option>${x}</option>`).join('')}</datalist>
-            <datalist id="gs-slots">${(armorSlots().length ? armorSlots().map(x => x.label) : SLOT_SUGGESTIONS).map(x => `<option>${esc(x)}</option>`).join('')}</datalist>
+            ${inventoryDatalists(data)}
             ${rules().itemPresets.length ? `<div class="gs-addblocks"><span class="gs-dim">${esc(rules().name || 'Rules')} items:</span>${rules().itemPresets.map((p, k) => `<button class="menu_button gs-additem" data-rulepreset="${k}" title="Preset from your rules">+ ${esc(p.name)}</button>`).join('')}</div>` : ''}
             ${isLibraryDraft(data) ? '' : '<div class="gs-addblocks"><button class="menu_button gs-libadd" data-kind="items" title="Search the items library"><i class="fa-solid fa-magnifying-glass"></i> Add item</button><span class="gs-dim">from the items library</span></div>'}
             <div class="gs-addblocks"><span class="gs-dim">Create item:</span>${Object.entries(ITEM_PRESETS).map(([k, p]) => `<button class="menu_button gs-additem" data-preset="${k}">+ ${p.label}</button>`).join('')}</div>

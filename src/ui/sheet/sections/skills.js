@@ -1,6 +1,7 @@
 import { skillAttrs, skillsUsePoints, rules } from '../../../engine/index.js';
 import { esc } from '../../../utils/html.js';
-import { rollBtn, emptyRow, requiresField } from '../widgets.js';
+import { rollBtn, emptyRow } from '../widgets.js';
+import { reqBlocks } from '../requirements.js';
 import { effectsDatalist } from '../effectsPicker.js';
 import { isLibraryDraft } from '../../library.js';
 import { rowBlocks } from '../rowBlocks.js';
@@ -27,8 +28,8 @@ const skillRow = (data, raw, lib) => (s, i) => `
                 <span class="gs-itembtns">${lib ? '' : '<button class="menu_button gs-libsave" data-kind="skills" title="Save to the skills library"><i class="fa-solid fa-bookmark"></i></button>'}<button class="menu_button gs-del" data-list="skills" title="Remove">✕</button></span>
               </div>
               <div class="gs-row"><input class="text_pole gs-f gs-effect" data-list="skills" data-field="effect" value="${esc(raw[i]?.effect || '')}" placeholder="Notes (sent to the AI)"></div>
-              ${lib ? requiresField('skills', raw[i]?.requires) : ''}
               ${raw[i] ? rowBlocks(data, 'skills', raw[i]) : ''}
+              ${raw[i] ? reqBlocks(data, 'skills', raw[i]) : ''}
               </div>`;
 
 export const skills = (data, c) => `

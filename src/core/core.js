@@ -37,6 +37,9 @@ export const CORE_RULES = {
     // the Equipment tab's paperdoll: where armor is worn (an armor item's slots name them; with the hands, the paperdoll)
     armorSlots: ['Head', 'Torso', 'Arms', 'Hands', 'Legs', 'Feet'],
     resources: [{ name: 'Fatigue', max: 'Fatigue' }],
+    // an ability's Kind is picked from these; a Restore ability restores one of these
+    abilityKinds: ['spell', 'prayer', 'power', 'innate'],
+    restoreTypes: ['Health', 'Fatigue'],
     skillHint: 'skill level = its attribute x 5 plus training (an untrained skill is the attribute x 5, a trained one usually 30-60, a master 70-90), at most 99',
     skillExample: 45,
     roles: { defaultAttr: 'Body', health: 'Health', stamina: 'Fatigue', speed: 'Initiative', move: 'Move' },
