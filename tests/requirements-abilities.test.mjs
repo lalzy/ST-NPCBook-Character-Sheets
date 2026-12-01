@@ -124,3 +124,56 @@ test('inventory tab: category filter and sort orders', async () => {
     assert.deepEqual(shownItems(sh, 'tool', 'name').map(x => x.e.name), ['Rope']);
     assert.deepEqual(shownItems(sh, '', 'value').map(x => x.i), [1, 0, 2]);
 });
+
+test('magic: schools need Magic Capacity, spells need their school at the tier level; older stored copies are upgraded', async () => {
+    setRules(CORE_RULES);
+    resetLibraries();
+    const { CORE_SKILLS, CORE_ABILITIES, MAGIC_TRAIT, SPELL_TIER_SKILL } = await import('../src/library/core.js');
+    const fireMagic = CORE_SKILLS.find(s => s.name === 'Fire Magic');
+    const fireball = CORE_ABILITIES.find(a => a.name === 'Fireball');
+    const firebolt = CORE_ABILITIES.find(a => a.name === 'Firebolt');
+    assert.equal(fireMagic.requires, `trait: ${MAGIC_TRAIT}`);
+    assert.equal(fireball.requires, `skill: Fire Magic >= ${SPELL_TIER_SKILL.mid}`);
+    const muggle = { enabled: true, attrs: { Body: 5, Mind: 6, Personality: 5 }, skills: [], traits: [], abilities: [] };
+    assert.equal(canTake(muggle, 'skills', fireMagic).allowed, false);
+    assert.equal(canTake(muggle, 'abilities', firebolt).allowed, false);
+    const mage = { ...muggle, traits: [{ name: MAGIC_TRAIT }] };
+    assert.equal(canTake(mage, 'skills', fireMagic).allowed, true);
+    const low = { ...mage, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 25 }] };
+    assert.equal(canTake(low, 'abilities', firebolt).allowed, true);
+    assert.equal(canTake(low, 'abilities', fireball).allowed, false);
+    assert.equal(canTake({ ...low, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 45 }] }, 'abilities', fireball).allowed, true);
+    // immaterial is a creature nature, never earned
+    assert.equal(CORE_TRAITS.find(t => t.name === 'Immaterial').effects, 'immaterial');
+    // an older stored Fireball (fx damage, no requires) is upgraded once, keeping the rest
+    const store = await import('../src/library/store.js');
+    store.useLibraryScope('builtin:core');
+    store.putLibraryEntry('abilities', { name: 'Fireball', fx: 'damage', damage: '2d6', dmgType: 'fire', effects: 'blast 2; burn', range: 30 });
+    store.seedCoreLibraries();
+    const fb = store.library('abilities').find(a => a.name === 'Fireball');
+    assert.deepEqual([fb.fx, fb.damage, fb.effects, fb.requires, fb.range], ['none', '', 'damage 2d6 damage-fire; blast 2; burn', 'skill: Fire Magic >= 40', 30]);
+});
+
+test('a new skill starts at its baseline (Core: attribute x 5), on the sheet and when learned by a patch', async () => {
+    setRules(CORE_RULES);
+    resetLibraries();
+    const { skillBaseLevel, applyPatch } = await import('../src/engine/index.js');
+    assert.equal(skillBaseLevel('Body', { Body: 5, Mind: 7 }), 25);
+    assert.equal(skillBaseLevel('Mind', { Body: 5, Mind: 7 }), 35);
+    const { addRow, setListField, startSkillAtBase } = await import('../src/ui/sheet/mutations.js');
+    const data = { enabled: true, attrs: { Body: 5, Mind: 7, Personality: 5 }, skills: [], traits: [], abilities: [], equipment: [] };
+    const brawling = { name: 'Brawling', attr: 'Body', level: '', points: '', effect: 'Fists, kicks, grapples, unarmed fighting.' };
+    data.skills.push(brawling);
+    startSkillAtBase(data, brawling);
+    assert.equal(brawling.level, 25);
+    setListField(data, 'skills', 0, 'attr', 'Mind');
+    assert.equal(brawling.level, 35, 'still at its baseline: follows the attribute');
+    brawling.level = 50;
+    setListField(data, 'skills', 0, 'attr', 'Body');
+    assert.equal(brawling.level, 50, 'trained: kept');
+    addRow(data, 'skills');
+    assert.equal(data.skills[1].level, 25);
+    const r = applyPatch({ ...data, skills: [] }, { skills: [{ name: 'Brawling', attr: 'Body', levelDelta: 5 }] });
+    const sh = r.sheet || r;
+    assert.equal((sh.skills || []).find(s => s.name === 'Brawling')?.level, 30);
+});

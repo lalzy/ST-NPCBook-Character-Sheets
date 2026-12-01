@@ -1,5 +1,6 @@
 // Edits to the sheet draft (pure data, no DOM).
-import { secondaryList, attrBase, defaultAttr, compute, rules, NEW_BLOCK } from '../../engine/index.js';
+import { secondaryList, attrBase, defaultAttr, compute, rules, NEW_BLOCK, skillBaseLevel } from '../../engine/index.js';
+import { isLibraryDraft } from '../library.js';
 import { num } from '../../utils/number.js';
 
 /** Set a secondary stat from the value typed in (stored as steps from its base). */
@@ -21,6 +22,14 @@ const NUMERIC_FIELDS = ['qty', 'weight', 'value', 'range', 'cost', 'mod', 'durat
 
 export function setListField(data, list, i, field, raw) {
     if (list === 'skills' && (field === 'level' || field === 'points')) { data[list][i][field] = String(raw).trim() === '' ? '' : num(raw); return; }
+    // a skill still at its baseline follows its attribute: Brawling at Body x 5 moved to Mind is at Mind x 5
+    if (list === 'skills' && field === 'attr') {
+        const sk = data.skills[i];
+        const was = skillBaseOn(data, sk);
+        sk.attr = raw;
+        if (was !== null && Number(sk.level) === was && String(sk.level).trim() !== '') sk.level = skillBaseOn(data, sk) ?? sk.level;
+        return;
+    }
     data[list][i][field] = NUMERIC_FIELDS.includes(field) ? num(raw) : raw;
 }
 
@@ -33,7 +42,22 @@ const NEW_ROW = {
 };
 
 export function addRow(data, list, sign) {
-    if (NEW_ROW[list]) data[list].push(NEW_ROW[list](sign));
+    if (!NEW_ROW[list]) return;
+    const row = NEW_ROW[list](sign);
+    data[list].push(row);
+    if (list === 'skills') startSkillAtBase(data, row);
+}
+
+/** This sheet's baseline level for a skill (rules.skillBase with its attribute), or null. */
+export function skillBaseOn(data, sk) {
+    try { return skillBaseLevel(sk?.attr || defaultAttr(), compute(data).attrVal); } catch { return null; }
+}
+
+/** A skill just put on a sheet with no level starts at the baseline (not on a library entry: no character). */
+export function startSkillAtBase(data, sk) {
+    if (!sk || isLibraryDraft(data) || String(sk.level ?? '').trim() !== '' || String(sk.points ?? '').trim() !== '') return;
+    const b = skillBaseOn(data, sk);
+    if (b !== null) sk.level = b;
 }
 
 export function removeRow(data, list, i) {

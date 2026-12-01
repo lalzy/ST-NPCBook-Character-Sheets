@@ -15,7 +15,7 @@ export { xmlName, toXml } from './xml.js';
 export { signed } from '../utils/number.js';
 export { sheetFromLLM } from './llm.js';
 export { parseDice, weaponDamage, typedDamage, parseDR, totalDR, armorItem, armorCovers, armorList, gearBonuses } from './dice.js';
-export { relativeLevel, pointsForRelative } from './skills.js';
+export { relativeLevel, pointsForRelative, skillBaseLevel } from './skills.js';
 export { combatActions, weaponSkill, linkAttackSkills } from './combat.js';
 export { BLOCK_TYPES, DEFENSE_KINDS, MOD_WHEN, SLOT_SUGGESTIONS, NEW_BLOCK, blocksFromText, itemFromText, itemBlocks, isCarried, isEquipped, modTargets, modTargetLabel, slotList, ammoOf, findItem, chargesOf, spendUse, ammoCandidates, poolCostsOf, consumablePools, expandFormulas } from './items.js';
 export { LIST_OF, checkRequires, canTake, applyPatch } from './advance.js';

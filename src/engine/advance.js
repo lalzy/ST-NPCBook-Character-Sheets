@@ -4,7 +4,7 @@ import { attrKeys, attrBase, secondaryList, skillsUsePoints, skillAttrs, default
 import { evalFormula } from '../rules/formula.js';
 import { normalizeSheet } from './sheet.js';
 import { compute } from './compute.js';
-import { relativeLevel, pointsForRelative } from './skills.js';
+import { relativeLevel, pointsForRelative, skillBaseLevel } from './skills.js';
 import { num } from '../utils/number.js';
 
 const lc = (s) => String(s ?? '').trim().toLowerCase();
@@ -92,6 +92,7 @@ function changeSkill(sh, ch, lookup) {
     if (!name) throw new Error('A skill change needs a name');
     const pts = skillsUsePoints();
     let sk = has(sh, 'skills', name);
+    const isNew = !sk;
     if (!sk) {
         const lib = lookup('skills', name);
         sk = sheetRow('skills', lib || { name });
@@ -99,6 +100,8 @@ function changeSkill(sh, ch, lookup) {
         sh.skills.push(sk);
     }
     if (ch.attr !== undefined) { if (!skillAttrs().includes(ch.attr)) throw new Error(`Unknown attribute "${ch.attr}" for skill ${name}`); sk.attr = ch.attr; }
+    // a newly learned skill starts at the rules' baseline (skillBase: Core rules, its attribute x 5); raises add to that
+    if (isNew && !pts) { const base = skillBaseLevel(sk.attr, compute(sh).attrVal); if (base !== null) sk.level = base; }
     if (ch.diff !== undefined) sk.diff = String(ch.diff);
     if (given(ch.setPoints)) sk.points = Math.max(0, Number(ch.setPoints));
     if (given(ch.setLevel)) {

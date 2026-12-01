@@ -166,6 +166,33 @@ export function restoreCoreLibrary(kind) {
  * Put the template's own entries (its rules' `library`) in its libraries, each name once: one already there is kept,
  * and one you delete doesn't come back (coreSeen, per template). Called at start and when another template is picked.
  */
+/**
+ * One-time upgrades of the template's own entries already in a library (by name), keeping your edits:
+ * 1.13 magic: a missing `requires` is copied in (magic schools need Magic Capacity, spells their school's level), and a
+ * core spell still in the older damage form (fx damage + Damage) gets its damage as a damage effect.
+ */
+function upgradeCoreEntries(sc) {
+    const done = Array.isArray(sc.coreUpgrades) ? sc.coreUpgrades : (sc.coreUpgrades = []);
+    if (done.includes('1.13-magic')) return 0;
+    done.push('1.13-magic');
+    let n = 0;
+    for (const kind of Object.keys(LIBRARY_KINDS)) {
+        const lib = library(kind);
+        for (const r of defaultsOf(kind)) {
+            const e = lib.find(x => lc(x.name) === lc(r.name));
+            if (!e) continue;
+            if (r.requires && !String(e.requires ?? '').trim()) { e.requires = r.requires; n++; }
+            if (kind === 'abilities' && r.fx === 'none' && /(^|;\s*)damage\s/.test(r.effects || '') && e.fx === 'damage' && e.damage && !/(^|;\s*)damage\s/.test(e.effects || '')) {
+                const t = String(e.dmgType || '').trim().toLowerCase();
+                e.effects = [`damage ${String(e.damage).replace(/\s+/g, '')}${t ? ` damage-${t}` : ''}`, String(e.effects || '').trim()].filter(Boolean).join('; ');
+                e.fx = 'none'; e.damage = ''; e.dmgType = '';
+                n++;
+            }
+        }
+    }
+    return n;
+}
+
 export function seedCoreLibraries() {
     const sc = scope();
     const seen = sc.coreSeen && typeof sc.coreSeen === 'object' ? sc.coreSeen : (sc.coreSeen = {});
@@ -178,6 +205,7 @@ export function seedCoreLibraries() {
             if (putLibraryEntry(kind, r, { replace: false }) === 'added') added++;
         }
     }
+    try { upgradeCoreEntries(sc); } catch (e) { console.warn('[Character Sheet] library upgrade', e); }
     save();
     return added;
 }

@@ -4,7 +4,7 @@
 // (+ setAttr, setSkill, addTrait, addAbility), skillLevelFor, skillPointsFor, openCreator, and the npcbooksheet:changed event.
 // v2 writes go to this chat's copy (an NPC's instance, your chat copy cloned from the persona's on first write), so a
 // swipe or a deleted message rolls them back; library cards are never changed.
-import { normalizeSheet, heldOf, holdable, handLabels, setHeld as putHeld, combatActions, compute, rules, secondaryList, skillsUsePoints, skillAttrs, resourceNames, restoreTypes, relativeLevel, pointsForRelative, canTake, applyPatch, parseRequires, isEarnable, wornOf, setWorn as putWorn, armorSlots } from '../engine/index.js';
+import { normalizeSheet, heldOf, holdable, handLabels, setHeld as putHeld, combatActions, compute, rules, secondaryList, skillsUsePoints, skillAttrs, resourceNames, restoreTypes, relativeLevel, pointsForRelative, skillBaseLevel, canTake, applyPatch, parseRequires, isEarnable, wornOf, setWorn as putWorn, armorSlots } from '../engine/index.js';
 import { sheetOfKey, storeSheetOfKey } from './npcBook/register.js';
 import { LIBRARY_KINDS, library, libraryEntry, libraryScopeId } from '../library/store.js';
 import { createLibraryEntry } from '../ui/library.js';
@@ -95,6 +95,7 @@ export function getRules() {
         attrBase: r.attrBase,
         abilityKinds: r.abilityKinds,
         restoreTypes: restoreTypes(),
+        skillBase: r.skillBase,
     });
 }
 
@@ -102,6 +103,8 @@ export function getRules() {
 export const skillLevelFor = (diff, points) => relativeLevel(diff, points);
 /** Fewest points that reach relative level `level` at difficulty `diff`. */
 export const skillPointsFor = (diff, level) => pointsForRelative(diff, level);
+/** The level a newly learned skill starts at (rules.skillBase; ATTR = attribute `attr` of `attrs`), or null. */
+export const skillBaseFor = (attr, attrs = {}) => skillBaseLevel(attr, attrs);
 
 /** Copies of the active rules template's library: 'skills' | 'traits' | 'abilities' | 'items'. */
 export function getLibrary(kind) {
@@ -166,7 +169,7 @@ export function exposeSheetApi() {
     window.NPCBookSheet = {
         apiVersion: SHEET_API_VERSION,
         getHeld, setHeld, setAttackCharges, getWorn, setWorn,
-        getSheet, getComputed, getRules, getLibrary, canAcquire, getRequirements, skillLevelFor, skillPointsFor,
+        getSheet, getComputed, getRules, getLibrary, canAcquire, getRequirements, skillLevelFor, skillPointsFor, skillBaseFor,
         applyChanges, setAttr, setSkill, addTrait, addAbility, openCreator,
     };
     document.dispatchEvent(new CustomEvent('npcbooksheet:ready', { detail: window.NPCBookSheet }));

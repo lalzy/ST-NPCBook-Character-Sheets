@@ -6,7 +6,13 @@
 // Abilities are spells only. A spell costs Fatigue (it raises Fatigue): low 1-2, mid 3-5, high 6-9.
 // Summon spells bring in a Bestiary creature by name; the Summoned trait (the temporary effect) makes it vanish.
 
-const skill = (name, attr, effect) => ({ name, attr, level: '', points: '', diff: '', effect, stats: '', effects: '' });
+const skill = (name, attr, effect, requires = '') => ({ name, attr, level: '', points: '', diff: '', effect, stats: '', effects: '', ...(requires ? { requires } : {}) });
+/** The trait every magic school needs (no magic capacity: no magic skills, so no spells). */
+export const MAGIC_TRAIT = 'Magic Capacity';
+/** A magic school: a skill that needs the magic trait. */
+const school = (name, attr, effect) => skill(name, attr, effect, `trait: ${MAGIC_TRAIT}`);
+/** The school skill a spell of each tier needs (Fireball, a mid fire spell: Fire Magic >= 40). */
+export const SPELL_TIER_SKILL = { low: 20, mid: 40, high: 60 };
 
 export const CORE_SKILLS = [
   // ── combat ──
@@ -28,14 +34,14 @@ export const CORE_SKILLS = [
   skill('Persuasion', 'Personality', 'Convincing, bargaining and charming.'),
   skill('Intimidation', 'Personality', 'Threats and frightening presence.'),
   skill('Deception', 'Personality', 'Lies, disguises and bluffs.'),
-  // ── magic schools (one per magical damage type; every spell rolls its school) ──
-  skill('Fire Magic', 'Mind', 'Magic school: flame, heat and burning.'),
-  skill('Cold Magic', 'Mind', 'Magic school: frost, ice and binding cold.'),
-  skill('Shock Magic', 'Mind', 'Magic school: lightning, speed and movement.'),
-  skill('Poison Magic', 'Mind', 'Magic school: venom, toxins, sleep and paralysis.'),
-  skill('Arcane Magic', 'Mind', 'Magic school: raw magic, wards, dispelling and teleporting.'),
-  skill('Necrotic Magic', 'Personality', 'Magic school: decay, fear, curses and the dead.'),
-  skill('Holy Magic', 'Personality', 'Magic school: healing, blessing, cleansing and holy fire.'),
+  // ── magic schools (one per magical damage type; every spell rolls its school). Each needs the Magic Capacity trait ──
+  school('Fire Magic', 'Mind', 'Magic school: flame, heat and burning.'),
+  school('Cold Magic', 'Mind', 'Magic school: frost, ice and binding cold.'),
+  school('Shock Magic', 'Mind', 'Magic school: lightning, speed and movement.'),
+  school('Poison Magic', 'Mind', 'Magic school: venom, toxins, sleep and paralysis.'),
+  school('Arcane Magic', 'Mind', 'Magic school: raw magic, wards, dispelling and teleporting.'),
+  school('Necrotic Magic', 'Personality', 'Magic school: decay, fear, curses and the dead.'),
+  school('Holy Magic', 'Personality', 'Magic school: healing, blessing, cleansing and holy fire.'),
 ];
 
 /**
@@ -50,6 +56,7 @@ const spell = (name, school, tier, cost, o = {}) => ({
   hits: o.hits || (o.damage ? 'roll' : 'auto'), range: o.use === 'melee' ? 0 : (o.range ?? 20), cost, resource: 'Fatigue',
   effect: `${tier[0].toUpperCase()}${tier.slice(1)} ${school.toLowerCase()} spell, ${cost} Fatigue${o.castTime ? `, ${o.castTime} turns to cast` : ''}. ${o.notes || ''}`.trim(),
   effects: [o.damage ? `damage ${o.damage} damage-${school.toLowerCase()}` : '', o.effects || ''].filter(Boolean).join('; '),
+  requires: `skill: ${school} Magic >= ${SPELL_TIER_SKILL[tier]}`,
 });
 
 export const CORE_ABILITIES = [
@@ -117,6 +124,8 @@ const nature = (name, effect, effects, kind = '', stats = '') => trait(name, eff
 
 /** Core traits shipped in the Core rules library (added once; edit or delete like your own). */
 export const CORE_TRAITS = [
+  // ── magic ──
+  trait(MAGIC_TRAIT, 'Can learn magic: without it no magic school (Fire Magic…) can be learned, and without a school no spell.', ''),
   // ── summons ──
   nature('Summoned', 'A summoned creature: it vanishes (desummoned) after 5 rounds.', 'temporary 5 vanish'),
   nature('Short-lived', 'Exists only briefly: it dies after 3 rounds.', 'temporary 3 die', 'negative'),
@@ -152,6 +161,7 @@ export const CORE_TRAITS = [
   trait('Berserker', 'Blood-frenzy: goes Berserk (+10 attack, fixated until target dies) whenever anyone starts bleeding.', 'berserk', 'negative'),
 
   // ── creature & ancestry ──
+  nature('Immaterial', 'Has no solid body: physical damage (cut, pierce, blunt, plain weapons) passes through it, and it can do no physical damage itself. Magic and other kinds of damage still work both ways.', 'immaterial'),
   nature('Undead', 'Animated by dark magic: cannot bleed, immune to poison, necrotic, fear, and sleep, but takes double holy damage.', 'bloodless; immune poison; immune necrotic; no-condition Frightened; no-condition Asleep; weak holy', '', 'LimbHealth +2'),
   nature('Construct', 'Animated stone, metal, or force: +10 Defense, +4 Health, cannot bleed or sleep, weak to shock.', 'bloodless; immune poison; immune necrotic; no-condition Poisoned; no-condition Asleep; no-condition Frightened; weak shock', '', 'Defense +10; Health +4'),
   trait('Regenerating', 'Knits wounds rapidly: heals 2 Health at the start of each turn, but takes double fire damage.', 'regeneration 2; weak fire'),

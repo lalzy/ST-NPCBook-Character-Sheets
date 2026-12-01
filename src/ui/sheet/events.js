@@ -2,7 +2,7 @@
 import { combatActions, attrBase, spendUse, rules, skillAttrs } from '../../engine/index.js';
 import { num } from '../../utils/number.js';
 import { rollFromSheet, rollablesFor } from '../../integrations/rollDice/index.js';
-import { setSecFromValue, stepValue, setListField, addRow, removeRow, addGroup, rollHp, addItem, addBlock, removeBlock, setBlockField } from './mutations.js';
+import { setSecFromValue, stepValue, setListField, addRow, removeRow, addGroup, rollHp, addItem, addBlock, removeBlock, setBlockField, startSkillAtBase } from './mutations.js';
 import { openItems, ITEM_PRESETS } from './sections/inventory.js';
 import { bindEffectsPickers } from './effectsPicker.js';
 import { bindRowBlocks } from './rowBlocks.js';
@@ -182,7 +182,7 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         e.preventDefault();
         const kind = String($(e.currentTarget).data('kind'));
         let added = 0;
-        await pickFromLibrary(kind, data, (row) => { added++; if (kind === 'items') openItems.add(row); });
+        await pickFromLibrary(kind, data, (row) => { added++; if (kind === 'items') openItems.add(row); if (kind === 'skills') startSkillAtBase(data, row); });
         if (added) draw();
     });
     host.on('click.gs', '.gs-libsave', (e) => {

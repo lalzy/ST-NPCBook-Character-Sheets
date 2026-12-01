@@ -412,3 +412,7 @@ The **Rules templates** block works the same in Roll Dice, NPC Book - Character 
 - **Import** makes a new template from a `.json` file (named after the file). **Export** downloads the box as `.json`.
 
 Formula syntax problems are listed under the box. The built-in **Core rules** (the default) are the core system: Body, Mind and Personality (1-10, 5 = average; rolled at × 5 on 1d100); Health = 5 + Body; Limb Health = Health ÷ 3; Max Fatigue = 10 + (Body + Mind) ÷ 2 (the resource spells and reactions are paid from); Initiative = Body + Mind (sent as speed: Combat Mode's side order); Appearance in steps of 20 (a social modifier); Move 5; Defense (AC) = the worn armor's value; untrained skills at Body × 5; skills are typed in as attribute × 5 plus training, at most 99. No skills or items are defined. It goes with Roll Dice's *Core d100* pack and Combat Mode's *Core rules*. The built-in **None (no rules)** is `{}`: the sheet only adds up what you type in.
+
+
+### `skillBase` (formula, `""`; Core rules `"ATTR * 5"`)
+The level a newly learned skill starts at. `ATTR` is the value of the skill's attribute; the attributes can also be named (`Body`). Used when a skill is added to a sheet (library, + Skill, a level-up or the LLM learning one) and the skill has no level yet. Empty, or rules with a skill cost table: no baseline (typed in / set by points).

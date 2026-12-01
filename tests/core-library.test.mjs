@@ -41,7 +41,7 @@ test('a spell on a sheet rolls its school; a summon spell sends its creature, co
     assert.equal(c.abilities[0].level, 50);
     const m = sheetMacros(sh).find(x => x.name === 'summon');
     assert.deepEqual(m.args, ['Skeleton', '2', '5']);
-    const t = sheetMacros({ ...sh, traits: [CORE_TRAITS[0]] }).find(x => x.name === 'temporary');
+    const t = sheetMacros({ ...sh, traits: [CORE_TRAITS.find(t => t.name === 'Summoned')] }).find(x => x.name === 'temporary');
     assert.deepEqual(t.args, ['5', 'vanish']);
 });
 
