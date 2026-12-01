@@ -4,6 +4,7 @@ import { fmt } from '../../utils/number.js';
 import { abilityLevelLabel, inventoryLabel, encumbranceLine } from './labels.js';
 import { rollBtn, skillRollCell } from './widgets.js';
 import { hpRollLine } from './sections/secondary.js';
+import { budgetLine, applyBudgetState } from './guard.js';
 
 const dash = (v) => (v === null || v === undefined ? '—' : v);
 
@@ -22,4 +23,6 @@ export function refreshComputed(host, data) {
     set('hprolls', hpRollLine(c));
     set('inv', inventoryLabel(c));
     set('encline', encumbranceLine(c));
+    host.find('.gs-budget').replaceWith(budgetLine(data));
+    applyBudgetState(host, data);
 }

@@ -173,9 +173,9 @@ export function restoreCoreLibrary(kind) {
  */
 function upgradeCoreEntries(sc) {
     const done = Array.isArray(sc.coreUpgrades) ? sc.coreUpgrades : (sc.coreUpgrades = []);
-    if (done.includes('1.13-magic')) return 0;
+    let n = upgradeFireball(done);
+    if (done.includes('1.13-magic')) return n;
     done.push('1.13-magic');
-    let n = 0;
     for (const kind of Object.keys(LIBRARY_KINDS)) {
         const lib = library(kind);
         for (const r of defaultsOf(kind)) {
@@ -191,6 +191,21 @@ function upgradeCoreEntries(sc) {
         }
     }
     return n;
+}
+
+/**
+ * 1.17: Fireball is a low fire spell (the Core fire-mage starts with Fire Magic 25 and Fireball). A Fireball still on the
+ * older mid-tier requirement (Fire Magic >= 40) gets the new one; one you changed is kept.
+ */
+function upgradeFireball(done) {
+    if (done.includes('1.17-fireball')) return 0;
+    done.push('1.17-fireball');
+    const r = defaultsOf('abilities').find(x => lc(x.name) === 'fireball');
+    const e = r && library('abilities').find(x => lc(x.name) === 'fireball');
+    if (!e || String(e.requires ?? '').trim() !== 'skill: Fire Magic >= 40') return 0;
+    e.requires = r.requires;
+    if (/^Mid fire spell/.test(String(e.effect ?? ''))) e.effect = String(e.effect).replace(/^Mid fire spell/, 'Low fire spell');
+    return 1;
 }
 
 export function seedCoreLibraries() {

@@ -3,6 +3,7 @@ import { normalizeSheet, compute } from '../../engine/index.js';
 import { sheetHtml, disabledSheet } from './sections/index.js';
 import { refreshComputed } from './refresh.js';
 import { bindSheetEvents } from './events.js';
+import { applyBudgetState } from './guard.js';
 
 /** opts.inventory: false leaves the Inventory section out (a scene character: it is on the Inventory tab). */
 export function renderSheet(host, data, who = { prefix: '', key: 'user' }, opts = {}) {
@@ -10,7 +11,7 @@ export function renderSheet(host, data, who = { prefix: '', key: 'user' }, opts 
     const norm = normalizeSheet(data);
     for (const k of Object.keys(norm)) data[k] = norm[k];
 
-    const draw = () => host.html(data.enabled ? sheetHtml(data, compute(data), opts) : disabledSheet(data));
+    const draw = () => { host.html(data.enabled ? sheetHtml(data, compute(data), opts) : disabledSheet(data)); applyBudgetState(host, data); };
     const refresh = () => refreshComputed(host, data);
 
     bindSheetEvents(host, data, who, { draw, refresh });

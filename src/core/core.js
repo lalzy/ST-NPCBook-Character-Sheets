@@ -7,6 +7,8 @@
 //   Skills: training only, a new skill 20, at most 99. The skill's attribute adds (attribute - 5) x 5 to its rolls
 //   (never to the level): Perception 20 with Mind 8 rolls at 35. No skills are defined here: you or the LLM name them.
 //   Defense comes from armor: 0 (none), 10 (light), 15 (medium), 20 (heavy)
+//   A level-1 character: Body 5, Mind 5, Personality 5, 12 skill points, 2 traits, 0 abilities, with the exchanges
+//   below allowed at creation only (default-ruleset/CORE-RULES.md → Building a character)
 import { CORE_SKILLS, CORE_ABILITIES, CORE_TRAITS } from '../library/core.js';
 
 export const CORE_RULES = {
@@ -47,6 +49,37 @@ export const CORE_RULES = {
     skillBase: '20',
     // a skill's attribute is a modifier on its rolls: (attribute - 5) x 5 (Mind 8: +15, Mind 3: -10)
     skillRollBonus: '(ATTR - 5) * 5',
+    // character creation (new-game mode): what a level-1 character starts with, and the exchanges allowed at creation.
+    // attributes = points above 5 (lowering one gives its point back) · skills = skill points (a new skill costs 1 and
+    // starts at 20, each point after that +5 levels) · reaction = the reaction modifier in steps of +2
+    creation: {
+        pools: [
+            { key: 'attributes', label: 'Attribute points', start: 0 },
+            { key: 'skills', label: 'Skill points', start: 12 },
+            { key: 'traits', label: 'Traits', start: 2 },
+            { key: 'abilities', label: 'Abilities', start: 0 },
+            { key: 'reaction', label: 'Reaction modifier (+2 steps)', start: 0 },
+        ],
+        newSkillCost: 1,
+        skillStep: 5,
+        reactionStep: 2,
+        // secondary stats come from the attributes only: not adjusted by hand in new-game mode
+        lockSecondary: true,
+        exchanges: [
+            { from: 'attributes', to: 'skills', cost: 1, gain: 5 },
+            { from: 'attributes', to: 'traits', cost: 2, gain: 1 },
+            { from: 'attributes', to: 'abilities', cost: 2, gain: 1 },
+            { from: 'skills', to: 'attributes', cost: 5, gain: 1 },
+            { from: 'skills', to: 'abilities', cost: 10, gain: 1 },
+            { from: 'skills', to: 'reaction', cost: 5, gain: 1 },
+            { from: 'reaction', to: 'skills', cost: 1, gain: 5 },
+            { from: 'traits', to: 'attributes', cost: 1, gain: 2 },
+            { from: 'traits', to: 'abilities', cost: 1, gain: 1 },
+            { from: 'abilities', to: 'skills', cost: 1, gain: 5 },
+            { from: 'abilities', to: 'attributes', cost: 1, gain: 2 },
+            { from: 'abilities', to: 'traits', cost: 1, gain: 1 },
+        ],
+    },
     roles: { defaultAttr: 'Body', health: 'Health', stamina: 'Fatigue', speed: 'Initiative', move: 'Move' },
     // the Core rules' library: its skills, spells and summon traits (each template has its own libraries)
     library: { items: [], skills: CORE_SKILLS, abilities: CORE_ABILITIES, traits: CORE_TRAITS },

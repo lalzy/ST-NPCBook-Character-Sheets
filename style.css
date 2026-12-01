@@ -8,6 +8,27 @@
 .gs-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 2px; }
 .gs-head label { display: flex; align-items: center; gap: 4px; }
 .gs-head input { width: 60px; margin: 0; }
+/* new-game mode: Override switch at the top right, and the starting-budget line */
+.gs-head .gs-override { margin-left: auto; }
+.gs-head .gs-override input { width: auto; }
+.gs-budget { font-size: 0.9em; opacity: 0.85; padding: 2px; }
+.gs-budget-over { color: var(--warning, #e0a030); opacity: 1; }
+.gs-guardmsg { text-align: left; }
+.gs-budget-neg { color: var(--warning, #e0a030); }
+.gs-budget .gs-exchange { display: inline-block; padding: 1px 8px; margin: 0 0 0 6px; font-size: 0.95em; }
+.gs-exchange-win { text-align: left; }
+.gs-xpools { margin: 4px 0 8px; }
+.gs-xsec { border-top: 1px solid var(--SmartThemeBorderColor, #555); padding: 6px 0 4px; }
+.gs-xsec:first-child { border-top: 0; }
+.gs-xsechead { font-weight: bold; margin-bottom: 2px; }
+.gs-xrow { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 8px; padding: 2px 0; }
+.gs-xhead { font-size: 0.85em; opacity: 0.7; }
+.gs-xget { font-weight: 600; }
+.gs-xctl { display: flex; align-items: center; gap: 6px; }
+.gs-xctl .gs-xn { min-width: 2em; text-align: center; }
+.gs-xctl .menu_button { padding: 1px 10px; margin: 0; }
+.gs-xctl .menu_button:disabled, .gs-stepper .menu_button:disabled { opacity: 0.35; cursor: not-allowed; }
+.gs-xmsg { min-height: 1.2em; margin-top: 6px; }
 .gs-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .gs-table { display: flex; flex-direction: column; gap: 3px; }
 .gs-th, .gs-tr { display: grid; grid-template-columns: 70px 132px 1fr; align-items: center; gap: 6px; }
@@ -215,7 +236,7 @@
 .gs-cardsum { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9em; }
 .gs-cardright { white-space: nowrap; }
 .gs-cardline .gs-itembtns { display: flex; gap: 2px; margin-left: auto; }
-.gs-cardtoggle { padding: 2px 6px; min-width: 0; flex: 0 0 auto; }
+.gs-cardtoggle { padding: 2px 6px; min-width: 24px; min-height: 22px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; }
 .gs-ability.gs-closed, .gs-trait.gs-closed { padding: 2px 0 2px 4px; gap: 0; margin-bottom: 2px; }
 .gs-skname { display: flex; gap: 4px; min-width: 0; }
 .gs-skname input { flex: 1; min-width: 0; }

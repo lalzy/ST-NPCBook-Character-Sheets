@@ -83,6 +83,8 @@ export function mountSettings() {
     bind(html, '#gs_enabled', 'enabled', 'checkbox');
     bind(html, '#gs_send', 'sendXml', 'checkbox');
     bind(html, '#gs_gen', 'generateForNew', 'checkbox');
+    bind(html, '#gs_newgame', 'newGameMode', 'checkbox');
+    html.find('#gs_newgame').on('change', () => window.NPCBook?.refreshScene());
     html.find('#gs_gen').on('change', () => { window.NPCBook?.refreshScene(); renderChatState(); });
     html.find('#gs_chatreset').on('click', () => { setChatChoice(undefined); renderChatState(); });
     mountLibraries(html);

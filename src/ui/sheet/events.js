@@ -12,6 +12,7 @@ import { bindEffectBlocks } from './effectBlocks.js';
 import { bindCards, openRows } from './cards.js';
 import { pendingOpt } from './sections/inventory.js';
 import { pickFromLibrary, saveToLibrary } from '../library.js';
+import { prereqOk, budgetSnapshot, budgetOk, restoreSnapshot, guarded, canAddRow, enforcing, openExchange } from './guard.js';
 
 /** Edits that change which rows/options exist need a full redraw. */
 const REDRAW_ON_CHANGE = '.gs-fxval, select.gs-f, .gs-f[data-list="equipment"][data-field="name"], .gs-f[data-list="equipment"][data-field="qty"], select.gs-bf, .gs-bf[data-field="name"], .gs-bf[data-field="dc"], .gs-bf[data-field="left"], .gs-f[data-list="equipment"][data-field="category"], .gs-f[data-list="skills"][data-field="name"], .gs-f[data-list="skills"][data-field="points"], .gs-f[data-list="abilities"][data-field="name"]';
@@ -61,14 +62,43 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
     // Top-level values
     host.on('change.gs', '.gs-enable-cb', (e) => { data.enabled = e.target.checked; draw(); });
     host.on('input.gs', '.gs-attr', (e) => { data.attrs[$(e.target).data('key')] = Math.round(num(e.target.value, attrBase())); refresh(); });
-    host.on('change.gs', '.gs-sec', (e) => { setSecFromValue(data, $(e.target).data('key'), e.target.value); refresh(); });
+    host.on('change.gs', '.gs-sec', (e) => {
+        // new-game mode: secondary stats may be locked by the rules (they come from the attributes)
+        if (!guarded(data, () => setSecFromValue(data, $(e.target).data('key'), e.target.value))) { draw(); return; }
+        refresh();
+    });
     host.on('click.gs', '.gs-dec, .gs-inc', (e) => {
         const box = $(e.currentTarget).closest('.gs-stepper');
         const cls = box.data('cls');
         const dir = $(e.currentTarget).hasClass('gs-inc') ? 1 : -1;
-        const v = stepValue(data, cls, box.data('key'), dir);
+        let v;
+        // new-game mode: a step past the starting budget is undone
+        if (!guarded(data, () => { v = stepValue(data, cls, box.data('key'), dir); })) { draw(); return; }
         if (cls === 'attr') box.find('input').val(v);
         refresh();
+    });
+
+    // New-game mode: Override (this sheet is built freely), and edits checked against the starting budget.
+    // A field's value when it got focus is the "before"; on change, an edit that goes over the budget is undone.
+    host.on('change.gs', '.gs-override-cb', (e) => { data.ruleOverride = e.target.checked; draw(); });
+    host.on('click.gs', '.gs-exchange', (e) => { e.preventDefault(); openExchange(data, () => refresh()); });
+    let snap = null;
+    host.on('focusin.gs', '.gs-attr, .gs-f, .gs-g', () => { snap = budgetSnapshot(data); });
+    host.on('change.gs', '.gs-attr, .gs-f, .gs-g', (e) => {
+        const el = $(e.target);
+        const list = String(el.data('list') || '');
+        // a skill, trait or ability named by hand: its prerequisites (its own, or its library entry's) must be met
+        if (el.is('.gs-f') && el.data('field') === 'name' && ['skills', 'traits', 'abilities'].includes(list)) {
+            const i = Number(el.closest('[data-i]').data('i'));
+            const row = data[list]?.[i];
+            if (row && !prereqOk(data, list, row)) {
+                row.name = snap?.[list]?.[i]?.name ?? '';
+                draw();
+                return;
+            }
+        }
+        if (snap && !budgetOk(data, snap)) { restoreSnapshot(data, snap); draw(); return; }
+        if (enforcing(data)) snap = budgetSnapshot(data);
     });
 
     host.on('click.gs', '.gs-hproll', (e) => { e.preventDefault(); rollHp(data, !!$(e.currentTarget).data('all')); draw(); });
@@ -164,7 +194,8 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
 
     host.on('click.gs', '.gs-del', (e) => {
         const row = $(e.currentTarget).closest('[data-i]');
-        removeRow(data, $(e.currentTarget).data('list'), Number(row.data('i')));
+        // removing a negative reaction modifier spends again (new-game mode)
+        guarded(data, () => removeRow(data, $(e.currentTarget).data('list'), Number(row.data('i'))));
         draw();
     });
 
@@ -176,7 +207,7 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
     });
     host.on('click.gs', '.gs-addgroup', (e) => { addGroup(reactionOf(e.currentTarget)); draw(); });
     host.on('click.gs', '.gs-delgroup', (e) => {
-        reactionOf(e.currentTarget).groups.splice(Number($(e.currentTarget).closest('.gs-group').data('gi')), 1);
+        guarded(data, () => reactionOf(e.currentTarget).groups.splice(Number($(e.currentTarget).closest('.gs-group').data('gi')), 1));
         draw();
     });
 
@@ -192,7 +223,8 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         const kind = String($(e.currentTarget).data('kind'));
         let changed = 0;
         const liveData = () => host.data('gsData') || data;
-        await pickFromLibrary(kind, liveData, (row) => { changed++; if (kind === 'items') openItems.add(row); if (kind === 'skills') startSkillAtBase(liveData(), row); }, () => { changed++; });
+        await pickFromLibrary(kind, liveData, (row) => { changed++; if (kind === 'items') openItems.add(row); if (kind === 'skills') startSkillAtBase(liveData(), row); }, () => { changed++; },
+            (row) => canAddRow(liveData(), kind, row));
         if (changed) (host.data('gsDraw') || draw)();
     });
     host.on('click.gs', '.gs-libsave', (e) => {

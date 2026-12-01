@@ -42,9 +42,10 @@ function entryLine(kind, r) {
 
 /**
  * Search a library and add entries to a sheet (`data`): copies, so the sheet's row is its own.
- * `onAdd(row)` is called for each added row. Resolves when the window closes.
+ * `onAdd(row)` is called for each added row. `canAdd(row)`: false keeps a row off the sheet (its prerequisites, the
+ * new-game budget: it tells the user why). Resolves when the window closes.
  */
-export async function pickFromLibrary(kind, sheet, onAdd, onRemove) {
+export async function pickFromLibrary(kind, sheet, onAdd, onRemove, canAdd) {
     const K = LIBRARY_KINDS[kind];
     // `sheet`: the sheet data, or a function giving the live one (the sheet can be redrawn with a new copy while this is open)
     const live = () => (typeof sheet === 'function' ? sheet() : sheet) || {};
@@ -91,6 +92,7 @@ export async function pickFromLibrary(kind, sheet, onAdd, onRemove) {
         const row = libraryRow(kind, r);
         delete row.auto;
         const data = live();
+        if (canAdd && !canAdd(row)) return;
         if (!Array.isArray(data[K.list])) data[K.list] = [];
         if (kind === 'items') { row.equipped = true; linkAttackSkills(data, [row]); }
         data[K.list].push(row);

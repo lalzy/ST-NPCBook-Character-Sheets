@@ -30,6 +30,13 @@ The plugin also comes with an inventory system (not to be confused by the outfit
 
 ![image of inventory panel](https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/image2.png)
 
+### New Game Mode
+in New game mode the ruleset is enforced on creating new NPC/characters (for the user, LLM doesn't have to adher to it).
+
+For example in the default ruleset you are given no attribute points and all attributes start at 5, but you can reduce attributes (or exchange between other things as can be read in [Core rules](CORE-RULES.md)).
+
+Mostly inteded for an easier way to do character creation / book-keeping.
+
 ## Sister extensions
 
 ### Dice Roller:

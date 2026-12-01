@@ -130,7 +130,7 @@ test('magic: schools need Magic Capacity, spells need their school at the tier l
     resetLibraries();
     const { CORE_SKILLS, CORE_ABILITIES, MAGIC_TRAIT, SPELL_TIER_SKILL } = await import('../src/library/core.js');
     const fireMagic = CORE_SKILLS.find(s => s.name === 'Fire Magic');
-    const fireball = CORE_ABILITIES.find(a => a.name === 'Fireball');
+    const fireball = CORE_ABILITIES.find(a => a.name === 'Fire Ward');
     const firebolt = CORE_ABILITIES.find(a => a.name === 'Firebolt');
     assert.equal(fireMagic.requires, `trait: ${MAGIC_TRAIT}`);
     assert.equal(fireball.requires, `skill: Fire Magic >= ${SPELL_TIER_SKILL.mid}`);
@@ -141,6 +141,8 @@ test('magic: schools need Magic Capacity, spells need their school at the tier l
     assert.equal(canTake(mage, 'skills', fireMagic).allowed, true);
     const low = { ...mage, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 25 }] };
     assert.equal(canTake(low, 'abilities', firebolt).allowed, true);
+    // 1.17: Fireball is a low spell (the Core fire-mage starts with Fire Magic 25 and Fireball)
+    assert.equal(canTake(low, 'abilities', CORE_ABILITIES.find(a => a.name === 'Fireball')).allowed, true);
     assert.equal(canTake(low, 'abilities', fireball).allowed, false);
     assert.equal(canTake({ ...low, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 45 }] }, 'abilities', fireball).allowed, true);
     // immaterial is a creature nature, never earned
@@ -151,7 +153,7 @@ test('magic: schools need Magic Capacity, spells need their school at the tier l
     store.putLibraryEntry('abilities', { name: 'Fireball', fx: 'damage', damage: '2d6', dmgType: 'fire', effects: 'blast 2; burn', range: 30 });
     store.seedCoreLibraries();
     const fb = store.library('abilities').find(a => a.name === 'Fireball');
-    assert.deepEqual([fb.fx, fb.damage, fb.effects, fb.requires, fb.range], ['none', '', 'damage 2d6 damage-fire; blast 2; burn', 'skill: Fire Magic >= 40', 30]);
+    assert.deepEqual([fb.fx, fb.damage, fb.effects, fb.requires, fb.range], ['none', '', 'damage 2d6 damage-fire; blast 2; burn', 'skill: Fire Magic >= 20', 30]);
 });
 
 test('a new skill starts at 20 (Core), never with its attribute; the attribute only changes the roll', async () => {

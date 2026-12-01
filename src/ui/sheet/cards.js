@@ -9,7 +9,7 @@ export const openRows = new WeakSet();
 export const isOpen = (row) => !!row && openRows.has(row);
 
 /** The arrow that opens / closes a card. */
-export const cardToggle = (open) => `<button class="menu_button gs-cardtoggle" title="${open ? 'Collapse' : 'Expand'}" aria-expanded="${open}"><i class="fa-solid fa-chevron-${open ? 'down' : 'right'}"></i></button>`;
+export const cardToggle = (open) => `<button type="button" class="menu_button gs-cardtoggle" title="${open ? 'Collapse' : 'Expand'}" aria-expanded="${open}"><i class="fa-solid fa-chevron-${open ? 'down' : 'right'}"></i></button>`;
 
 /** A closed card: the arrow, the name, a summary, and the row's buttons (roll, save, remove). */
 export const cardLine = ({ name, placeholder = 'Unnamed', summary = '', right = '', buttons = '' }) => `
@@ -61,12 +61,27 @@ export function bindCards(host, data, draw) {
         const list = box.hasClass('gs-trait') ? 'traits' : box.hasClass('gs-skillrow') ? 'skills' : box.hasClass('gs-ability') ? 'abilities' : '';
         return list ? (data[list] || [])[Number(box.data('i'))] : null;
     };
-    host.on('click.gs', '.gs-cardtoggle', (e) => {
+    // on mousedown, not click: a field being edited would redraw the card on blur (its change event) and swallow the click.
+    // preventDefault keeps the focus where it is; what was typed is already in the data (input events).
+    const toggle = (e) => {
+        if (e.type === 'mousedown' && e.button !== 0) return;
         e.preventDefault();
         e.stopPropagation();
         const r = rowOf(e.currentTarget);
         if (!r) return;
         if (openRows.has(r)) openRows.delete(r); else openRows.add(r);
+        draw();
+    };
+    host.on('mousedown.gs', '.gs-cardtoggle', toggle);
+    host.on('keydown.gs', '.gs-cardtoggle', (e) => { if (e.key === 'Enter' || e.key === ' ') toggle(e); });
+    host.on('click.gs', '.gs-cardtoggle', (e) => { e.preventDefault(); e.stopPropagation(); });
+    // an open card's head row: a click on its empty space closes it
+    host.on('mousedown.gs', '.gs-card:not(.gs-closed) > .gs-row:first-child, .gs-card:not(.gs-closed) .gs-abhead', (e) => {
+        if (e.button !== 0 || e.target !== e.currentTarget) return;
+        const r = rowOf(e.currentTarget);
+        if (!r || !openRows.has(r)) return;
+        e.preventDefault();
+        openRows.delete(r);
         draw();
     });
     host.on('click.gs', '.gs-cardline', (e) => {

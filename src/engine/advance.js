@@ -29,37 +29,52 @@ const CMP_RE = /^(.+?)\s*(>=|<=|!=|==|=|>|<)\s*(.+)$/;
  * Returns { allowed: true } or { allowed: false, reason }.
  */
 export function checkRequires(sheet, requires, vars = {}) {
+    const miss = unmetRequires(sheet, requires, vars, true);
+    return miss.length ? { allowed: false, reason: miss[0].reason } : { allowed: true };
+}
+
+const minText = (op, v) => (op === '>=' ? `at ${v} or more` : `${op} ${v}`);
+
+/**
+ * Every requirement a sheet doesn't meet: [{ cond, reason, need }]. `need` is what the character still needs, in
+ * words ("the trait Magic Capacity", "the skill Fire Magic at 20 or more"). `first`: stop at the first one.
+ */
+export function unmetRequires(sheet, requires, vars = {}, first = false) {
     const list = (Array.isArray(requires) ? requires : String(requires ?? '').split(/[;\n]+/)).map(x => String(x ?? '').trim()).filter(Boolean);
-    if (!list.length) return { allowed: true };
+    const out = [];
+    if (!list.length) return out;
     const sh = normalizeSheet(sheet);
     const c = compute(sh);
     const fvars = { ...c.attrVal, ...(vars || {}) };
     for (const cond of list) {
+        if (first && out.length) break;
         const m = /^(not\s+|!\s*)?(skill|trait|ability|item)\s*:\s*(.+)$/i.exec(cond);
         if (m) {
             const neg = !!m[1];
-            const kind = { skill: 'skills', trait: 'traits', ability: 'abilities', item: 'items' }[m[2].toLowerCase()];
+            const word = m[2].toLowerCase();
+            const kind = { skill: 'skills', trait: 'traits', ability: 'abilities', item: 'items' }[word];
             const cm = CMP_RE.exec(m[3]);
             const name = (cm ? cm[1] : m[3]).trim();
             const row = has(sh, kind, name);
-            if (neg) { if (row) return { allowed: false, reason: `Must not have ${m[2].toLowerCase()} ${name}` }; continue; }
-            if (!row) return { allowed: false, reason: `Requires ${m[2].toLowerCase()} ${name}${cm ? ` ${cm[2]} ${cm[3].trim()}` : ''}` };
+            if (neg) { if (row) out.push({ cond, reason: `Must not have ${word} ${name}`, need: `not to have the ${word} ${name}` }); continue; }
+            const need = `the ${word} ${name}${cm ? ` ${minText(cm[2], cm[3].trim())}` : ''}`;
+            if (!row) { out.push({ cond, reason: `Requires ${word} ${name}${cm ? ` ${cm[2]} ${cm[3].trim()}` : ''}`, need }); continue; }
             if (cm) {
                 const val = kind === 'skills' ? c.skills.find(s => lc(s.name) === lc(name))?.level ?? null
                     : kind === 'items' ? num(row.qty, 1) : 1;
                 const want = evalFormula(cm[3], fvars, null);
-                if (val === null || want === null || !CMP[cm[2]](val, want)) return { allowed: false, reason: `Requires ${m[2].toLowerCase()} ${name} ${cm[2]} ${cm[3].trim()}` };
+                if (val === null || want === null || !CMP[cm[2]](val, want)) out.push({ cond, reason: `Requires ${word} ${name} ${cm[2]} ${cm[3].trim()}`, need: `${need} (now ${val ?? 'none'})` });
             }
             continue;
         }
         const cm = CMP_RE.exec(cond);
-        if (!cm) return { allowed: false, reason: `Can't read the requirement "${cond}"` };
+        if (!cm) { out.push({ cond, reason: `Can't read the requirement "${cond}"`, need: cond }); continue; }
         const a = evalFormula(cm[1], fvars, null);
         const b = evalFormula(cm[3], fvars, null);
-        if (a === null || b === null) return { allowed: false, reason: `Can't check "${cond}" (unknown name)` };
-        if (!CMP[cm[2]](a, b)) return { allowed: false, reason: `Requires ${cond}` };
+        if (a === null || b === null) { out.push({ cond, reason: `Can't check "${cond}" (unknown name)`, need: cond }); continue; }
+        if (!CMP[cm[2]](a, b)) out.push({ cond, reason: `Requires ${cond}`, need: `${cm[1].trim()} ${minText(cm[2], cm[3].trim())} (now ${a})` });
     }
-    return { allowed: true };
+    return out;
 }
 
 /**

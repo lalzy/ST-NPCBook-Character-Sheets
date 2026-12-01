@@ -11,7 +11,7 @@ const skill = (name, attr, effect, requires = '') => ({ name, attr, level: '', p
 export const MAGIC_TRAIT = 'Magic Capacity';
 /** A magic school: a skill that needs the magic trait. */
 const school = (name, attr, effect) => skill(name, attr, effect, `trait: ${MAGIC_TRAIT}`);
-/** The school skill a spell of each tier needs (Fireball, a mid fire spell: Fire Magic >= 40). */
+/** The school skill a spell of each tier needs (Fireball, a low fire spell: Fire Magic >= 20). */
 export const SPELL_TIER_SKILL = { low: 20, mid: 40, high: 60 };
 
 export const CORE_SKILLS = [
@@ -64,7 +64,7 @@ export const CORE_ABILITIES = [
   spell('Firebolt', 'Fire', 'low', 1, { damage: '1d6', range: 20, notes: 'A bolt of flame.' }),
   spell('Searing Touch', 'Fire', 'low', 2, { use: 'melee', damage: '1d8', effects: 'burn', notes: 'A burning hand sets the one touched on fire.' }),
   spell('Kindle', 'Fire', 'low', 1, { aim: 'any', range: 10, notes: 'Lights a fire, a torch or a lantern, or makes a small flame in the hand for light. Out of combat: narrated.' }),
-  spell('Fireball', 'Fire', 'mid', 4, { damage: '2d6', range: 25, effects: 'blast 2; burn', notes: 'Explodes where it lands.' }),
+  spell('Fireball', 'Fire', 'low', 4, { damage: '2d6', range: 25, effects: 'blast 2; burn', notes: 'Explodes where it lands.' }),
   spell('Fire Ward', 'Fire', 'mid', 3, { effects: 'resist fire', notes: 'Takes half damage from fire for the fight.' }),
   spell('Inferno', 'Fire', 'high', 8, { damage: '3d6', range: 30, castTime: 2, effects: 'blast 4; burn', notes: 'A storm of fire over a wide area.' }),
   spell('Summon Fire Spirit', 'Fire', 'high', 7, { aim: 'self', effects: 'summon Fire Spirit, 1, 5', notes: 'A fire spirit fights for the caster for 5 rounds (a Bestiary creature named Fire Spirit).' }),

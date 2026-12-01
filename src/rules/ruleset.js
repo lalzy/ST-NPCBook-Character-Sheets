@@ -46,6 +46,9 @@ export const EMPTY_RULES = Object.freeze({
                              // `slots` name them; [] = no paperdoll armor (armor is equipped on the Inventory)
     abilityKinds: [],        // the Kind choices of an ability ("spell", "prayer"…): picked from this list, never typed in
     restoreTypes: [],        // what a Restore ability can restore ("Health", "Fatigue"…). [] = the health role and the resources
+    creation: null,          // character creation (new-game mode): { pools: [{ key, label, start }], newSkillCost, skillStep,
+                             // reactionStep, lockSecondary, exchanges: [{ from, to, cost, gain }] }. Pool keys: attributes, skills, traits,
+                             // abilities, reaction. null = no starting budget (new-game mode checks nothing)
     hands: { primary: '', off: '', handedness: [] }, // the Equipment tab's hands: names of the primary hand and the off-hand
                              // ('' = "Primary hand" / "Off-hand"); handedness: [{ name, primary, off }] = a choice per character
                              // (e.g. right- / left-handed) that names its hands. Labels only: nothing is enforced
@@ -72,6 +75,7 @@ export const BLANK_TEMPLATE = {
     armorSlots: [''],
     abilityKinds: [''],
     restoreTypes: [],
+    creation: { pools: [], newSkillCost: null, skillStep: null, reactionStep: null, lockSecondary: false, exchanges: [] },
 };
 
 const KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -114,6 +118,36 @@ function wordList(v) {
     const out = [];
     for (const x of Array.isArray(v) ? v : []) { const w = str(x); if (w && !out.some(o => o.toLowerCase() === w.toLowerCase())) out.push(w); }
     return out;
+}
+
+/** The pool keys a creation budget can use, in display order. */
+export const CREATION_POOLS = ['attributes', 'skills', 'traits', 'abilities', 'reaction'];
+export const CREATION_POOL_LABEL = { attributes: 'Attribute points', skills: 'Skill points', traits: 'Traits', abilities: 'Abilities', reaction: 'Reaction modifier' };
+
+const finite = (v) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
+
+/** Normalize a rules `creation` value: null when it has no pools. */
+export function normalizeCreation(o) {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+    const pools = [];
+    for (const p of Array.isArray(o.pools) ? o.pools : []) {
+        const key = str(p?.key);
+        if (!CREATION_POOLS.includes(key) || pools.some(x => x.key === key)) continue;
+        pools.push({ key, label: str(p.label) || CREATION_POOL_LABEL[key], start: finite(p.start) ? Number(p.start) : 0 });
+    }
+    if (!pools.length) return null;
+    const keys = pools.map(p => p.key);
+    const exchanges = (Array.isArray(o.exchanges) ? o.exchanges : [])
+        .map(x => ({ from: str(x?.from), to: str(x?.to), cost: Number(x?.cost), gain: Number(x?.gain) }))
+        .filter(x => keys.includes(x.from) && keys.includes(x.to) && x.from !== x.to && x.cost > 0 && x.gain > 0);
+    return {
+        pools,
+        newSkillCost: finite(o.newSkillCost) ? Math.max(0, Number(o.newSkillCost)) : 1,
+        skillStep: finite(o.skillStep) && Number(o.skillStep) > 0 ? Number(o.skillStep) : 5,
+        reactionStep: finite(o.reactionStep) && Number(o.reactionStep) > 0 ? Number(o.reactionStep) : 1,
+        lockSecondary: o.lockSecondary === true,
+        exchanges,
+    };
 }
 
 export function normalizeRules(r) {
@@ -181,6 +215,8 @@ export function normalizeRules(r) {
         armorSlots: armorSlotList(o.armorSlots),
         abilityKinds: wordList(o.abilityKinds),
         restoreTypes: wordList(o.restoreTypes),
+        // character creation: the starting budget and the exchanges allowed at creation (new-game mode); null = none
+        creation: normalizeCreation(o.creation),
         hands: {
             primary: str(o.hands?.primary) || 'Primary hand',
             off: str(o.hands?.off) || 'Off-hand',
