@@ -43,6 +43,8 @@ The plugin also comes with an inventory system (not to be confused by the outfit
 [Combat Mode](https://github.com/lalzy/ST-NPCBook-Combat-mode) is an extension to have a combat system. Like this plugin it's heavily configurable through custom rulesets. It's default-rules are designed and paired for this extensions default ruleset as well (the d100 system).
 ![dice-roller image](https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/image5.png)
 
+### Progression:
+[Progression](https://github.com/lalzy/ST-NPCBook-Progression) is an extension that adds leveling. Like this and combat it too is heavily configurable and it's default is designed for the d100 system of this extension.
 
 ## Creating a ruleset.
 First look at [Rules.MD](https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/RULES.md) file which defines how to do it. The best way is to have claude read this and produce whatever ruleset it is you want as a .json, then import it.
