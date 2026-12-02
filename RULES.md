@@ -1,6 +1,6 @@
 # Rules config (NPC Book - Character Sheet)
 
-Go to **Extensions → NPC Book - Character Sheet → Rules templates**, click **New** (it starts with every key, empty), fill in the JSON in the box and click **Save**.
+Go to **Extensions → TTRPG Rules → Character Sheet**, click **New** (it starts with every key, empty), fill in the JSON in the box and click **Save**.
 
 This file describes exactly what the code reads. Everything else is ignored.
 
@@ -355,7 +355,7 @@ A skill row has the same notes, **Effect** and **Stat increase / decrease** bloc
 ### Effects (what a row does by rule)
 Traits, items, item attack and ability blocks, and abilities each have an optional **Effects** field (`effects`): effect names with their arguments, one per line or separated by `;`: `name arg1 arg2` or `name: one argument with spaces`. A `{{name arg}}` in a row's **notes** (`effect`) counts the same.
 
-**With Combat Mode installed, effects are picked, not typed.** Every effect is defined once in Combat Mode's **Effects library** (Extensions → NPC Book - Combat Mode → Effects library). The Effects field is then a list of chips with a search box over that library: pick `haste`, or pick `resist` and type its value (`resist cold`), then Enter. A name the library doesn't have is refused, and one already on a sheet that the library has lost is shown crossed out (it does nothing). Effects the LLM gives a new character are kept only when the library has them. **Without Combat Mode** the field is free text.
+**With Combat Mode installed, effects are picked, not typed.** Every effect is defined once in Combat Mode's **Effects library** (Extensions → TTRPG Rules → Combat Mode → Effects library). The Effects field is then a list of chips with a search box over that library: pick `haste`, or pick `resist` and type its value (`resist cold`), then Enter. A name the library doesn't have is refused, and one already on a sheet that the library has lost is shown crossed out (it does nothing). Effects the LLM gives a new character are kept only when the library has them. **Without Combat Mode** the field is free text.
 
 **Only these two places count. A name never does anything**: an item called "Sword of Attack" gives no extra attack and a "Longsword of Fire" does no fire damage, unless its Effects say so. **Effects are optional**: a row can have none and only notes, which the LLM reads (a *Wish* spell: no effects, notes "The caster summons a genie who grants one wish."). Plain words in notes are never keywords for Combat Mode; only effects are.
 
@@ -368,8 +368,8 @@ Where an effect is written decides what it applies to (Combat Mode): on a **trai
 → Immune to cold; the longsword's swing does +1d6 fire (keyword `fire-damage`); Fireball has the keyword `fire` and a 5 yd area; Wish does nothing by rule and is narrated.
 
 ## Items, abilities, traits and skills libraries
-Items, abilities, traits and skills you define once and add to any sheet (Extensions → NPC Book - Character Sheet):
-- **Edit** opens the sheet's own Inventory or Abilities editor on the library, so a library item has blocks exactly like one on a sheet. **Import / Export** read and write JSON: `{ "format": "npcbook-sheet-items", "version": 1, "items": [ … ] }` (abilities: `npcbook-sheet-abilities`, `abilities`; traits: `npcbook-sheet-traits`, `traits`; skills: `npcbook-sheet-skills`, `skills`); a bare list, or a sheet with `equipment` / `abilities`, imports too.
+Items, abilities, traits and skills you define once and add to any sheet (Extensions → TTRPG Rules → Character Sheet, under the rules templates). Each library opens in the same window as Combat Mode's effects library: search, **New**, **Import**, **Export**, **Restore defaults**, and a row per entry with **Edit**, **Export** and **Delete**.
+- **Edit** (and **New**) opens the sheet's own editor (Inventory, Abilities, Traits or Skills) on that one entry, so a library item has blocks exactly like one on a sheet. Renaming an entry replaces it under the new name. **Import / Export** read and write JSON: `{ "format": "npcbook-sheet-items", "version": 1, "items": [ … ] }` (abilities: `npcbook-sheet-abilities`, `abilities`; traits: `npcbook-sheet-traits`, `traits`; skills: `npcbook-sheet-skills`, `skills`); a bare list, or a sheet with `equipment` / `abilities`, imports too.
 - On a sheet, each section has **+ Create skill** / **+ Create trait** / **+ Create ability** (a new row, made on the sheet) and, under it at the bottom, **+ Skill** / **+ Trait** / **+ Ability** (search the library and add a copy). The Inventory section: **Create item:** (Blank, Melee weapon, Ranged weapon…, and the rules' presets), then **+ Item** (from the library). The Inventory tab's **+** opens **Create new item** (it expands to the same presets) and, under it, **+ Add item (from library)**. The bookmark button on a sheet row saves it to its library.
 - **New characters from the LLM**: the LLM is told the library names. Each item it writes is matched to the items library by name: a library name matches when all of its words are in the LLM's name (whole words, plurals ignored, "short sword" = "shortsword"), and the longest match wins. "Shortsword +1 of the north" uses your *Shortsword* (not *Sword*): its blocks and numbers, with the LLM's name, qty and effects. Abilities and traits match their libraries the same way and keep the library's name (a library trait brings its kind, stats and effects; the LLM's note is kept when the library's has none; a library skill brings its attribute, difficulty, notes, stats and effects, and keeps the LLM's level). An item that matches nothing is built from what the LLM wrote and, when **Add new items the AI makes** is on, added to the items library (marked AI), like a new NPC to NPC Book's library.
 
@@ -383,10 +383,10 @@ A template brings its default entries in its rules, under `library`:
 ```json
 "library": { "items": [ … ], "abilities": [ … ], "traits": [ … ], "skills": [ … ] }
 ```
-Each entry has the shape of a sheet row. They go in that template's libraries once (one you delete stays deleted); **Restore defaults** puts them back. A duplicated template copies its `library` with it, so a new *Core-fantasy* or *Core-sci-fi* template can carry its own skills, spells and gear.
+Each entry has the shape of a sheet row. They go in that template's libraries once (one you delete stays deleted); **Restore defaults** makes the library exactly those entries again. A duplicated template copies its `library` with it, so a new *Core-fantasy* or *Core-sci-fi* template can carry its own skills, spells and gear.
 
 ### Core library entries (put in once)
-The libraries start with core entries (src/library/core.js), each added once: edit or delete them like your own, and a deleted one doesn't come back on its own. **Restore defaults** (Skills, Abilities and Traits libraries in settings) puts them all back: missing ones are added, changed ones reset, your own kept.
+The libraries start with core entries (src/library/core.js), each added once: edit or delete them like your own, and a deleted one doesn't come back on its own. **Restore defaults** replaces the whole library with the template's defaults: every entry you made, and every change you made to a default, is deleted. It warns first, and its **Yes** only works after a 3-second countdown. Export the library first to keep a copy.
 - **Items** (default-ruleset/CORE-ITEMS.md, src/library/items.js): fantasy melee weapons, ranged weapons (bows reload with the minor action, crossbows with the primary: the `reload` effect on their attacks; slings and thrown weapons never reload) and ammunition (ammo types: bows consume `arrow`, crossbows `bolt`, slings `sling stone`; Bodkin, Broadhead and Fire arrows and Bodkin bolts are ammo items of those types with their effect: `armor-pierce 5`, `bleed 1`, `burn`), armor by paperdoll slot (full sets: Defense 10, 15, 20; heavier pieces lower Stealth, Athletics or Perception), shields (held; `block <uses> <fatigue>`) and consumables (an Ability block that spends the item's Uses: bandages, potions, weapon coatings, thrown flasks). No item has the `tourniquet` effect or revives: those are for magic.
 - **Skills** (passive: their level is what combat rolls use): combat (Blades, Axes and Maces, Polearms, Bows, Crossbows, Throwing, Brawling, Shield, Athletics: dodging uses it), general (Stealth, Perception, First Aid, Survival, Lore, Persuasion, Intimidation, Deception), and seven **magic schools**, one per magical damage type: Fire, Cold, Shock, Poison, Arcane, Necrotic and Holy Magic.
 - **Abilities: spells only.** Each spell rolls its school, costs Fatigue (raises it: low 1-2, mid 3-5, high 6-9; some high spells take 2 turns to cast) and says its tier first in its notes. Every school has low, mid and high spells, for combat and utility. Summon spells (Summon Fire Spirit, Summon Ice Wraith, Summon Arcane Construct, Raise Dead, Summon Guardian Spirit) bring in a Bestiary creature of that name for a number of rounds; add the creature to Combat Mode's Bestiary.
@@ -490,7 +490,7 @@ Here is a small config:
 
 ## Buttons
 
-The **Rules templates** block works the same in Roll Dice, NPC Book - Character Sheet and NPC Book - Combat Mode:
+All rules templates live in their own settings panel: **Extensions → TTRPG Rules**. It has a tab for each loaded TTRPG extension (Roll Dice, Character Sheet, Combat Mode, Progression); an extension that isn't loaded has no tab. The block in each tab works the same:
 
 - **Dropdown**: your templates and the built-in ones. Picking one puts it in use at once.
 - **New** / **Duplicate** / **Rename** / **Delete** (the icons next to it): New and Duplicate ask for a name and make the new template the one in use. The name is never read from the JSON. Built-in templates can't be renamed, deleted or edited: use **Duplicate to edit**.

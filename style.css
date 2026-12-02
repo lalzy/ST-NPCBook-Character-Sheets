@@ -146,8 +146,7 @@
 .gs-fxchip .gs-fxrm { background: none; border: none; color: inherit; cursor: pointer; padding: 0 2px; }
 
 /* Items and abilities libraries */
-.gs-libblock { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
-.gs-libblock .gs-libbtns { display: flex; gap: 4px; flex-wrap: wrap; }
+.gs-libraries { display: flex; flex-direction: column; gap: 8px; }
 .gs-libpick, .gs-libedit { text-align: left; }
 .gs-libpick .gs-libq { width: 100%; margin: 6px 0; }
 .gs-liblist { display: flex; flex-direction: column; gap: 4px; max-height: 55vh; overflow-y: auto; }

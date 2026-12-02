@@ -1,12 +1,16 @@
-// The items and abilities libraries in the UI: "+ Item" / "+ Skill" / "+ Ability" / "+ Trait" on a sheet (search the library), the
-// save-to-library button on a sheet row, the library editors (the sheet's own Abilities / Inventory editor on the
-// library's list) and import / export.
-import { shieldPopup, shieldNewest, confirmShielded } from './popupShield.js';
+// The items, abilities, traits and skills libraries in the UI: "+ Item" / "+ Skill" / "+ Ability" / "+ Trait" on a sheet
+// (search the library), the save-to-library button on a sheet row, and the library windows (the shared library window,
+// ui/libraryWindow.js, the same as Combat Mode's effects library): search, New, Edit (the sheet's own editor for one
+// entry), Delete, import / export and Restore defaults.
+import { shieldPopup, confirmShielded } from './popupShield.js';
 import { normalizeSheet, itemBlocks, defaultAttr, rules } from '../engine/index.js';
 import { esc } from '../utils/html.js';
 import { TITLE } from '../core/constants.js';
 import { linkAttackSkills } from '../engine/index.js';
-import { LIBRARY_KINDS, hasCoreDefaults, restoreCoreLibrary, library, libraryRow, setLibrary, putLibraryEntry, exportLibrary, importLibrary, libraryEntry } from '../library/store.js';
+import { LIBRARY_KINDS, LIBRARY_EVENT, hasCoreDefaults, restoreCoreLibrary, library, libraryRow, putLibraryEntry, removeLibraryEntry, exportLibrary, importLibrary, libraryEntry } from '../library/store.js';
+import { openLibraryWindow, mountLibraryLauncher } from './libraryWindow.js';
+import { settings } from '../core/context.js';
+import { BUILT_INS } from '../core/builtins.js';
 import { nameWords } from '../library/match.js';
 
 const ctx = () => SillyTavern.getContext();
@@ -15,15 +19,6 @@ const copy = (o) => JSON.parse(JSON.stringify(o ?? null));
 /** Sheet drafts that are a library being edited (their sections leave out the library buttons). */
 const drafts = new WeakSet();
 export const isLibraryDraft = (data) => drafts.has(data);
-
-function download(obj, filename) {
-    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
 
 /** One line about an entry, for the search list. */
 function entryLine(kind, r) {
@@ -56,7 +51,7 @@ export async function pickFromLibrary(kind, sheet, onAdd, onRemove, canAdd) {
         <h3>${K.label}</h3>
         <input class="text_pole gs-libq" placeholder="Search ${K.label.toLowerCase()}…">
         <div class="gs-liblist"></div>
-        <small class="gs-dim">${library(kind).length ? `Click to add a copy to this sheet. Edit the library in Extensions → ${TITLE}.` : `The ${K.label.toLowerCase()} is empty. Fill it in Extensions → ${TITLE}, or save a row from a sheet with its bookmark button.`}</small>
+        <small class="gs-dim">${library(kind).length ? `Click to add a copy to this sheet. Edit the library in Extensions → TTRPG Rules → Character Sheet.` : `The ${K.label.toLowerCase()} is empty. Fill it in Extensions → TTRPG Rules → Character Sheet, or save a row from a sheet with its bookmark button.`}</small>
       </div>`;
     const popup = new c.Popup(html, c.POPUP_TYPE.TEXT, '', { okButton: 'Done', wide: true, allowVerticalScrolling: true });
     shieldPopup(popup.dlg);
@@ -122,34 +117,6 @@ export async function saveToLibrary(kind, row) {
     return true;
 }
 
-/**
- * Edit a library with the sheet's own editor (the Abilities or Inventory section), on a copy that is stored on Save.
- * `renderSection(host, draft)` draws and binds it (see ui/sheet/library.js).
- */
-export async function editLibrary(kind, renderSection) {
-    const K = LIBRARY_KINDS[kind];
-    const c = ctx();
-    const draft = normalizeSheet({ enabled: true, [K.list]: copy(library(kind)) });
-    drafts.add(draft);
-    const html = `
-      <div class="gs-libedit">
-        <h3>${K.label}</h3>
-        <small class="gs-dim">${kind === 'items' ? 'Items you can add to any sheet with + Item. Each is built from blocks, like on a sheet.' : kind === 'traits' ? 'Traits you can add to any sheet with + From library: their stats count on the sheet, their effects in a fight.' : 'Abilities you can add to any sheet with + From library.'} Levels shown here are for an empty sheet.</small>
-        <div class="gs-libhost gs-sheet"></div>
-      </div>`;
-    const popup = new c.Popup(html, c.POPUP_TYPE.CONFIRM, '', { okButton: 'Save', cancelButton: 'Cancel', wide: true, large: true, allowVerticalScrolling: true });
-    shieldPopup(popup.dlg);
-    const showing = popup.show();
-    renderSection($(popup.dlg.querySelector('.gs-libhost')), draft);
-    const result = await showing;
-    if (result !== c.POPUP_RESULT.AFFIRMATIVE) return false;
-    const before = library(kind).length;
-    setLibrary(kind, draft[K.list]);
-    const dropped = draft[K.list].length - library(kind).length;
-    toastr.success(`${K.label}: ${library(kind).length} saved (was ${before})${dropped > 0 ? `; ${dropped} without a name or with a name used twice left out` : ''}.`, TITLE);
-    return true;
-}
-
 const BLANK = {
     traits: () => ({ name: '', effect: '', kind: '', stats: '', effects: '', requires: '' }),
     skills: () => ({ name: '', attr: defaultAttr(), level: '', points: '', diff: rules().skillDifficulties[0]?.name || '', effect: '', stats: '', effects: '', requires: '' }),
@@ -157,20 +124,25 @@ const BLANK = {
     items: () => ({ name: '', qty: 1, weight: 0, value: 0, category: '', effect: '', blocks: [] }),
 };
 
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
 /**
- * Make one new library entry with the sheet's own editor (Sheet API openCreator). Resolves with the saved entry (a
- * copy; the first named row when more were added, the others are saved too), or null when cancelled / left unnamed.
+ * Edit one library entry with the sheet's own editor (its section: Abilities, Inventory, Traits or Skills), or make a
+ * new one (name null; also Sheet API openCreator). Resolves with the saved entry (a copy; the first named row when more
+ * were added, the others are saved too), or null when cancelled / left unnamed.
  */
-export async function createLibraryEntry(kind, renderSection) {
+export async function editLibraryEntry(kind, name, renderSection) {
     const K = LIBRARY_KINDS[kind];
     if (!K) return null;
     const c = ctx();
-    const draft = normalizeSheet({ enabled: true, [K.list]: [BLANK[kind]()] });
+    const was = name === null ? null : libraryEntry(kind, name);
+    if (name !== null && !was) return null;
+    const draft = normalizeSheet({ enabled: true, [K.list]: [was || BLANK[kind]()] });
     drafts.add(draft);
     const html = `
       <div class="gs-libedit">
-        <h3>New ${K.one}</h3>
-        <small class="gs-dim">Saved to the ${K.label.toLowerCase()} of the rules template in use.</small>
+        <h3>${was ? `${esc(cap(K.one))}: ${esc(was.name)}` : `New ${K.one}`}</h3>
+        <small class="gs-dim">Saved to the ${K.label.toLowerCase()} of the rules template in use. Levels shown here are for an empty sheet.</small>
         <div class="gs-libhost gs-sheet"></div>
       </div>`;
     const popup = new c.Popup(html, c.POPUP_TYPE.CONFIRM, '', { okButton: 'Save', cancelButton: 'Cancel', wide: true, large: true, allowVerticalScrolling: true });
@@ -180,63 +152,71 @@ export async function createLibraryEntry(kind, renderSection) {
     if (await showing !== c.POPUP_RESULT.AFFIRMATIVE) return null;
     const rows = draft[K.list].filter(r => String(r?.name ?? '').trim());
     if (!rows.length) { toastr.warning(`The ${K.one} needs a name.`, TITLE); return null; }
-    for (const r of rows) {
-        if (libraryEntry(kind, r.name)) {
+    const lcn = (s) => String(s ?? '').trim().toLowerCase();
+    let first = null;
+    for (const [i, r] of rows.entries()) {
+        const same = was && i === 0 && lcn(r.name) === lcn(was.name);
+        if (!same && libraryEntry(kind, r.name)) {
             const ok = await confirmShielded(c.Popup, K.label, `The ${K.label.toLowerCase()} already has "${esc(r.name)}". Replace it with this one?`);
             if (!ok) continue;
         }
+        // a renamed entry: the old name goes
+        if (was && i === 0 && !same) removeLibraryEntry(kind, was.name);
         putLibraryEntry(kind, r);
+        first ||= r.name;
     }
-    const saved = libraryEntry(kind, rows[0].name);
+    const saved = first ? libraryEntry(kind, first) : null;
     if (saved) toastr.success(`"${saved.name}" saved to the ${K.label.toLowerCase()}.`, TITLE);
     return saved;
 }
 
-/** Settings block: count, Edit, Import, Export for one library. */
-export function libraryBlockHtml(kind) {
-    const K = LIBRARY_KINDS[kind];
-    return `
-      <div class="gs-libblock" data-kind="${kind}">
-        <b>${K.label}</b> <span class="gs-dim gs-libcount"></span>
-        <div class="gs-libbtns">
-          <div class="menu_button gs-lib-edit"><i class="fa-solid fa-pen"></i> Edit</div>
-          <div class="menu_button gs-lib-import" title="Import (JSON)"><i class="fa-solid fa-file-import"></i> Import</div>
-          <div class="menu_button gs-lib-export" title="Export (JSON)"><i class="fa-solid fa-file-export"></i> Export</div>
-          <div class="menu_button gs-lib-restore" title="Put this rules template's default entries back (yours are kept; defaults you changed are reset)"${hasCoreDefaults(kind) ? '' : ' style="display:none"'}><i class="fa-solid fa-rotate-left"></i> Restore defaults</div>
-          <input type="file" class="gs-lib-file" accept=".json,application/json" hidden>
-        </div>
-      </div>`;
+/** A new library entry with the sheet's own editor (Sheet API openCreator). */
+export const createLibraryEntry = (kind, renderSection) => editLibraryEntry(kind, null, renderSection);
+
+/** The name of the rules template in use (its libraries are the ones shown). */
+function templateName() {
+    const st = settings().rulesTemplates;
+    return BUILT_INS.find(b => b.id === st?.active)?.name || st?.items?.[st?.active]?.name || BUILT_INS[0].name;
 }
 
-export function bindLibraryBlock(el, kind, renderSection) {
+const ABOUT = {
+    items: 'Items you add to any sheet with <b>+ Item</b>, each built from blocks like on a sheet. New items the AI makes are matched to it by name.',
+    abilities: 'Abilities you add to any sheet with <b>+ Ability</b>.',
+    traits: 'Traits you add to any sheet with <b>+ Trait</b>: their stats count on the sheet, their effects in a fight. Positive unless set as negative.',
+    skills: 'Skills you add to any sheet with <b>+ Skill</b>, with their stat changes and effects.',
+};
+const ICON = { items: 'fa-sack-dollar', abilities: 'fa-hat-wizard', traits: 'fa-dna', skills: 'fa-person-running' };
+
+/** What the shared library window needs for one library. */
+function libraryOptions(kind, renderSection) {
     const K = LIBRARY_KINDS[kind];
-    const count = () => { const n = library(kind).length; el.find('.gs-libcount').text(`${n} ${n === 1 ? K.one : kind}`); };
-    // another rules template picked: its own libraries
-    el.on('gs:libscope', () => { count(); el.find('.gs-lib-restore').toggle(hasCoreDefaults(kind)); });
-    el.on('click', '.gs-lib-edit', async () => { await editLibrary(kind, renderSection); count(); });
-    el.on('click', '.gs-lib-export', () => download(exportLibrary(kind), `${kind}-library.json`));
-    el.on('click', '.gs-lib-import', () => el.find('.gs-lib-file').trigger('click'));
-    el.on('click', '.gs-lib-restore', async () => {
-        const ok = await confirmShielded(ctx().Popup, K.label, `Restore the default ${kind}? Missing ones are added and changed ones are reset. Your own ${kind} are kept.`);
-        if (!ok) return;
-        const r = restoreCoreLibrary(kind);
-        count();
-        toastr.success(`${K.label}: ${r.added} added, ${r.replaced} reset to default.`, TITLE);
-    });
-    el.on('change', '.gs-lib-file', async (e) => {
-        const file = e.target.files?.[0];
-        e.target.value = '';
-        if (!file) return;
-        try {
-            const json = JSON.parse(await file.text());
-            const keep = library(kind).length ? await confirmShielded(ctx().Popup, K.label, `Keep the ${kind} you already have when the file has one of the same name? (No: the file's replaces yours.)`) : false;
-            const r = importLibrary(kind, json, keep ? 'keep' : 'merge');
-            count();
-            toastr.success(`${K.label}: ${r.added} added${r.replaced ? `, ${r.replaced} replaced` : ''}${r.kept ? `, ${r.kept} kept` : ''}.`, TITLE);
-        } catch (err) {
-            console.error(`[${TITLE}] library import failed`, err);
-            toastr.error(`Import failed: ${err.message}`, TITLE);
-        }
-    });
-    count();
+    const lcn = (s) => String(s ?? '').trim().toLowerCase();
+    return {
+        title: K.label,
+        one: K.one,
+        many: kind,
+        icon: ICON[kind],
+        about: ABOUT[kind],
+        intro: `${ABOUT[kind]} Each rules template has its own. Share it as a .json file.`,
+        deleteNote: 'Sheets that already have it keep their own copy.',
+        toast: TITLE,
+        event: LIBRARY_EVENT,
+        shield: shieldPopup,
+        list: () => library(kind).map(r => ({ name: r.name, meta: [entryLine(kind, { ...r, effect: '' }), r.auto ? 'made by the AI' : ''].filter(Boolean).join(' · '), aliases: [], text: String(r.effect ?? '') }))
+            .sort((a, b) => a.name.localeCompare(b.name)),
+        edit: (name) => editLibraryEntry(kind, name, renderSection),
+        remove: (name) => removeLibraryEntry(kind, name),
+        exportOne: (name) => ({ obj: { ...exportLibrary(kind), [kind]: library(kind).filter(r => lcn(r.name) === lcn(name)).map(copy) }, file: `${String(name).replace(/[^\w-]+/g, '-')}.${kind}.json` }),
+        exportAll: () => ({ obj: exportLibrary(kind), file: `${kind}-library.json` }),
+        import: (json, mode) => importLibrary(kind, json, mode),
+        hasDefaults: () => hasCoreDefaults(kind),
+        restore: () => restoreCoreLibrary(kind),
+        templateName,
+    };
 }
+
+/** Open one library's window. */
+export const openLibrary = (kind, renderSection) => openLibraryWindow(libraryOptions(kind, renderSection));
+
+/** A library's row (heading, button, count) in `host`. */
+export const mountLibrary = (host, kind, renderSection) => mountLibraryLauncher(host, libraryOptions(kind, renderSection));

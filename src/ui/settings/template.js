@@ -20,12 +20,7 @@ export const settingsHtml = () => `
           <small>Open an NPC card (NPC Book top-bar button) → <b>Sheet</b> tab. Your own sheet: click your card in the scene bar → <b>Character sheet</b>. Each character's sheet has its own <b>Enable sheet</b> switch (off by default); only enabled sheets are sent. Untouched sheets are never sent.</small>
 
           <hr>
-          <div id="gs_libraries">
-            <small><b>Each rules template has its own libraries</b>: picking another template above switches to its items, abilities, traits and skills (its defaults and yours). Items, abilities, traits and skills you define once and add to any sheet by search (<b>Add item</b>, <b>+ From library</b>). A trait or skill carries its stat increases and decreases (Body +3) and its effects (what it does in a fight); a trait is positive unless set as negative. New items the AI makes are matched to the items library by name (an AI's "Shortsword +1 of the north" uses your Shortsword).</small>
-            <label class="checkbox_label"><input type="checkbox" id="gs_lib_auto"> Add new items the AI makes (not in the library) to the items library</label>
-          </div>
-          <hr>
-          <div id="gs_rules_tpl"></div>
+          <small>Rules templates and the items, abilities, traits and skills libraries: Extensions → <b>TTRPG Rules</b> → Character Sheet.</small>
         </div>
       </div>
     </div>`;

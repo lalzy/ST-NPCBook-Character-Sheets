@@ -46,17 +46,16 @@ test('a spell on a sheet rolls its school; a summon spell sends its creature, co
     assert.deepEqual(t.args, ['5', 'vanish']);
 });
 
-test('restore defaults: missing core entries come back, changed ones are reset, your own stay', async () => {
+test('restore defaults: the library becomes the template\'s defaults; your own and changed entries are gone', async () => {
     const { restoreCoreLibrary, putLibraryEntry, hasCoreDefaults } = await import('../src/library/store.js');
     setRules(CORE_RULES);
     resetLibraries();
     putLibraryEntry('abilities', { name: 'My Spell', kind: 'spell' });
     putLibraryEntry('abilities', { name: 'Fireball', kind: 'spell', cost: 99 });
-    const r = restoreCoreLibrary('abilities');
-    assert.equal(r.added, CORE_ABILITIES.length - 1);
-    assert.equal(r.replaced, 1);
+    const n = restoreCoreLibrary('abilities');
+    assert.equal(n, CORE_ABILITIES.length);
     assert.equal(library('abilities').find(a => a.name === 'Fireball').cost, 4);
-    assert.ok(library('abilities').some(a => a.name === 'My Spell'));
+    assert.ok(!library('abilities').some(a => a.name === 'My Spell'));
     assert.ok(hasCoreDefaults('skills') && hasCoreDefaults('traits') && hasCoreDefaults('items'));
     resetLibraries();
 });

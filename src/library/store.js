@@ -28,7 +28,14 @@ export const resetLibraries = () => { scratch = {}; };
 /** Tests: act as if template `id` were in use. */
 export const useLibraryScope = (id) => { bag().rulesTemplates = { active: id, items: {} }; };
 
-function save() { if (inST()) SillyTavern.getContext().saveSettingsDebounced(); }
+/** Fired on document when a library changes (or another template's libraries are in use). */
+export const LIBRARY_EVENT = 'npcbooksheet:library';
+
+function save() {
+    if (!inST()) return;
+    SillyTavern.getContext().saveSettingsDebounced();
+    globalThis.document?.dispatchEvent(new CustomEvent(LIBRARY_EVENT)); // no document: tests
+}
 
 /**
  * The libraries of the rules template in use: settings.libraries[template id] = { itemLibrary: [...], ...,
@@ -145,13 +152,13 @@ const defaultsOf = (kind) => (Array.isArray(rules().library?.[kind]) ? rules().l
 export const hasCoreDefaults = (kind) => defaultsOf(kind).length > 0;
 
 /**
- * Restore defaults: every entry the template brings, back as it ships (missing ones added, ones of the same name
- * reset). Your own entries are kept. Returns { added, replaced }.
+ * Restore defaults: the library becomes exactly the template's default entries, as they ship. Every entry the user
+ * made or changed is gone. Returns how many entries the library has now.
  */
 export function restoreCoreLibrary(kind) {
-    const out = { added: 0, replaced: 0 };
-    for (const r of defaultsOf(kind)) { const x = putLibraryEntry(kind, r, { replace: true }); if (x in out) out[x]++; }
-    return out;
+    const rows = defaultsOf(kind);
+    scope().coreSeen[kind] = rows.map(r => lc(r.name));
+    return setLibrary(kind, rows).length;
 }
 
 /**

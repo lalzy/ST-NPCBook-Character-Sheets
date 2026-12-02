@@ -18,6 +18,11 @@ Or install it manually: download this repository and put the files in `SillyTave
 
 **If NPC Book is missing, you get a warning a few seconds after loading and nothing else happens.**
 
+# Settings
+Most of the plugins settings can be found under: TopBar->Extension->NPC Book - Character Sheet
+
+However Rules, items, abilities, traits, and skills are found under TTRPG Rules>Character Sheet
+
 
 ## Character sheet
 ![character sheet example](https://raw.githubusercontent.com/lalzy/ST-NPCBook-Character-Sheets/refs/heads/main/image1.png)

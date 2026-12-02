@@ -1,4 +1,5 @@
-// Extensions settings drawer: binds inputs to settings, edits the rules config and shows this chat's sheet state.
+// Extensions settings drawer: binds inputs to settings and shows this chat's sheet state. The rules templates and the
+// libraries are in the Character Sheet tab of the TTRPG Rules drawer (mountRules).
 import { DEFAULTS } from '../../core/constants.js';
 import { ctx, settings, applyRules } from '../../core/context.js';
 import { num } from '../../utils/number.js';
@@ -7,7 +8,7 @@ import { BLANK_TEMPLATE, normalizeRules, formulaError } from '../../engine/index
 import { settingsHtml } from './template.js';
 import { BUILT_INS } from '../../core/builtins.js';
 import { mountRulesTemplates } from '../rulesTemplates.js';
-import { libraryBlockHtml, bindLibraryBlock } from '../library.js';
+import { mountLibrary } from '../library.js';
 import { librarySection } from '../sheet/library.js';
 import { autoAddItems, setAutoAddItems } from '../../library/store.js';
 
@@ -44,9 +45,10 @@ function formulaProblems(r) {
 /** The rules templates in the shared shape (settings() makes them; built-ins are never stored). */
 const templateStore = () => settings().rulesTemplates;
 
-function mountRules(html) {
-    const host = html.find('#gs_rules_tpl')[0];
-    mountRulesTemplates(host, {
+/** The Character Sheet tab of the TTRPG Rules drawer: the rules templates, then the libraries (each template has its own). */
+function mountRules() {
+    const { pane } = mountRulesTemplates({
+        section: { id: 'sheet', label: 'Character Sheet', icon: 'fa-id-card', order: 20 },
         prefix: 'gs',
         intro: 'The extension ships only <b>None</b> (no rules). Make a new template, or import one, and fill in costs, tables and formulas from your own copy of the rules. New templates start with every key, empty. See RULES.md for a step-by-step guide.',
         builtIns: BUILT_INS,
@@ -55,27 +57,23 @@ function mountRules(html) {
         save: () => ctx().saveSettingsDebounced(),
         validate: (obj) => formulaProblems(normalizeRules(obj)),
         apply: () => {
-            // the store already has the active id: the engine reads the rules by it
+            // the store already has the active id: the engine reads the rules by it (and puts in its libraries' defaults)
             ctx().saveSettingsDebounced();
-            const r = applyRules();
-            $('#gs_libraries .gs-libblock').trigger('gs:libscope'); // each template has its own libraries
+            applyRules();
             window.NPCBook?.refreshScene();
             return '';
         },
         exportName: 'character-sheet-rules',
     });
-}
-
-function mountLibraries(html) {
-    const box = html.find('#gs_libraries');
-    for (const kind of ['items', 'abilities', 'traits', 'skills']) {
-        const el = $(libraryBlockHtml(kind));
-        box.append(el);
-        bindLibraryBlock(el, kind, librarySection(kind));
-    }
-    const auto = html.find('#gs_lib_auto');
-    auto.prop('checked', autoAddItems());
-    auto.on('change', () => setAutoAddItems(auto.prop('checked')));
+    const box = document.createElement('div');
+    box.className = 'gs-libraries';
+    box.innerHTML = `<hr><small><b>Each rules template has its own libraries</b>: picking another template above switches to its items, abilities, traits and skills (its defaults and yours). Define them once and add them to any sheet by search.</small>
+      <label class="checkbox_label"><input type="checkbox" id="gs_lib_auto"> Add new items the AI makes (not in the library) to the items library</label>`;
+    pane.appendChild(box);
+    for (const kind of ['items', 'abilities', 'traits', 'skills']) mountLibrary(box, kind, librarySection(kind));
+    const auto = box.querySelector('#gs_lib_auto');
+    auto.checked = autoAddItems();
+    auto.addEventListener('change', () => setAutoAddItems(auto.checked));
 }
 
 export function mountSettings() {
@@ -88,7 +86,6 @@ export function mountSettings() {
     html.find('#gs_newgame').on('change', () => window.NPCBook?.refreshScene());
     html.find('#gs_gen').on('change', () => { window.NPCBook?.refreshScene(); renderChatState(); });
     html.find('#gs_chatreset').on('click', () => { setChatChoice(undefined); renderChatState(); });
-    mountLibraries(html);
-    mountRules(html);
+    mountRules();
     renderChatState();
 }
