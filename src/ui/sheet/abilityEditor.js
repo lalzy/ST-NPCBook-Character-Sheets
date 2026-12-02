@@ -3,11 +3,12 @@
 //   then the effect blocks (what it does: Combat Mode's effects library) and optional blocks, each added with [+] and
 //   removed with ✕ (only what the ability needs is shown):
 //   Cost · Vs roll · Success roll · Target · Delivery (Range only when ranged) · Resisted by · Hit type (roll unless set) ·
-//   DC · On save · Story note
+//   DC · On save · Can target anywhere (rules' targetAnywhere) · Charges per cast · Story note
+//   (Cost also lists material items when the rules' materialCosts is on)
 //   and, on a row, the requirement blocks (requirements.js).
 // The data is what Combat Mode reads (aim, use, skill, defendWith, resist, hits, dc, save, effects, effect…).
 import {
-    skillAttrs, statLabel, abilityKinds, defenseList, ABILITY_AIMS, USES_SHOWN, HITS, hitsOf, SAVE_RESULTS, resistAttrs,
+    skillAttrs, statLabel, abilityKinds, materialCosts, targetAnywhere, defenseList, ABILITY_AIMS, USES_SHOWN, HITS, hitsOf, SAVE_RESULTS, resistAttrs,
 } from '../../engine/index.js';
 import { esc } from '../../utils/html.js';
 import { effectBlocks, effectAddButton, usesOf } from './effectBlocks.js';
@@ -31,7 +32,7 @@ const setPending = (o, k, on) => {
  * Blocks with no add() are shown from the moment they are added (UI state) until they get a value.
  */
 const BLOCKS = [
-    { k: 'cost', label: 'Cost', hint: 'What a use costs, and the pool it is paid from', shown: (r) => Number(r.cost) > 0 || !!str(r.resource), del: (r) => { r.cost = 0; r.resource = ''; } },
+    { k: 'cost', label: 'Cost', hint: 'What a use costs, and the pool it is paid from', shown: (r) => Number(r.cost) > 0 || !!str(r.resource) || !!r.materials?.length, del: (r) => { r.cost = 0; r.resource = ''; delete r.materials; } },
     { k: 'vs', label: 'Vs roll', hint: 'The defense rolls the target may make against it (the rules\' defenses, by key or name)', shown: (r) => !!str(r.defendWith), del: (r) => { r.defendWith = ''; } },
     { k: 'success', label: 'Success roll', hint: 'The skill or attribute the user rolls. Without it: a skill named like the ability, else untrained', shown: (r) => !!str(r.skill), del: (r) => { r.skill = ''; } },
     { k: 'target', label: 'Target', hint: 'Who it can be used on', shown: (r) => ABILITY_AIMS.includes(r.aim), add: (r) => { r.aim = 'enemy'; }, del: (r) => { r.aim = ''; } },
@@ -40,6 +41,8 @@ const BLOCKS = [
     { k: 'hits', label: 'Hit type', hint: 'Roll (default): can be defended. Direct: rolled, no defense. Always: no roll', shown: (r) => hitsOf(r) !== 'roll', del: (r) => { r.hits = 'roll'; } },
     { k: 'dc', label: 'DC', hint: 'A number or formula the roll must beat', shown: (r) => str(r.dc) !== '', del: (r) => { r.dc = ''; } },
     { k: 'save', label: 'On save', hint: 'What a made save leaves (with Resisted by and a DC)', shown: (r) => r.save === 'half', del: (r) => { r.save = 'none'; } },
+    { k: 'anywhere', label: 'Can target anywhere', hint: 'It can be aimed at a spot on the field (a number of yards away) instead of at someone: to set up the battlefield in front of foes', offer: () => targetAnywhere(), shown: (r) => r.anywhere === true, add: (r) => { r.anywhere = true; }, del: (r) => { delete r.anywhere; } },
+    { k: 'multi', label: 'Charges per cast', hint: 'How many charges one cast makes, each aimed at its own target (a number, or a formula with {LEVEL} and {N})', shown: (r) => !!str(r.targets), del: (r) => { delete r.targets; } },
     { k: 'notes', label: 'Story note', hint: 'What it does in the story, limits, special cases (sent to the AI)', shown: (r) => !!str(r.effect), del: (r) => { r.effect = ''; } },
 ];
 
@@ -71,7 +74,7 @@ export function abilityEditor(raw, bind, o) {
     const body = {
         cost: () => `${num('cost', '0', 'min="0" title="Cost per use"')}${o.pools.length > 1
             ? sel('resource', `${o.poolAuto ? `<option value="">${esc(o.poolAuto)}</option>` : ''}${opts(o.pools.map(p => p[0]), raw.resource, v => o.pools.find(p => p[0] === v)?.[1] || v)}`, 'title="Paid from"')
-            : `<small class="gs-dim">${esc(o.pools[0]?.[1] || 'no pool in the rules')}</small>`}`,
+            : `<small class="gs-dim">${esc(o.pools[0]?.[1] || 'no pool in the rules')}</small>`}${materialCosts() ? materialsHtml() : ''}`,
         vs: () => inp('defendWith', '', defenseList().filter(d => d.from !== 'passive').map(d => d.key).join(', ') || 'no defenses in the rules'),
         success: () => sel('skill', `<option value="">(auto)</option>
                   ${skillAttrs().length ? `<optgroup label="Attributes">${opts(skillAttrs(), raw.skill, statLabel)}</optgroup>` : ''}
@@ -83,8 +86,20 @@ export function abilityEditor(raw, bind, o) {
         hits: () => sel('hits', opts(HITS, hitsOf(raw), v => HITS_LABEL[v])),
         dc: () => inp('dc', 'class="gs-num"', 'e.g. 15'),
         save: () => sel('save', opts(SAVE_RESULTS, raw.save === 'half' ? 'half' : 'none', v => SAVE_LABEL[v])),
+        anywhere: () => `<small class="gs-dim">${targetAnywhere() ? 'Aimed at a target, or at a spot a number of yards away (in range)' : 'Off: the rules don\'t allow targeting anywhere'}</small>`,
+        multi: () => `<input class="text_pole gs-abx gs-num" data-x="targets" value="${esc(raw.targets ?? '')}" placeholder="e.g. 2+{LEVEL}" title="A number, or a formula with {LEVEL} and {N}">`,
         notes: () => inp('effect', '', 'What it does in the story, limits, special cases… (sent to the AI)'),
     };
+    // material items (rules' materialCosts): item name + quantity per use, picked from the sheet's inventory
+    function materialsHtml() {
+        const items = [...new Set((data?.equipment || []).map(e => str(e.name)).filter(Boolean))];
+        const listId = `gs-matlist-${o.mode}-${o.i ?? 'b'}`;
+        const rows = (raw.materials || []).map((m, mi) => `<span class="gs-abmat">
+                <input class="text_pole gs-abx" data-x="mat.item" data-mi="${mi}" list="${listId}" value="${esc(m.item ?? '')}" placeholder="item" title="The inventory item a use consumes">
+                <small>×</small><input class="text_pole gs-abx gs-num" data-x="mat.qty" data-mi="${mi}" type="number" min="1" value="${esc(m.qty ?? 1)}" title="How many a use consumes">
+                <button class="menu_button gs-abmatdel" data-mi="${mi}" title="Remove the item">✕</button></span>`).join('');
+        return `<datalist id="${listId}">${opts(items, '')}</datalist>${rows}<button class="menu_button gs-abmatadd" title="A material component: an item a use consumes">+ Item</button>`;
+    }
     // the fields the picked effects use (heal: its success roll…) are shown with them
     const uses = usesOf(raw);
     const shown = BLOCKS.filter(b => isShown(raw, b, uses));
@@ -135,6 +150,28 @@ export function bindAbilityEditor(host, data, draw) {
         const v = String(e.target.value ?? '');
         const what = $(e.target).data('x');
         if (what === 'use') { r.use = v; if (v === 'melee') r.range = 1; else if (Number(r.range) === 1) r.range = 0; }
+        else if (what === 'targets') { r.targets = v.trim(); setPending(r, 'multi', !r.targets); }
+        else if (what.startsWith('mat.')) {
+            const m = r.materials?.[Number($(e.target).data('mi'))];
+            if (!m) return;
+            if (what === 'mat.item') m.item = v.trim(); else m.qty = Math.max(1, Number(v) || 1);
+        }
+        draw();
+    });
+    host.on('click.gs', '.gs-abmatadd', (e) => {
+        e.preventDefault();
+        const r = ownerOf(e.currentTarget);
+        if (!r) return;
+        r.materials = [...(r.materials || []), { item: '', qty: 1 }];
+        setPending(r, 'cost', true);
+        draw();
+    });
+    host.on('click.gs', '.gs-abmatdel', (e) => {
+        e.preventDefault();
+        const r = ownerOf(e.currentTarget);
+        if (!r?.materials) return;
+        r.materials.splice(Number($(e.currentTarget).data('mi')), 1);
+        if (!r.materials.length) delete r.materials;
         draw();
     });
 }

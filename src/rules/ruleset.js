@@ -44,6 +44,8 @@ export const EMPTY_RULES = Object.freeze({
     armorSlots: [],          // the Equipment tab's paperdoll slots for armor: ["Head", "Torso"…] or [{ key, label }]. An armor item's
                              // `slots` name them; [] = no paperdoll armor (armor is equipped on the Inventory)
     abilityKinds: [],        // the Kind choices of an ability ("spell", "prayer"…): picked from this list, never typed in
+    materialCosts: false,    // true: an ability's Cost may also use up inventory items ([+] Item: a material component)
+    targetAnywhere: false,   // true: abilities offer [+] Can target anywhere (aimed at a spot, a number of yards away)
     reactionGroups: [],      // the groups a reaction modifier can name, offered on the sheet ("everyone", "same race"…)
     creation: null,          // character creation (new-game mode): { pools: [{ key, label, start }], newSkillCost, skillStep,
                              // reactionStep, lockSecondary, exchanges: [{ from, to, cost, gain }] }. Pool keys: attributes, skills, traits,
@@ -78,6 +80,8 @@ export const BLANK_TEMPLATE = {
     armorSlots: [''],
     equipFlag: null,
     abilityKinds: [''],
+    materialCosts: false,
+    targetAnywhere: false,
     reactionGroups: [''],
     creation: { pools: [], newSkillCost: null, skillStep: null, reactionStep: null, lockSecondary: false, exchanges: [] },
 };
@@ -228,6 +232,8 @@ export function normalizeRules(r) {
         library: Object.fromEntries(['items', 'abilities', 'traits', 'skills'].map(k => [k, arr(o.library?.[k]).filter(x => plainObj(x) && str(x.name)).map(x => JSON.parse(JSON.stringify(x)))])),
         armorSlots: armorSlotList(o.armorSlots),
         abilityKinds: wordList(o.abilityKinds),
+        materialCosts: o.materialCosts === true,
+        targetAnywhere: o.targetAnywhere === true,
         reactionGroups: wordList(o.reactionGroups),
         // character creation: the starting budget and the exchanges allowed at creation (new-game mode); null = none
         creation: normalizeCreation(o.creation),
@@ -279,6 +285,10 @@ export const diffBase = (name) => active.skillDifficulties.find(d => d.name.toLo
 
 /** The ability kinds the rules allow (an ability's Kind is picked from these). */
 export const abilityKinds = () => active.abilityKinds;
+/** True when an ability's Cost may also use up inventory items (the rules' materialCosts). */
+export const materialCosts = () => active.materialCosts;
+/** True when abilities may target anywhere (a spot on the field) with [+] Can target anywhere (the rules' targetAnywhere). */
+export const targetAnywhere = () => active.targetAnywhere;
 /** The rules' per-item carry state ({ label, on, off, default }), or null when the rules define none. */
 export const equipFlag = () => active.equipFlag;
 /** The groups a reaction modifier can name (suggestions on the sheet). */

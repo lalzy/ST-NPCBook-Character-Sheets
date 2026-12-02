@@ -147,6 +147,8 @@ function addAbilities(sh, g) {
             resource: String(row.resource ?? ''), defendWith: String(row.defendWith ?? row.defended_by ?? ''),
             castTime: digits(row.castTime ?? row.cast_time), // hits: auto (always) · direct (rolled, no defense; or an ability with no damage and no delivery) · roll
             hits: /^(auto|yes|true|always)/.test(hitsSaid) ? 'auto' : hitsSaid === 'direct' || use === 'direct' || (!use && !row.damage) ? 'direct' : 'roll',
+            ...(row.anywhere === true || /^anywhere$/i.test(String(row.can_target ?? '')) ? { anywhere: true } : {}),
+            ...(String(row.charges ?? row.targets ?? '').trim() ? { targets: String(row.charges ?? row.targets).trim() } : {}),
         });
     }
 }
@@ -154,7 +156,7 @@ function addAbilities(sh, g) {
 /**
  * entry.sheet = { [attribute key]: value…, skills: [[name, attr, level], ...] | {name: level},
  *     traits: [[name, effect], ...] | [name], equipment: [name | {name, category, damage, armor, weight, value}],
- *     abilities: [{name, kind, use, on, skill, damage, damage_type, effects, resist, dc, save, resource, range, fp, effect}] }
+ *     abilities: [{name, kind, use, on, skill, damage, damage_type, effects, resist, dc, save, resource, range, fp, anywhere, charges, effect}] }
  */
 export function sheetFromLLM(g) {
     const sh = defaultSheet();

@@ -2,7 +2,7 @@
 import { normalizeSheet } from './sheet.js';
 import { compute } from './compute.js';
 import { num, fmt, signed } from '../utils/number.js';
-import { attrKeys, rules, secondaryList, statLabel, equipFlag } from '../rules/ruleset.js';
+import { attrKeys, rules, secondaryList, statLabel, equipFlag, materialCosts, targetAnywhere } from '../rules/ruleset.js';
 import { resourceNames } from './abilities.js';
 import { modTargetLabel, findItem, equipFlagOn, loadedAmmo } from './items.js';
 import { isSlotted } from './worn.js';
@@ -148,6 +148,9 @@ function abilityAttrs(a) {
         a.castTime > 1 && `cast_time="${a.castTime} turns"`,
         a.hits === 'auto' && 'always_hits="yes"',
         a.cost > 0 && `${t.cost}="${qa(`${a.cost}${a.resource && (a.pool || resourceNames().length > 1) ? ` ${a.resource}` : ''}`)}"`,
+        materialCosts() && Array.isArray(a.materials) && a.materials.some(m => String(m?.item || '').trim()) && `materials="${qa(a.materials.filter(m => String(m?.item || '').trim()).map(m => `${Number(m.qty) > 1 ? `${m.qty} ` : ''}${String(m.item).trim()}`).join(', '))}"`,
+        targetAnywhere() && a.anywhere === true && 'can_target="anywhere"',
+        String(a.targets ?? '').trim() && `charges="${qa(String(a.targets).trim())}"`,
         a.effect && `effect="${qa(a.effect)}"`,
     ].filter(Boolean).join(' ');
 }

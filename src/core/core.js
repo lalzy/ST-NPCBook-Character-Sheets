@@ -41,6 +41,7 @@ export const CORE_RULES = {
     resources: [{ name: 'Fatigue', max: 'Fatigue' }],
     // an ability's Kind is picked from these
     abilityKinds: ['spell', 'prayer', 'power', 'innate'],
+    targetAnywhere: true,
     reactionGroups: ['everyone', 'attracted', 'others', 'same race', 'other races', 'authorities'],
     skillHint: 'skill level = training only, never the attribute (a newly learned skill 20, a trained one usually 30-60, a master 70-90), at most 99; the attribute only changes the roll',
     skillExample: 45,

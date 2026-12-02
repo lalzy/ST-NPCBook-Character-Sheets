@@ -6,13 +6,14 @@
 //   …                           | …
 //
 // Left: the paperdoll (the two hands and the rules' armor slots; click a slot to change what is in it).
-// Right: every carried item as a tile (✕ removes it, after asking); click one to open it right here, in place of the
-// tiles (its info, its quantity, the rules' carry-state toggle when they define an equipFlag, Remove, and its editor).
-// Nothing opens in a separate pop-up: NPC Book's scene card closes on a click outside it, which would lose the edits.
+// Right: every carried item as a tile (✕ removes it, after asking); click one to open it in the item window
+// (itemModal.js: its info, its quantity, the rules' carry-state toggle when they define an equipFlag, Loaded with,
+// Remove, and its editor). The scene card stays open behind it.
 // On a scene character this is where the inventory lives: the character sheet of an instance has no Inventory section.
 import { rules, itemBlocks, normalizeSheet, holdable, heldOf, handLabels, handednessOf, setHeld, twoOf, armorSlots, wearable, wornOf, setWorn, combatActions, isSlotted, compute, equipFlag, equipFlagOn, setEquipFlag } from '../../engine/index.js';
 import { esc } from '../../utils/html.js';
-import { itemCard, summary, inventoryDatalists, openItems, ITEM_PRESETS, equipStateLabel, qtyControl, loadedWithFields } from './sections/inventory.js';
+import { summary, ITEM_PRESETS, equipStateLabel } from './sections/inventory.js';
+import { openItemModal, itemModalOpen } from './itemModal.js';
 import { askRemoveItem } from './removeItem.js';
 import { inventoryLabel } from './labels.js';
 import { bindSheetEvents } from './events.js';
@@ -63,11 +64,10 @@ export function renderInventoryTab(host, data, who = { prefix: '', key: 'user' }
     let sort = 'name';
     let adding = false;   // the + menu: Create new item / + Add item (from library)
     let creating = false; // Create new item: the presets
-    let openItem = null;  // the item shown in place of the tiles (the row object)
-    let editing = false;  // its editor is open
-    // the item view's buttons and the item editor use the sheet's own handlers (namespace .gs)
-    const refresh = () => { if (openItem) host.find('.gs-itemview .gs-iteminfo').replaceWith(itemInfoHtml(data, openItem)); };
-    const draw = () => {
+    // the item window: changes there redraw the tiles here; one made here redraws the window too
+    const openItem = (it, editing = false) => openItemModal(data, it, { who, editing, owner: host[0], onChange: () => draw(true) });
+    const refresh = () => {};
+    const draw = (fromWindow = false) => {
         const sh = normalizeSheet(data);
         if (!sh.enabled) { host.html('<div class="gs-dim">This character has no character sheet switched on, so there is no inventory.</div>'); return; }
         const items = holdable(sh);
@@ -124,7 +124,6 @@ export function renderInventoryTab(host, data, who = { prefix: '', key: 'user' }
               </div>`;
         };
         const shown = shownItems(sh, filter, sort);
-        if (openItem && !(data.equipment || []).includes(openItem)) { openItem = null; editing = false; }
         const presets = [...rules().itemPresets.map((p, k) => `<button class="menu_button gs-inv-new" data-rulepreset="${k}">+ ${esc(p.name)}</button>`),
             ...Object.entries(ITEM_PRESETS).map(([k, p]) => `<button class="menu_button gs-inv-new" data-preset="${k}">+ ${esc(p.label)}</button>`)];
         host.html(`
@@ -137,7 +136,7 @@ export function renderInventoryTab(host, data, who = { prefix: '', key: 'user' }
               ${both ? `<div class="gs-small">${esc(both)} is held in both hands.</div>` : ''}
               <div class="gs-dim gs-small">Click a slot to change it. Combat Mode starts a fight with this.</div>
             </div>
-            <div class="gs-invtab-col gs-invtab-items">${openItem ? itemView(openItem) : `
+            <div class="gs-invtab-col gs-invtab-items">${`
               <div class="gs-invtab-head"><b>Inventory</b>
                 <select class="text_pole gs-inv-filter" title="Show one category">${opt('', 'All categories', filter)}${cats.map(c => opt(c, c, filter)).join('')}</select>
                 <button class="menu_button gs-inv-sort" title="Sorted by ${esc(S.label)} (click for the next order)"><i class="fa-solid ${S.icon}"></i> ${esc(S.label)}</button>
@@ -152,22 +151,8 @@ export function renderInventoryTab(host, data, who = { prefix: '', key: 'user' }
               <div class="gs-dim gs-small">${esc(inventoryLabel(compute(sh)))}</div>`}
             </div>
           </div>`);
-    };
-    /** One item, in place of the tiles: back, its info, quantity, carry state, edit, remove; the editor below. */
-    const itemView = (item) => {
-        const i = data.equipment.indexOf(item);
-        const f = equipFlag();
-        const on = equipFlagOn(item);
-        const flag = f && !isSlotted(item) ? `<button class="menu_button gs-itemview-flag" title="${esc(f.label)}: now ${esc(on ? f.on : f.off)}"><i class="fa-solid ${on ? 'fa-box-archive' : 'fa-hand'}"></i> ${esc(on ? f.off : f.on)}</button>` : '';
-        return `
-              <div class="gs-invtab-head"><button class="menu_button gs-inv-back" title="Back to every item"><i class="fa-solid fa-arrow-left"></i> Inventory</button></div>
-              <div class="gs-itemview gs-sheet">
-                ${itemInfoHtml(data, item)}
-                <div class="gs-addblocks">${qtyControl(item, i)}${flag}${loadedWithFields(data, item, i)}
-                  <button class="menu_button gs-itemview-edit">${editing ? '<i class="fa-solid fa-eye"></i> Hide editor' : '<i class="fa-solid fa-pen"></i> Edit item'}</button>
-                  <button class="menu_button gs-itemview-del" title="Remove this item from the inventory"><i class="fa-solid fa-trash-can"></i> Remove item</button></div>
-                ${editing ? `<div class="gs-itemmodal-editor">${itemCard(data, combatActions(data), { qty: false })(item, i)}${inventoryDatalists(data)}</div>` : ''}
-              </div>`;
+        // the item window shows what changed here too (held, worn…); not while it is the one changing (typing)
+        if (!fromWindow) itemModalOpen()?.redraw();
     };
     host.off('.gseq');
     host.on('click.gseq', '.gs-slot', (e) => { const k = String($(e.currentTarget).data('slot')); openSlot = openSlot === k ? null : k; draw(); });
@@ -190,13 +175,6 @@ export function renderInventoryTab(host, data, who = { prefix: '', key: 'user' }
     host.on('click.gseq', '.gs-inv-sort', () => { const n = SORTS.findIndex(x => x.id === sort); sort = SORTS[(n + 1) % SORTS.length].id; draw(); });
     host.on('click.gseq', '.gs-inv-add', () => { adding = !adding; creating = false; draw(); });
     host.on('click.gseq', '.gs-inv-create', () => { creating = !creating; draw(); });
-    host.on('click.gseq', '.gs-inv-back', () => { openItem = null; editing = false; draw(); });
-    host.on('click.gseq', '.gs-itemview-edit', () => { editing = !editing; if (openItem) openItems.add(openItem); draw(); });
-    host.on('click.gseq', '.gs-itemview-flag', () => { if (openItem) { setEquipFlag(data, openItem, !equipFlagOn(openItem)); draw(); } });
-    host.on('click.gseq', '.gs-itemview-del', async (e) => {
-        e.preventDefault();
-        if (openItem && await askRemoveItem(data, openItem, e.currentTarget)) { openItem = null; editing = false; draw(); }
-    });
     host.on('click.gseq', '.gs-inv-lib', async () => {
         const sh = normalizeSheet(data);
         if (!Array.isArray(data.equipment)) data.equipment = sh.equipment;
@@ -210,23 +188,22 @@ export function renderInventoryTab(host, data, who = { prefix: '', key: 'user' }
         const rp = el.data('rulepreset');
         const it = addItem(data, rp !== undefined ? rules().itemPresets[Number(rp)] : ITEM_PRESETS[el.data('preset')]);
         adding = false; creating = false;
-        openItem = it; editing = true; openItems.add(it);
         draw();
-        host.find('.gs-itemview [data-field="name"]').first().trigger('focus');
+        const win = openItem(it, true);
+        $(win.root).find('[data-field="name"]').first().trigger('focus');
     });
     host.on('click.gseq', '.gs-invtile-del', async (e) => {
         e.preventDefault();
         e.stopPropagation();
         const it = data.equipment?.[Number($(e.currentTarget).closest('.gs-invtile').data('i'))];
-        if (await askRemoveItem(data, it, e.currentTarget)) draw();
+        if (await askRemoveItem(data, it, e.currentTarget)) { draw(); if (itemModalOpen()?.item === it) itemModalOpen().close(); }
     });
     host.on('click.gseq', '.gs-invtile', async (e) => {
         const it = data.equipment?.[Number($(e.currentTarget).data('i'))];
         if (!it) return;
-        openItem = it; editing = false;
-        draw();
+        openItem(it);
     });
-    bindSheetEvents(host, data, who, { draw, refresh });
+    bindSheetEvents(host, data, who, { draw: () => draw(), refresh });
     draw();
 }
 

@@ -159,6 +159,16 @@ The skill an item of that category uses when its *skill* field is empty (or name
 ### `abilityKinds` (list of names)
 The **Kind** choices of an ability (and of an item's Ability block): a Kind is picked from this list, never typed in. Empty: no kinds (an older ability's kind is still shown, marked *not in the rules*). The Core rules: `["spell", "prayer", "power", "innate"]`.
 
+### `materialCosts` (`true` / `false`, default `false`)
+`true`: an ability's **Cost** block also offers **+ Item**, a material component: an inventory item (by name) and how many each use consumes. Combat Mode tracks the carried quantity, spends it on each cast, writes what is left back to the sheet, and won't let the ability be used without enough of it. `false` (the default, and the Core rules): abilities cost only their pool.
+
+### `targetAnywhere` (`true` / `false`, default `false`)
+`true`: abilities (and an item's Ability block) offer **[+] Can target anywhere**. An ability with it can be aimed at a **spot** on the field instead of at someone: a number of yards from its user, toward a combatant (past them when farther). Its range is checked at the spot. With an area effect (`blast`…) everyone near the spot is caught; without one, whoever stands on the spot is the target. Use it to set up the battlefield: a cloud or blast in front of the enemies, a wall between two groups. The Core rules set it, and their blast spells (Fireball, Inferno, Blizzard, Sleep Mist, Venom Cloud, Arcane Storm, Blight) have it on. `false`: abilities are always aimed at someone.
+
+### Abilities: [+] Charges per cast
+Offered on every ability (and an item's Ability block). Nothing is hardcoded: what it does comes from the number you set. (Areas of effect come from effects: `blast`, `darkness`… in Combat Mode's effects library.)
+- **Charges per cast**: how many charges one cast makes, each aimed at its own target (a number, or a formula with `{LEVEL}` and `{N}`, the extra power put in). Each charge is rolled and resolved on its own.
+
 ### `reactionGroups` (list of names)
 The groups a **Reactions** row can name (who the modifier counts for), offered on the sheet. Typed names that aren't in the list are kept. Empty: nothing is offered. The Core rules: `["everyone", "attracted", "others", "same race", "other races", "authorities"]`.
 

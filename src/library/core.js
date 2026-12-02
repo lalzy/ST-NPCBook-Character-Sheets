@@ -46,7 +46,7 @@ export const CORE_SKILLS = [
 /**
  * A spell row. tier: low · mid · high (shown first in the notes). use: ranged (default) · melee. What it does is
  * all in effects: damage is a "damage <dice> damage-<school>" effect (so immunity to the school ignores it). aim: enemy · ally · self · any. hits: roll (the target can
- * defend) · direct (rolled, no defense) · auto (always).
+ * defend) · direct (rolled, no defense) · auto (always). anywhere: it can be aimed at a spot (the rules' targetAnywhere).
  */
 const spell = (name, school, tier, cost, o = {}) => ({
   name, kind: 'spell', use: o.use || 'ranged', aim: o.aim || (o.damage ? 'enemy' : 'ally'),
@@ -56,6 +56,7 @@ const spell = (name, school, tier, cost, o = {}) => ({
   effect: `${tier[0].toUpperCase()}${tier.slice(1)} ${school.toLowerCase()} spell, ${cost} Fatigue${o.castTime ? `, ${o.castTime} turns to cast` : ''}. ${o.notes || ''}`.trim(),
   effects: [o.damage ? `damage ${o.damage} damage-${school.toLowerCase()}` : '', o.effects || ''].filter(Boolean).join('; '),
   requires: `skill: ${school} Magic >= ${SPELL_TIER_SKILL[tier]}`,
+  ...(o.anywhere ? { anywhere: true } : {}),
 });
 
 export const CORE_ABILITIES = [
@@ -63,16 +64,16 @@ export const CORE_ABILITIES = [
   spell('Firebolt', 'Fire', 'low', 1, { damage: '1d6', range: 20, notes: 'A bolt of flame.' }),
   spell('Searing Touch', 'Fire', 'low', 2, { use: 'melee', damage: '1d8', effects: 'burn', notes: 'A burning hand sets the one touched on fire.' }),
   spell('Kindle', 'Fire', 'low', 1, { aim: 'any', range: 10, notes: 'Lights a fire, a torch or a lantern, or makes a small flame in the hand for light. Out of combat: narrated.' }),
-  spell('Fireball', 'Fire', 'low', 4, { damage: '2d6', range: 25, effects: 'blast 2; burn', notes: 'Explodes where it lands.' }),
+  spell('Fireball', 'Fire', 'low', 4, { anywhere: true, damage: '2d6', range: 25, effects: 'blast 2; burn', notes: 'Explodes where it lands.' }),
   spell('Fire Ward', 'Fire', 'mid', 3, { effects: 'resist fire', notes: 'Takes half damage from fire for the fight.' }),
-  spell('Inferno', 'Fire', 'high', 8, { damage: '3d6', range: 30, castTime: 2, effects: 'blast 4; burn', notes: 'A storm of fire over a wide area.' }),
+  spell('Inferno', 'Fire', 'high', 8, { anywhere: true, damage: '3d6', range: 30, castTime: 2, effects: 'blast 4; burn', notes: 'A storm of fire over a wide area.' }),
   spell('Summon Fire Spirit', 'Fire', 'high', 7, { aim: 'self', effects: 'summon Fire Spirit, 1, 5', notes: 'A fire spirit fights for the caster for 5 rounds (a Bestiary creature named Fire Spirit).' }),
   // ── Cold ──
   spell('Frost Shard', 'Cold', 'low', 1, { damage: '1d6', range: 20, notes: 'A shard of ice.' }),
   spell('Freezing Grasp', 'Cold', 'low', 2, { use: 'melee', damage: '1d6', effects: 'chill', notes: 'Numbs the one touched: no minor action, no move next turn.' }),
   spell('Ice Bind', 'Cold', 'mid', 3, { aim: 'enemy', hits: 'direct', range: 15, effects: 'bind', notes: "Ice locks the target's feet: Rooted for 2 rounds." }),
   spell('Frost Armor', 'Cold', 'mid', 3, { aim: 'self', range: 0, effects: 'armor-buff', notes: 'A coat of ice: +10 Defense for 3 turns.' }),
-  spell('Blizzard', 'Cold', 'high', 8, { damage: '3d6', range: 30, castTime: 2, effects: 'blast 4; slow', notes: 'Freezing wind and ice over a wide area; everyone hit is Slowed.' }),
+  spell('Blizzard', 'Cold', 'high', 8, { anywhere: true, damage: '3d6', range: 30, castTime: 2, effects: 'blast 4; slow', notes: 'Freezing wind and ice over a wide area; everyone hit is Slowed.' }),
   spell('Summon Ice Wraith', 'Cold', 'high', 6, { aim: 'self', effects: 'summon Ice Wraith, 1, 5', notes: 'An ice wraith fights for the caster for 5 rounds (a Bestiary creature named Ice Wraith).' }),
   // ── Shock ──
   spell('Spark', 'Shock', 'low', 1, { damage: '1d6', range: 15, notes: 'A crackling spark.' }),
@@ -83,8 +84,8 @@ export const CORE_ABILITIES = [
   // ── Poison ──
   spell('Toxic Dart', 'Poison', 'low', 1, { damage: '1d4', range: 20, effects: 'poison', notes: 'A dart of venom: Poisoned for 3 turns.' }),
   spell('Purge', 'Poison', 'low', 2, { range: 1, effects: 'cure Poisoned', notes: 'Draws the poison out of the one touched.' }),
-  spell('Sleep Mist', 'Poison', 'mid', 3, { aim: 'enemy', hits: 'direct', range: 20, effects: 'blast 2; sleep', notes: 'Everyone in the mist falls Asleep until hurt (resisted with Mind).' }),
-  spell('Venom Cloud', 'Poison', 'mid', 5, { damage: '1d6', range: 20, hits: 'direct', effects: 'blast 3; poison', notes: 'A choking green cloud.' }),
+  spell('Sleep Mist', 'Poison', 'mid', 3, { anywhere: true, aim: 'enemy', hits: 'direct', range: 20, effects: 'blast 2; sleep', notes: 'Everyone in the mist falls Asleep until hurt (resisted with Mind).' }),
+  spell('Venom Cloud', 'Poison', 'mid', 5, { anywhere: true, damage: '1d6', range: 20, hits: 'direct', effects: 'blast 3; poison', notes: 'A choking green cloud.' }),
   spell('Paralyzing Toxin', 'Poison', 'high', 7, { damage: '2d6', range: 15, effects: 'paralyze', notes: 'Paralyzed for 1 turn (resisted with Body).' }),
   // ── Arcane ──
   spell('Arcane Missile', 'Arcane', 'low', 1, { damage: '1d6', range: 25, hits: 'direct', notes: "A bolt of raw magic that can't be dodged or blocked." }),
@@ -94,7 +95,7 @@ export const CORE_ABILITIES = [
   spell('Dispel Magic', 'Arcane', 'mid', 4, { aim: 'any', range: 20, hits: 'direct', effects: 'dispel', notes: 'Ends every magic effect on the target.' }),
   spell('Invisibility', 'Arcane', 'mid', 4, { range: 1, effects: 'invisible', notes: '-40 to attacks against the one touched for 3 turns.' }),
   spell('Teleport', 'Arcane', 'high', 6, { aim: 'self', range: 0, effects: 'teleport 30', notes: 'The caster moves 30 yards away from the nearest enemy.' }),
-  spell('Arcane Storm', 'Arcane', 'high', 9, { damage: '4d6', range: 30, castTime: 2, hits: 'direct', effects: 'blast 3', notes: 'A torrent of raw magic.' }),
+  spell('Arcane Storm', 'Arcane', 'high', 9, { anywhere: true, damage: '4d6', range: 30, castTime: 2, hits: 'direct', effects: 'blast 3', notes: 'A torrent of raw magic.' }),
   spell('Summon Arcane Construct', 'Arcane', 'high', 8, { aim: 'self', effects: 'summon Arcane Construct, 1, 6', notes: 'A construct of force fights for the caster for 6 rounds (a Bestiary creature named Arcane Construct).' }),
   // ── Necrotic ──
   spell('Grave Touch', 'Necrotic', 'low', 1, { use: 'melee', damage: '1d6', effects: 'drain', notes: 'Steals life: the caster heals by the damage done.' }),
@@ -104,7 +105,7 @@ export const CORE_ABILITIES = [
   spell('Hex', 'Necrotic', 'mid', 4, { aim: 'enemy', hits: 'direct', range: 20, effects: 'curse', notes: 'Cursed: -10 to all rolls for 3 turns.' }),
   spell('Life Drain', 'Necrotic', 'mid', 5, { damage: '2d6', range: 15, effects: 'drain', notes: 'The caster heals by the damage done.' }),
   spell('Raise Dead', 'Necrotic', 'high', 7, { aim: 'self', effects: 'summon Skeleton, 2, 5', notes: 'Two skeletons rise and fight for the caster for 5 rounds (a Bestiary creature named Skeleton).' }),
-  spell('Blight', 'Necrotic', 'high', 9, { damage: '3d6', range: 25, castTime: 2, effects: 'blast 3; rot', notes: 'A wave of decay.' }),
+  spell('Blight', 'Necrotic', 'high', 9, { anywhere: true, damage: '3d6', range: 25, castTime: 2, effects: 'blast 3; rot', notes: 'A wave of decay.' }),
   // ── Holy ──
   spell('Mend', 'Holy', 'low', 2, { range: 1, effects: 'heal 1d6', notes: 'Heals the one touched.' }),
   spell('Holy Spark', 'Holy', 'low', 2, { damage: '1d6', range: 20, effects: 'smite', notes: 'Holy fire: Smitten for 2 turns.' }),

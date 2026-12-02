@@ -1,5 +1,5 @@
 // Combat actions for the Roll Dice "Combat" mode. Every rule number comes from the user's rules config.
-import { rules, woundMult, defaultAttr, skillAttrs, defenseList } from '../rules/ruleset.js';
+import { rules, woundMult, defaultAttr, skillAttrs, defenseList, materialCosts, targetAnywhere } from '../rules/ruleset.js';
 import { evalFormula } from '../rules/formula.js';
 import { normalizeSheet } from './sheet.js';
 import { compute } from './compute.js';
@@ -239,7 +239,18 @@ function unarmedActions(c, skillLevel, defBonus) {
  * What it does comes only from its effects (Combat Mode's effects library). With none it is still rolled; the narration
  * or the user decides what it does.
  */
-function abilityActions(c) {
+/** An ability's material cost (rules' materialCosts): the items each use consumes, with how many the sheet carries. */
+function materialsOf(sh, a) {
+    if (!materialCosts() || !Array.isArray(a.materials)) return {};
+    const lc = (x) => String(x ?? '').trim().toLowerCase();
+    const list = a.materials.filter(m => String(m?.item || '').trim()).map(m => ({
+        item: String(m.item).trim(), qty: Math.max(1, Math.floor(num(m.qty, 1))),
+        left: sh.equipment.filter(e => lc(e.name) === lc(m.item)).reduce((n, e) => n + Math.max(0, num(e.qty, 1)), 0),
+    }));
+    return list.length ? { materials: list } : {};
+}
+
+function abilityActions(sh, c) {
     const actions = [];
     const own = c.abilities.filter(x => String(x.name || '').trim() && x.level !== null);
     // abilities stored on items in use, named "Fireball (Oak Wand)"; an empty charge pool leaves one out
@@ -247,7 +258,9 @@ function abilityActions(c) {
     for (const a of [...own, ...fromItems]) {
         const kind = String(a.kind || '').trim() || 'ability';
         const where = abilityReachText(a);
-        const note = [kind, a.via, a.dmg?.text, a.resist ? `${a.dc !== null ? `${a.resist} save DC ${a.dc}` : `resisted by ${a.resist}`}` : '', where, a.cost ? `${a.cost} ${a.resource || ''}`.trim() : ''].filter(Boolean).join(' · ');
+        const mats = materialsOf(sh, a);
+        const note = [kind, a.via, a.dmg?.text, a.resist ? `${a.dc !== null ? `${a.resist} save DC ${a.dc}` : `resisted by ${a.resist}`}` : '', where, a.cost ? `${a.cost} ${a.resource || ''}`.trim() : '',
+            ...(mats.materials || []).map(m => `${m.qty} ${m.item}`), String(a.targets ?? '').trim() ? `${String(a.targets).trim()} charges` : ''].filter(Boolean).join(' · ');
         actions.push({
             group: 'Abilities', kind: 'roll', name: a.name, target: a.level, note, ability: kind,
             attack: true, // usable in combat (Combat Mode keeps attack: false rows as plain rolls)
@@ -258,6 +271,9 @@ function abilityActions(c) {
             cost: a.cost, resource: a.resource || '', dc: a.dc, save: a.save, effect: String(a.effect || ''),
             castTime: a.castTime || 0, hits: a.hits || 'roll',
             defendWith: String(a.defendWith || '').split(/[,;/]+/).map(x => x.trim().toLowerCase()).filter(Boolean),
+            ...mats,
+            ...(targetAnywhere() && a.anywhere === true ? { anywhere: true } : {}),
+            ...(String(a.targets ?? '').trim() ? { targets: String(a.targets).trim() } : {}),
             ...(a.item !== undefined ? { item: a.item, ...(a.pool ? { charges: { pool: a.pool.name, left: a.pool.left, max: a.pool.max } } : {}) } : {}),
         });
         if (a.dmg) actions.push({ group: 'Damage', kind: 'damage', name: `${a.name} Damage`, n: a.dmg.n, sides: a.dmg.sides, add: a.dmg.add, type: a.dmg.type, mult: woundMult(a.dmg.type), note: a.dmg.text, ability: kind, ...(a.dmg.more ? { more: a.dmg.more } : {}), ...(a.dmg.div ? { div: a.dmg.div } : {}) });
@@ -287,7 +303,7 @@ export function combatActions(sheet) {
     const list = [
         ...weaponActions(sh, c, skillLevel, defBonus),
         ...unarmedActions(c, skillLevel, defBonus),
-        ...abilityActions(c),
+        ...abilityActions(sh, c),
         ...c.defenses.filter(d => d.from === 'self' && d.value !== null).map(d => ({ group: 'Defense', kind: 'roll', name: d.label, target: d.value + defBonus, def: d.key })),
         ...skillActions(c),
     ];
