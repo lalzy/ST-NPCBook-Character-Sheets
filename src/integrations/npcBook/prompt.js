@@ -1,6 +1,6 @@
 // Instruction appended to NPC Book's tracker prompt when new NPCs should get a sheet.
 // It asks only for numbers and free-text names: no game-book data.
-import { rules, skillAttrs, attrBase, attrKeys, defaultAttr, damageTypes } from '../../rules/ruleset.js';
+import { rules, skillAttrs, attrBase, attrKeys, defaultAttr, damageTypes, secondaryList, statLabel } from '../../rules/ruleset.js';
 import { effectLibrary } from '../combat.js';
 import { libraryHint } from '../../library/prompt.js';
 
@@ -8,18 +8,21 @@ export function newNpcRule() {
     const r = rules();
     const avg = r.attrBase !== null ? `${r.attrBase} = an average person` : 'plain numbers';
     const types = damageTypes();
-    const typeHint = `, "damage_type" for weapons and damage abilities: ${types.length ? `one of ${types.join(', ')}` : 'one word (fire, cut…)'} (optional)`;
+    const typeHint = types.length ? `, "damage_type" for weapons and damage abilities: one of ${types.join(', ')} (optional)` : '';
     const base = attrBase();
     const attrs = attrKeys().map(k => `"${k}": ${base}, `).join('');
     const da = defaultAttr();
     const lv = r.skillExample ?? 12;
-    // the effects a trait, item or ability may have: Combat Mode's effects library (else effects an old rules template still has)
-    const lib = effectLibrary();
-    const defs = lib || (r.macros || []).map(m => ({ name: m.name, params: Array.isArray(m.params) ? m.params : [], text: m.text || '' }));
+    const kinds = r.abilityKinds;
+    // a stat-change example from the rules' own names: the first attribute up, the first secondary value down
+    const sec = secondaryList().find(x => x.key);
+    const statEx = [attrKeys()[0] && `${statLabel(attrKeys()[0])} +2`, sec && `${sec.label || sec.key} -1`].filter(Boolean).join('; ');
+    // the effects a trait, item or ability may have: Combat Mode's effects library
+    const defs = effectLibrary() || [];
     const mac = defs.slice(0, 80).map(m => `${m.name}${m.params.map(p => ` <${p}>`).join('')}${m.text ? ` (${m.text})` : ''}`);
     const macHint = mac.length ? ` A trait, item or ability may have "effects": a list of these effects (by name, values after the name), only when it fits: ${mac.join('; ')}. No other effect exists. Names never do anything by themselves: a "Sword of Fire" only burns with a fire effect. Things with no effect are fine: their note tells the story.` : '';
     const libHint = libraryHint();
-    return `- For a NEW character also add "sheet": {${attrs}"skills": [${da ? `["Skill name", "${da}", ${lv}]` : `["Skill name", ${lv}]`}], "traits": [["Trait name", "short note"]], "equipment": [{"name": "Item", "category": "weapon", "use": "melee", "damage": "1d6+1", "damage_type": "${types[0] || 'cut'}", "weight": 2, "hands": 1, "held": "primary"}, {"name": "Bow", "category": "weapon", "use": "ranged", "damage": "1d6", "range": 60, "ammo": "Arrows", "hands": 2}, {"name": "Arrows", "category": "ammo", "qty": 20}], "abilities": [{"name": "Ability", "kind": "spell", "use": "ranged", "fx": "damage", "on": "enemy", "skill": "Ability", "damage": "2d", "damage_type": "${types[3] || types[0] || 'fire'}", "range": 20, "fp": 2}]} — ${attrs ? `attributes are ${avg}; ` : ''}skills as ${da ? `[name you invent, attribute (${skillAttrs().join(' / ')}), level as a number]` : '[name you invent, level as a number]'}${r.skillHint ? ` (${r.skillHint})` : ''}; traits as [name you invent, short note], or {"name", "kind": "positive" or "negative", "stats": always-on stat changes like "Body +2; Dodge -1" (only when the trait changes a number), "effect": short note}; equipment: category is free text (weapon, armor, shield, tool…), "damage" is dice like 2d+1 or 1d8+2${typeHint}, for weapons "use": "melee" or "ranged" (bows, slings, guns, thrown weapons are ranged), "range" for ranged weapons and "reach" for long melee weapons as numbers, "ammo": the name of the ammo item it uses up (also list that item with its "qty"), "armor": a number for protective items, weight and value as numbers, "hands": 1 or 2 for weapons only (how many hands it takes to hold; only weapons are held), "held": "primary" or "off" for the weapon the character has in hand right now (a two-handed item only in "primary"; leave it out for things carried but not in hand); abilities only if the character has spells, psionics, powers or natural attacks (kind is free text; use ranged / melee; fx = damage / heal / fp / buff / debuff / stun / disarm / haste / poison / bleed / none; on = enemy / ally / self / any; skill = the skill or attribute rolled; damage = dice; buff/debuff add "stat" (attack / defense / skill / resist / dr / move / all), "mod" and "turns"; stun adds "turns"; haste adds "mod" (extra actions) and "turns"; poison / bleed: "damage" is the dice each turn, plus "turns"; "resist": an attribute if the target can resist, and "dc": a number if it is a save against that number; range as a number, reach for melee; fp = the cost as a number; "cast_time": turns to cast when it takes more than one; "hits": "direct" if it is rolled but can't be defended against, "auto" if it always hits with no roll, defense or resistance; damage may add dice of another size, e.g. 1d8+2d6). Use only numbers and names you make up; do not quote any rulebook.${macHint}${libHint}`;
+    return `- For a NEW character also add "sheet": {${attrs}"skills": [${da ? `["Skill name", "${da}", ${lv}]` : `["Skill name", ${lv}]`}], "traits": [["Trait name", "short note"]], "equipment": [{"name": "Item", "category": "weapon", "use": "melee", "damage": "1d6+1", ${types[0] ? `"damage_type": "${types[0]}", ` : ''}"weight": 2, "hands": 1, "held": "primary"}, {"name": "Bow", "category": "weapon", "use": "ranged", "damage": "1d6", "range": 60, "ammo": "Arrows", "hands": 2}, {"name": "Arrows", "category": "ammo", "qty": 20}], "abilities": [{"name": "Ability", "kind": "spell", "use": "ranged", "on": "enemy", "skill": "Ability", "damage": "2d6", ${types.length ? `"damage_type": "${types[types.length - 1]}", ` : ''}"range": 20, "fp": 2}]} — ${attrs ? `attributes are ${avg}; ` : ''}skills as ${da ? `[name you invent, attribute (${skillAttrs().join(' / ')}), level as a number]` : '[name you invent, level as a number]'}${r.skillHint ? ` (${r.skillHint})` : ''}; traits as [name you invent, short note], or {"name", "kind": "positive" or "negative", "stats": always-on stat changes like "${statEx}" (only when the trait changes a number), "effect": short note}; equipment: category is free text (weapon, armor, shield, tool…), "damage" is dice like 2d6+1 or 1d8+2${typeHint}, for weapons "use": "melee" or "ranged" (bows, slings, guns, thrown weapons are ranged), "range" for ranged weapons and "reach" for long melee weapons as numbers, "ammo": the name of the ammo item it uses up (also list that item with its "qty"), "armor": a number for protective items, weight and value as numbers, "hands": 1 or 2 for weapons only (how many hands it takes to hold; only weapons are held), "held": "primary" or "off" for the weapon or shield the character has in hand right now (a shield only blocks while held, usually "off") (a two-handed item only in "primary"; leave it out for things carried but not in hand); abilities only if the character has spells, psionics, powers or natural attacks (kind${kinds.length ? ` is one of ${kinds.join(', ')}` : ' is free text'}; use ranged / melee; on = enemy / ally / self / any; skill = the skill or attribute rolled; damage = dice; what else it does goes in its "effects"; "resist": an attribute if the target can resist, and "dc": a number if it is a save against that number; range as a number, reach for melee; fp = the cost as a number; "cast_time": turns to cast when it takes more than one; "hits": "direct" if it is rolled but can't be defended against, "auto" if it always hits with no roll, defense or resistance; damage may add dice of another size, e.g. 1d8+2d6). Use only numbers and names you make up; do not quote any rulebook.${macHint}${libHint}`;
 }
 
 /** The "sheet" object shown in NPC Book's example entries (built from the active rules: attribute keys, default attribute). */
@@ -34,7 +37,7 @@ function exampleSheet(enemy) {
     if (enemy) {
         sheet.skills = [sk('Knife', 11), sk('Stealth', 12)];
         sheet.traits = [['Cowardly', 'flees when hurt']];
-        sheet.equipment = [{ name: 'Rusty knife', category: 'weapon', damage: '1d', weight: 1, hands: 1, held: 'primary' }];
+        sheet.equipment = [{ name: 'Rusty knife', category: 'weapon', damage: '1d4', weight: 1, hands: 1, held: 'primary' }];
     } else {
         sheet.skills = [sk('Herbalism', 13), sk('Haggling', 11)];
         sheet.traits = [['Blunt', 'says what she thinks']];

@@ -17,7 +17,8 @@ export function refreshComputed(host, data) {
         if (!inp.is(':focus')) inp.val(fmt(c.values[x.key]));
     }
     set('bl', c.lift === null ? '—' : `${fmt(c.lift)} ${rules().liftUnit}`); set('thr', dash(c.thrust)); set('sw', dash(c.swing));
-    set('dodge', dash(c.dodge)); set('ac', dash(c.ac)); set('move', dash(c.move)); set('enc', c.encumbrance);
+    for (const d of c.defenses) set(`def-${d.key}`, dash(d.value));
+    set('move', dash(c.move)); set('enc', c.encumbrance);
     c.skills.forEach((s, i) => set(`skill-${i}`, skillRollCell(s)));
     c.abilities.forEach((a, i) => set(`ability-${i}`, abilityLevelLabel(a)));
     set('hprolls', hpRollLine(c));

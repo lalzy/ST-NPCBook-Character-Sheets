@@ -36,7 +36,8 @@ function formulaProblems(r) {
     const out = [];
     const check = (where, f) => { const e = formulaError(f); if (e) out.push(`${where}: ${e}`); };
     r.secondary.forEach(x => check(`secondary ${x.key}`, x.base));
-    for (const k of ['basicLift', 'dodge', 'parry', 'block', 'armorClass', 'unskilled']) check(k, r[k]);
+    for (const k of ['basicLift', 'unskilled']) check(k, r[k]);
+    r.defenses.forEach(d => check(`defense ${d.key}`, d.formula));
     return out;
 }
 
@@ -59,7 +60,7 @@ function mountRules(html) {
             const r = applyRules();
             $('#gs_libraries .gs-libblock').trigger('gs:libscope'); // each template has its own libraries
             window.NPCBook?.refreshScene();
-            return r.macros.length ? `These rules still define ${r.macros.length} effect(s): Combat Mode moves them into its effects library, where effects are defined now.` : '';
+            return '';
         },
         exportName: 'character-sheet-rules',
     });

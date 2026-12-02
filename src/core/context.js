@@ -13,14 +13,8 @@ export function settings() {
     if (!es[MODULE]) es[MODULE] = { ...DEFAULTS };
     for (const [k, v] of Object.entries(DEFAULTS)) if (es[MODULE][k] === undefined) es[MODULE][k] = v;
     const s = es[MODULE];
-    // rules: only the active template's id is kept. An older install kept a copy of the rules in `rules`: it becomes a
-    // template (a copy of a built-in becomes that built-in again), then the copy goes.
-    if (!isTemplateStore(s.rulesTemplates)) {
-        const old = s.rules && typeof s.rules === 'object' && !Array.isArray(s.rules) ? s.rules : null;
-        s.rulesTemplates = newStore({ activeRules: old, activeName: 'My rules', builtIns: BUILT_INS });
-        ctx().saveSettingsDebounced?.();
-    }
-    if ('rules' in s) { delete s.rules; ctx().saveSettingsDebounced?.(); }
+    // rules: only the active template's id is kept
+    if (!isTemplateStore(s.rulesTemplates)) s.rulesTemplates = newStore({ builtIns: BUILT_INS });
     return s;
 }
 
@@ -31,7 +25,7 @@ export const activeRules = () => templateRules(settings().rulesTemplates, BUILT_
 export function applyRules() {
     const r = setRules(activeRules());
     // the template's own skills, abilities, traits and items go in its libraries (once each)
-    try { seedCoreLibraries(); } catch (e) { console.warn('[Character Sheet] library defaults', e); }
+    seedCoreLibraries();
     return r;
 }
 

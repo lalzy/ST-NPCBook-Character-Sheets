@@ -16,24 +16,24 @@ const copy = (o) => JSON.parse(JSON.stringify(o ?? null));
 
 /** This extension's settings, or a scratch object outside SillyTavern (tests). */
 let scratch = {};
+const inST = () => typeof SillyTavern !== 'undefined';
 function bag() {
-    try {
-        const es = SillyTavern.getContext().extensionSettings;
-        if (!es[MODULE]) es[MODULE] = {};
-        return es[MODULE];
-    } catch { return scratch; }
+    if (!inST()) return scratch;
+    const es = SillyTavern.getContext().extensionSettings;
+    if (!es[MODULE]) es[MODULE] = {};
+    return es[MODULE];
 }
 /** Tests: start from an empty library. */
 export const resetLibraries = () => { scratch = {}; };
 /** Tests: act as if template `id` were in use. */
 export const useLibraryScope = (id) => { bag().rulesTemplates = { active: id, items: {} }; };
 
-function save() { try { SillyTavern.getContext().saveSettingsDebounced?.(); } catch { /* tests */ } }
+function save() { if (inST()) SillyTavern.getContext().saveSettingsDebounced(); }
 
 /**
  * The libraries of the rules template in use: settings.libraries[template id] = { itemLibrary: [...], ...,
  * coreSeen: { kind: [names] } }. Each template has its own items, abilities, traits and skills (yours and its
- * defaults). An older install's single libraries go to the template in use when this version starts.
+ * defaults).
  */
 export function libraryScopeId() {
     return String(bag().rulesTemplates?.active || 'builtin:core');
@@ -41,17 +41,9 @@ export function libraryScopeId() {
 function scope() {
     const b = bag();
     const id = libraryScopeId();
-    if (!b.libraries || typeof b.libraries !== 'object' || Array.isArray(b.libraries)) b.libraries = {};
-    if (!b.libraries[id] || typeof b.libraries[id] !== 'object') b.libraries[id] = {};
-    const sc = b.libraries[id];
-    // older versions: one set of libraries for everything → the template in use now
-    for (const k of Object.values(LIBRARY_KINDS)) {
-        if (!Array.isArray(b[k.key])) continue;
-        if (!Array.isArray(sc[k.key]) || !sc[k.key].length) sc[k.key] = b[k.key];
-        delete b[k.key];
-    }
-    if (b.coreLibrarySeen && typeof b.coreLibrarySeen === 'object') { if (!sc.coreSeen) sc.coreSeen = b.coreLibrarySeen; delete b.coreLibrarySeen; }
-    return sc;
+    if (!b.libraries) b.libraries = {};
+    if (!b.libraries[id]) b.libraries[id] = { coreSeen: {} };
+    return b.libraries[id];
 }
 
 /** The live list of a library ('items' | 'abilities' | 'traits' | 'skills') of the template in use. */
@@ -166,61 +158,18 @@ export function restoreCoreLibrary(kind) {
  * Put the template's own entries (its rules' `library`) in its libraries, each name once: one already there is kept,
  * and one you delete doesn't come back (coreSeen, per template). Called at start and when another template is picked.
  */
-/**
- * One-time upgrades of the template's own entries already in a library (by name), keeping your edits:
- * 1.13 magic: a missing `requires` is copied in (magic schools need Magic Capacity, spells their school's level), and a
- * core spell still in the older damage form (fx damage + Damage) gets its damage as a damage effect.
- */
-function upgradeCoreEntries(sc) {
-    const done = Array.isArray(sc.coreUpgrades) ? sc.coreUpgrades : (sc.coreUpgrades = []);
-    let n = upgradeFireball(done);
-    if (done.includes('1.13-magic')) return n;
-    done.push('1.13-magic');
-    for (const kind of Object.keys(LIBRARY_KINDS)) {
-        const lib = library(kind);
-        for (const r of defaultsOf(kind)) {
-            const e = lib.find(x => lc(x.name) === lc(r.name));
-            if (!e) continue;
-            if (r.requires && !String(e.requires ?? '').trim()) { e.requires = r.requires; n++; }
-            if (kind === 'abilities' && r.fx === 'none' && /(^|;\s*)damage\s/.test(r.effects || '') && e.fx === 'damage' && e.damage && !/(^|;\s*)damage\s/.test(e.effects || '')) {
-                const t = String(e.dmgType || '').trim().toLowerCase();
-                e.effects = [`damage ${String(e.damage).replace(/\s+/g, '')}${t ? ` damage-${t}` : ''}`, String(e.effects || '').trim()].filter(Boolean).join('; ');
-                e.fx = 'none'; e.damage = ''; e.dmgType = '';
-                n++;
-            }
-        }
-    }
-    return n;
-}
-
-/**
- * 1.17: Fireball is a low fire spell (the Core fire-mage starts with Fire Magic 25 and Fireball). A Fireball still on the
- * older mid-tier requirement (Fire Magic >= 40) gets the new one; one you changed is kept.
- */
-function upgradeFireball(done) {
-    if (done.includes('1.17-fireball')) return 0;
-    done.push('1.17-fireball');
-    const r = defaultsOf('abilities').find(x => lc(x.name) === 'fireball');
-    const e = r && library('abilities').find(x => lc(x.name) === 'fireball');
-    if (!e || String(e.requires ?? '').trim() !== 'skill: Fire Magic >= 40') return 0;
-    e.requires = r.requires;
-    if (/^Mid fire spell/.test(String(e.effect ?? ''))) e.effect = String(e.effect).replace(/^Mid fire spell/, 'Low fire spell');
-    return 1;
-}
-
 export function seedCoreLibraries() {
     const sc = scope();
-    const seen = sc.coreSeen && typeof sc.coreSeen === 'object' ? sc.coreSeen : (sc.coreSeen = {});
+    const seen = sc.coreSeen;
     let added = 0;
     for (const kind of Object.keys(LIBRARY_KINDS)) {
-        const done = Array.isArray(seen[kind]) ? seen[kind] : (seen[kind] = []);
+        const done = seen[kind] || (seen[kind] = []);
         for (const r of defaultsOf(kind)) {
             if (done.includes(lc(r.name))) continue;
             done.push(lc(r.name));
             if (putLibraryEntry(kind, r, { replace: false }) === 'added') added++;
         }
     }
-    try { upgradeCoreEntries(sc); } catch (e) { console.warn('[Character Sheet] library upgrade', e); }
     save();
     return added;
 }

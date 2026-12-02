@@ -22,7 +22,7 @@ export const cardLine = ({ name, placeholder = 'Unnamed', summary = '', right = 
               </div>`;
 
 // fields that belong to one character, not to the library entry
-const OWN = { skills: ['level', 'points'], items: ['equipped', 'qty', 'worn', 'charges', 'left', 'loaded'], traits: [], abilities: [] };
+const OWN = { skills: ['level', 'points'], items: ['equipped', 'qty', 'worn', 'charges', 'left', 'loaded', 'loadedWith'], traits: [], abilities: [] };
 const empty = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
 function canon(v, drop = []) {
     if (Array.isArray(v)) return v.map(x => canon(x)).filter(x => !empty(x));

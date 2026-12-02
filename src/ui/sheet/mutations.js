@@ -1,5 +1,5 @@
 // Edits to the sheet draft (pure data, no DOM).
-import { secondaryList, attrBase, defaultAttr, compute, rules, NEW_BLOCK, skillBaseLevel } from '../../engine/index.js';
+import { secondaryList, attrBase, defaultAttr, compute, rules, NEW_BLOCK, skillBaseLevel, equipFlag } from '../../engine/index.js';
 import { isLibraryDraft } from '../library.js';
 import { num } from '../../utils/number.js';
 
@@ -36,8 +36,9 @@ export function setListField(data, list, i, field, raw) {
 const NEW_ROW = {
     traits: () => ({ name: '', effect: '', kind: '', stats: '', effects: '' }),
     skills: () => ({ name: '', attr: defaultAttr(), level: '', points: '', diff: rules().skillDifficulties[0]?.name || '', effect: '', stats: '', effects: '' }),
-    equipment: () => ({ name: '', qty: 1, weight: 0, value: 0, category: '', equipped: true, effect: '', blocks: [] }),
-    abilities: () => ({ name: '', kind: '', use: '', fx: 'none', aim: '', skill: '', damage: '', stat: '', mod: 0, duration: 0, resist: '', dc: '', save: 'none', defendWith: '', castTime: 0, hits: 'roll', range: 0, cost: 0, resource: '', effect: '' }),
+    // no carry state: an item has one only when the rules define an equipFlag (addItem sets the rules' default)
+    equipment: () => ({ name: '', qty: 1, weight: 0, value: 0, category: '', effect: '', blocks: [] }),
+    abilities: () => ({ name: '', kind: '', use: '', aim: '', skill: '', damage: '', resist: '', dc: '', save: 'none', defendWith: '', castTime: 0, hits: 'roll', range: 0, cost: 0, resource: '', effect: '' }),
     reactions: () => ({ name: '', groups: [{ who: 'everyone', mod: 1 }] }),
 };
 
@@ -61,7 +62,25 @@ export function startSkillAtBase(data, sk) {
 }
 
 export function removeRow(data, list, i) {
+    if (list === 'equipment') { removeItem(data, data.equipment?.[i]); return; }
     data[list].splice(i, 1);
+}
+
+/**
+ * Take item `item` (the row object) off the sheet. When no other item of its name is left, it is also taken out of
+ * the hands and the armor slots, so a new item of that name doesn't start held or worn. Returns true when removed.
+ */
+export function removeItem(data, item) {
+    const list = Array.isArray(data?.equipment) ? data.equipment : null;
+    const i = list && item ? list.indexOf(item) : -1;
+    if (i < 0) return false;
+    list.splice(i, 1);
+    const n = String(item.name ?? '').trim().toLowerCase();
+    if (!n || list.some(e => String(e?.name ?? '').trim().toLowerCase() === n)) return true;
+    const gone = (v) => String(v ?? '').trim().toLowerCase() === n;
+    if (data.held && typeof data.held === 'object') for (const k of ['primary', 'off']) if (gone(data.held[k])) data.held[k] = '';
+    if (data.worn && typeof data.worn === 'object' && !Array.isArray(data.worn)) for (const k of Object.keys(data.worn)) if (gone(data.worn[k])) data.worn[k] = '';
+    return true;
 }
 
 const BLOCK_NUMERIC = ['range', 'cost', 'mod', 'duration', 'castTime', 'per'];
@@ -69,6 +88,8 @@ const BLOCK_NUMERIC = ['range', 'cost', 'mod', 'duration', 'castTime', 'per'];
 /** Add an item from a preset (empty blocks only). Returns the new item. */
 export function addItem(data, preset) {
     const e = NEW_ROW.equipment();
+    const flag = equipFlag();
+    if (flag) e.equipped = flag.default !== 'off';
     if (preset) {
         e.category = preset.category || '';
         if (preset.qty) e.qty = preset.qty;

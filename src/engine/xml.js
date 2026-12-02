@@ -2,9 +2,10 @@
 import { normalizeSheet } from './sheet.js';
 import { compute } from './compute.js';
 import { num, fmt, signed } from '../utils/number.js';
-import { attrKeys, rules, secondaryList, statLabel } from '../rules/ruleset.js';
+import { attrKeys, rules, secondaryList, statLabel, equipFlag } from '../rules/ruleset.js';
 import { resourceNames } from './abilities.js';
-import { modTargetLabel, findItem } from './items.js';
+import { modTargetLabel, findItem, equipFlagOn, loadedAmmo } from './items.js';
+import { isSlotted } from './worn.js';
 
 /** Tag names from the rules config (sheetXml), with plain defaults. */
 const tags = () => { const x = rules().sheetXml; return { level: x.level || 'level', cost: x.cost || 'cost' }; };
@@ -74,7 +75,7 @@ function blockXml(b, bi, e, i, c, equipment) {
         }
         case 'modifier':
             if (!num(b.amount)) return '';
-            return `<modifier amount="${qa(signedNum(num(b.amount)))}" to="${qa(modTargetLabel(b.target, statLabel))}" when="${qa(b.when || 'equipped')}"/>`;
+            return `<modifier amount="${qa(signedNum(num(b.amount)))}" to="${qa(modTargetLabel(b.target, statLabel))}" when="${qa(WHEN_XML[b.when] || 'in use')}"/>`;
         case 'ability': {
             if (!String(b.name || '').trim()) return '';
             const a = (c.itemAbilities || []).find(x => x.itemIndex === i && x.blockIndex === bi);
@@ -87,6 +88,12 @@ function blockXml(b, bi, e, i, c, equipment) {
         }
         case 'consumes': {
             if (b.from === 'pool') return String(b.pool || '').trim() ? `<consumes pool="${qa(String(b.pool).trim())}" per_use="${fmt(Math.max(0, num(b.per, 1)))}"/>` : '';
+            if (b.from === 'type') {
+                const type = String(b.ammo || '').trim();
+                if (!type) return '';
+                const cur = loadedAmmo(equipment, e, type);
+                return `<consumes ammo_type="${qa(type)}" per_use="${fmt(Math.max(0, num(b.per, 1)))}" loaded="${cur ? qa(String(cur.name).trim()) : 'nothing'}" left="${cur ? fmt(Math.max(0, num(cur.qty, 1))) : 0}"/>`;
+            }
             if (!String(b.item || '').trim()) return '';
             const src = findItem(equipment, b.item);
             return `<consumes item="${qa(String(b.item).trim())}" per_use="${fmt(Math.max(0, num(b.per, 1)))}" left="${src ? fmt(Math.max(0, num(src.qty, 1))) : 0}"/>`;
@@ -96,9 +103,11 @@ function blockXml(b, bi, e, i, c, equipment) {
 }
 
 /**
- * Items: name as the tag; qty, category (as typed, a label only), equipped="no" when switched off, weight, value, story
- * notes. Items with blocks get one child element per block; old items without blocks still send their stat text.
+ * Items: name as the tag; qty, category (as typed, a label only), worn="no" for paperdoll armor not worn, the rules'
+ * carry state when they define an equipFlag (state="Sheathed" / state="In the pack"), weight, value, story notes. Items with blocks get one child element per block; old items without blocks still send their stat text.
  */
+const WHEN_XML = { equipped: 'in use', carried: 'carried', always: 'always' };
+
 function equipmentXml(sh, c) {
     const rows = [];
     sh.equipment.forEach((e, i) => {
@@ -107,7 +116,8 @@ function equipmentXml(sh, c) {
         const attrs = [
             qty !== 1 && `qty="${fmt(qty)}"`,
             String(e.category || '').trim() && `category="${qa(String(e.category).trim())}"`,
-            e.equipped === false && 'equipped="no"',
+            String(e.ammoType || '').trim() && `ammo_type="${qa(String(e.ammoType).trim())}"`,
+            isSlotted(e) ? e.equipped === false && 'worn="no"' : equipFlag() && `state="${qa(equipFlagOn(e) ? equipFlag().on : equipFlag().off)}"`,
             num(e.weight) > 0 && `weight="${qa(`${fmt(num(e.weight))}${rules().liftUnit}`)}"`,
             num(e.value) > 0 && `value="${qa(`$${fmt(num(e.value))}`)}"`,
             e.effect && `effect="${qa(e.effect)}"`,
@@ -127,7 +137,7 @@ function abilityAttrs(a) {
     return [
         a.kind && `kind="${qa(a.kind)}"`,
         `use="${a.use}"`,
-        `does="${qa(a.fxText)}"`,
+        a.dmg && `damage="${qa(a.dmg.text)}"`,
         `on="${a.aim}"`,
         a.level !== null && `${t.level}="${a.level}"`,
         a.resist && a.dc === null && `resisted_by="${a.resist}"`,

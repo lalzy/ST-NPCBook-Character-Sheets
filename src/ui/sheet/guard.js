@@ -2,6 +2,7 @@
 //   prerequisites (always): a skill, trait or ability whose `requires` the character doesn't meet can't be picked
 //   new-game mode (a setting): an edit that takes the character over the rules' starting budget is undone,
 //   unless the sheet's Override mode is on. Library drafts (editing a library) are never checked.
+import { shieldPopup, shieldNewest, confirmShielded } from '../popupShield.js';
 import { unmetRequires, creationRules, creationAllows, checkCreation, trade, tradeId, sheetTrades, secondaryList } from '../../engine/index.js';
 import { num } from '../../utils/number.js';
 import { settings, ctx } from '../../core/context.js';
@@ -23,7 +24,7 @@ export const enforcing = (data) => newGameOn(data) && !data.ruleOverride;
 /** Show a message in a popup (a toast when popups aren't there). */
 export function tell(text) {
     const P = ctx().Popup;
-    if (P?.show?.text) P.show.text(TITLE, `<div class="gs-guardmsg">${esc(text)}</div>`);
+    if (P?.show?.text) { P.show.text(TITLE, `<div class="gs-guardmsg">${esc(text)}</div>`); shieldNewest(); }
     else globalThis.toastr?.warning(text, TITLE);
 }
 
@@ -159,6 +160,7 @@ export async function openExchange(data, onChange) {
     const html = `<div class="gs-exchange-win"><h3>Exchange (character creation)</h3><div class="gs-xbody">${body()}</div>
       <small class="gs-dim">Each exchange trades points from one pool into another, as these rules allow at creation. Undo one to get its points back (only while they aren't spent).</small></div>`;
     const popup = new c.Popup(html, c.POPUP_TYPE.TEXT, '', { okButton: 'Done', wide: false, allowVerticalScrolling: true });
+    shieldPopup(popup.dlg);
     const showing = popup.show();
     const dlg = popup.dlg;
     dlg.addEventListener('click', (e) => {

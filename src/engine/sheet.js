@@ -32,23 +32,17 @@ export function isBlankSheet(s) {
         && !(s?.traits?.length) && !(s?.skills?.length) && !(s?.equipment?.length) && !(s?.abilities?.length) && !(s?.reactions?.length);
 }
 
-/** Older sheets' delivery 'utility' (no defense) is now ranged, hits direct (kept: hits always). Changes it in place. */
-function undirect(x) {
-    if (!x || typeof x !== 'object' || x.use !== 'utility') return;
-    x.use = 'ranged';
-    if (x.hits !== 'auto') x.hits = 'direct';
-}
-
 export function normalizeSheet(s) {
     const d = defaultSheet();
     const o = { ...d, ...(s || {}) };
     o.attrs = { ...d.attrs, ...(s?.attrs || {}) };
     o.sec = { ...(s?.sec || {}) };
     for (const k of ['traits', 'skills', 'equipment', 'abilities', 'reactions', 'hpRolls']) o[k] = Array.isArray(s?.[k]) ? s[k] : [];
-    for (const x of [...o.abilities, ...o.equipment.flatMap(e => (Array.isArray(e?.blocks) ? e.blocks : []))]) undirect(x);
     o.held = { primary: String(s?.held?.primary ?? '').trim(), off: String(s?.held?.off ?? '').trim() };
     o.handedness = String(s?.handedness ?? '').trim();
     if (s?.worn && typeof s.worn === 'object' && !Array.isArray(s.worn)) o.worn = Object.fromEntries(Object.entries(s.worn).map(([k, v]) => [String(k).toLowerCase(), String(v ?? '').trim()]));
     else delete o.worn;
+    // what is left after a fight (current.js): { [stat or resource name]: value }
+    if (s?.current && typeof s.current === 'object' && !Array.isArray(s.current)) o.current = { ...s.current }; else delete o.current;
     return o;
 }

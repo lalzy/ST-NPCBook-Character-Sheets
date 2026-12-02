@@ -6,7 +6,7 @@ export function rollablesFor(sheet) {
     const out = [];
     for (const k of attrKeys()) out.push({ group: 'Attributes', name: statLabel(k), target: c.attrs[k] });
     for (const x of secondaryList().filter(s => s.roll)) out.push({ group: 'Checks', name: x.roll, target: c.values[x.key] });
-    if (c.dodge !== null) out.push({ group: 'Defense', name: 'Dodge', target: c.dodge });
+    for (const d of c.defenses.filter(x => x.from === 'self' && x.value !== null)) out.push({ group: 'Defense', name: d.label, target: d.value });
     for (const s of [...c.skills].filter(x => String(x.name || '').trim() && x.level !== null).sort((a, b) => a.name.localeCompare(b.name))) {
         out.push({ group: 'Skills', name: s.name, target: s.roll ?? s.level });
     }

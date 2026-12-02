@@ -32,22 +32,13 @@ test('hits: roll, direct (rolled, no defense), always; melee or ranged comes fro
     assert.equal(atk({ hits: 'auto' }).hits, 'auto');
     assert.equal(atk({ use: 'ranged', range: 30 }).ranged, true);
     assert.equal(atk({}).ranged, false);
-    // an older sheet's delivery "utility": ranged, hits direct
-    const old = normalizeSheet({ enabled: true, equipment: [sword({ use: 'utility' })], abilities: [{ name: 'Zap', use: 'utility', fx: 'damage', damage: '1d6', dmgType: 'shock', skill: 'Mind' }] });
-    assert.equal(old.equipment[0].blocks[0].use, 'ranged');
-    assert.equal(old.equipment[0].blocks[0].hits, 'direct');
-    const acts = combatActions(old);
-    const zap = acts.find(a => a.name === 'Zap');
-    assert.equal(zap.use, 'ranged');
-    assert.equal(zap.hits, 'direct');
-    assert.equal(acts.find(a => a.name === 'Zap Damage').type, 'shock');
 });
 
 test('the AI writes damage_type and hits direct', () => {
     setRules(CORE_RULES);
-    const sh = sheetFromLLM({ abilities: [{ name: 'Frost', fx: 'damage', damage: '2d6', damage_type: 'cold', hits: 'direct' }, { name: 'Glow', fx: 'heal', damage: '1d6' }] });
+    const sh = sheetFromLLM({ abilities: [{ name: 'Frost', damage: '2d6', damage_type: 'cold', hits: 'direct' }, { name: 'Glow', effects: ['heal 1d6'] }] });
     assert.equal(sh.abilities[0].dmgType, 'cold');
     assert.equal(sh.abilities[0].hits, 'direct');
     assert.equal(sh.abilities[0].use, 'ranged');
-    assert.equal(sh.abilities[1].hits, 'direct', 'a helpful ability is not defended against');
+    assert.equal(sh.abilities[1].hits, 'direct', 'an ability with no damage and no delivery is not defended against');
 });

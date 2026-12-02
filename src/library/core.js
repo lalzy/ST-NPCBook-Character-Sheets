@@ -1,8 +1,7 @@
 // The core library entries: skills, spells (abilities) and traits for the Core rules, put in the libraries once
 // (seedCoreLibraries in store.js). Edit or delete them like your own; a deleted one doesn't come back.
 //
-// Skills are passive: a skill's level is what the combat rolls use (a weapon's "Skill used", a spell's skill,
-// dodge's Athletics). Magic schools are skills too, one per magical damage type: every spell rolls its school.
+// Skills are passive: a skill's level is what the combat rolls use (a weapon's "Skill used", a spell's skill). Magic schools are skills too, one per magical damage type: every spell rolls its school.
 // Abilities are spells only. A spell costs Fatigue (it raises Fatigue): low 1-2, mid 3-5, high 6-9.
 // Summon spells bring in a Bestiary creature by name; the Summoned trait (the temporary effect) makes it vanish.
 
@@ -50,7 +49,7 @@ export const CORE_SKILLS = [
  * defend) · direct (rolled, no defense) · auto (always).
  */
 const spell = (name, school, tier, cost, o = {}) => ({
-  name, kind: 'spell', use: o.use || 'ranged', fx: 'none', aim: o.aim || (o.damage ? 'enemy' : 'ally'),
+  name, kind: 'spell', use: o.use || 'ranged', aim: o.aim || (o.damage ? 'enemy' : 'ally'),
   skill: `${school} Magic`, damage: '', dmgType: '', stat: '', mod: 0, duration: 0,
   resist: o.resist || '', dc: '', save: 'none', defendWith: '', castTime: o.castTime || 0,
   hits: o.hits || (o.damage ? 'roll' : 'auto'), range: o.use === 'melee' ? 0 : (o.range ?? 20), cost, resource: 'Fatigue',
@@ -118,7 +117,7 @@ export const CORE_ABILITIES = [
   spell('Summon Guardian Spirit', 'Holy', 'high', 8, { aim: 'self', effects: 'summon Guardian Spirit, 1, 6', notes: 'A guardian spirit fights for the caster for 6 rounds (a Bestiary creature named Guardian Spirit).' }),
 ];
 
-const trait = (name, effect, effects, kind = '', stats = '', noEarn = false) => ({ name, effect, kind, stats, effects, ...(noEarn ? { noEarn: true } : {}) });
+const trait = (name, effect, effects, kind = '', stats = '', noEarn = false, requires = '') => ({ name, effect, kind, stats, effects, ...(noEarn ? { noEarn: true } : {}), ...(requires ? { requires } : {}) });
 /** A trait a level-up can never give (a creature's nature): non-earnable. */
 const nature = (name, effect, effects, kind = '', stats = '') => trait(name, effect, effects, kind, stats, true);
 
@@ -137,6 +136,7 @@ export const CORE_TRAITS = [
   trait('Combat Reflexes', 'Quick to react: +2 Initiative and an extra minor action each turn.', 'extra-minor', '', 'Initiative +2'),
   trait('Relentless', 'Overwhelming tempo: minor action becomes a second primary action.', 'minor-to-primary'),
   trait('Iron Grip', 'Vice-like hold: +1 Limb Health and cannot be disarmed.', 'no-condition Disarmed', '', 'LimbHealth +1'),
+  trait('Fast Reload', 'Practiced hands: reloading costs one action less (a crossbow: the minor action instead of the primary; a bow: no action).', 'fast-reload', '', '', false, 'skill: Bows >= 60 | skill: Crossbows >= 60'),
   trait('Thick-skinned', 'Dense hide or muscle: +5 Defense and takes half damage from blunt hits.', 'resist blunt', '', 'Defense +5'),
   trait('Tireless', 'Deep stamina reserves: +4 Max Fatigue.', '', '', 'Fatigue +4'),
 

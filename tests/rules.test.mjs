@@ -6,7 +6,7 @@ import { setRules, compute, combatActions, weaponSkill, itemFromText, linkAttack
 
 const RULES = {
     attributes: [{ key: 'Dex', label: 'Dexterity' }, { key: 'Mind', label: 'Mind' }], attrBase: 10, roles: { defaultAttr: 'Dex' },
-    parry: 'floor(skill / 2) + 3', block: 'floor(skill / 2) + 3', dodge: '8', armorClass: '10 + armor', unskilled: 'Dex - 5',
+    defenses: [{ key: 'dodge', label: 'Dodge', formula: '8' }, { key: 'parry', label: 'Parry', from: 'weapon', formula: 'floor(skill / 2) + 3' }, { key: 'block', label: 'Block', from: 'shield', formula: 'floor(skill / 2) + 3' }, { key: 'armorClass', label: 'AC', from: 'passive', formula: '10 + armor' }], unskilled: 'Dex - 5',
 };
 const target = (acts, name) => acts.find(a => a.name === name)?.target;
 

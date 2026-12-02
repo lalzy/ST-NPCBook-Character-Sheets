@@ -1,8 +1,7 @@
 // Registers the character-sheet source with Roll Dice.
 import { EXT_ID } from '../../core/constants.js';
 import { settings } from '../../core/context.js';
-import { rules } from '../../rules/ruleset.js';
-import { normalizeSheet, combatActions, totalDR, compute, role, sheetMacros, armorList, heldOf, holdable, handLabels, wornOf, armorSlots } from '../../engine/index.js';
+import { normalizeSheet, combatActions, totalDR, compute, role, sheetMacros, armorList, heldOf, holdable, handLabels, wornOf, armorSlots, stowedOf, currentEntry } from '../../engine/index.js';
 import { rollDice } from './api.js';
 import { rollablesFor } from './rollables.js';
 import { userSheetData } from '../npcBook/register.js';
@@ -13,14 +12,17 @@ function entryFor(sheet, key, name, prefix, live = {}) {
     return {
         key, name, prefix, rollables: rollablesFor(sheet), combat: combatActions(sheet), dr: totalDR(sheet),
         armor: armorList(sheet), // [{ name, dr, covers }]: worn armor and where ("DR 4 covers torso"), for armor by hit location
-        hp: c.values[role('health')] ?? null, fp: c.values[role('stamina')] ?? null, move: c.move, speed: c.values[role('speed')] ?? null,
+        hp: c.values[role('health')] ?? null, hpName: role('health') || '', fp: c.values[role('stamina')] ?? null, move: c.move, speed: c.values[role('speed')] ?? null,
         ac: c.ac ?? null, // armor class, when the rules define one (passive defense)
         attrs: { ...c.attrVal }, // for resistance rolls
         resources: c.resources, // [{ name, max }]: what abilities spend (FP, mana, slots…)
         macros: sheetMacros(sheet), // [{ name, arg, args, from }]: effect macros in trait / item text, e.g. {{haste}}, {{immunity cold}}
-        macroDefs: rules().macros, // what they do: the home-brew macro definitions of these rules (Combat Mode applies them)
         // the Equipment tab: what it holds now (item names), what its hands are called, and what it could hold
         held: { primary: h.primary, off: h.off }, hands: handLabels(sheet), holdable: holdable(sheet),
+        // what the rules' equipFlag has put away (in the pack): Combat Mode's economy.costs.ready_stowed. [] without one
+        stowed: stowedOf(sheet),
+        // what is left after the last fight (Combat Mode starts the next one from it): { hp, resources: { name: n } }
+        current: currentEntry(sheet),
         // the paperdoll's armor: { [slot key]: item name } and the rules' slots [{ key, label }]
         worn: wornOf(sheet), slots: armorSlots(),
         posture: live.posture || '', // its live posture in NPC Book's scene (Standing, Lying down…): Combat Mode starts a fight in it

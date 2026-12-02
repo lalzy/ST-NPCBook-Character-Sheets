@@ -48,6 +48,14 @@ export function unmetRequires(sheet, requires, vars = {}, first = false) {
     const fvars = { ...c.attrVal, ...(vars || {}) };
     for (const cond of list) {
         if (first && out.length) break;
+        // either / or ("skill: Bows >= 60 | skill: Crossbows >= 60"): met when any one of its parts is
+        const alts = cond.split('|').map(x => x.trim()).filter(Boolean);
+        if (alts.length > 1) {
+            const misses = alts.map(a => unmetRequires(sh, [a], vars, true)[0] || null);
+            if (misses.some(x => !x)) continue;
+            out.push({ cond, reason: `Requires one of: ${alts.join(' or ')}`, need: `one of: ${misses.map(x => x.need).join(', or ')}` });
+            continue;
+        }
         const m = /^(not\s+|!\s*)?(skill|trait|ability|item)\s*:\s*(.+)$/i.exec(cond);
         if (m) {
             const neg = !!m[1];
@@ -96,7 +104,7 @@ function sheetRow(kind, row) {
     const r = copy(row) || {};
     r.name = String(r.name ?? '').trim();
     delete r.auto;
-    if (kind === 'items') { r.equipped = r.equipped !== false; if (!(Number(r.qty) > 0)) r.qty = 1; }
+    if (kind === 'items' && !(Number(r.qty) > 0)) r.qty = 1;
     if (kind === 'skills') { if (!skillAttrs().includes(r.attr)) r.attr = defaultAttr(); if (r.level === undefined) r.level = ''; if (r.points === undefined) r.points = ''; if (r.diff === undefined) r.diff = rules().skillDifficulties[0]?.name || ''; }
     return r;
 }

@@ -8,11 +8,9 @@ import { effectsDatalist } from '../effectsPicker.js';
 import { isLibraryDraft } from '../../library.js';
 import { abilityLevelLabel } from '../labels.js';
 import { isOpen, cardToggle, cardLine, libSaveBtn } from '../cards.js';
-import { abilityEditor, USE_LABEL, HITS_LABEL, SAVE_LABEL, AIM_LABEL, STAT_LABEL, DOES_LABEL } from '../abilityEditor.js';
+import { abilityEditor, USE_LABEL, HITS_LABEL, SAVE_LABEL, AIM_LABEL } from '../abilityEditor.js';
 
-export { USE_LABEL, HITS_LABEL, SAVE_LABEL, AIM_LABEL, STAT_LABEL };
-/** Older name of the effect labels (Combat Mode-style fx words). */
-export const FX_LABEL = { ...DOES_LABEL, heal: 'Restore health', fp: 'Restore stamina', none: 'No automatic effect' };
+export { USE_LABEL, HITS_LABEL, SAVE_LABEL, AIM_LABEL };
 
 /** A Damage type field: any word, with the rules' damage types offered. */
 export const dmgTypeField = (value, cls, attrs) => `<input class="text_pole ${cls}" ${attrs} value="${esc(value ?? '')}" list="gs-dmgtypes" placeholder="${esc(damageTypes()[0] || 'e.g. fire')}">`;
@@ -46,9 +44,9 @@ const abilityRow = (data) => (a, i) => {
 export const abilities = (data, c) => `
           <section>
             <h5>Abilities <span class="gs-dim">spells, psionics, powers…</span></h5>
-            ${c.abilities.map(abilityRow(data)).join('') || emptyRow('None. Abilities are spells, psionics, powers or natural attacks that are not inventory items. Add only the blocks an ability needs: a cost, its success roll, what it does (damage, restore, buff…), a DC, a story note…')}
+            ${c.abilities.map(abilityRow(data)).join('') || emptyRow('None. Abilities are spells, psionics, powers or natural attacks that are not inventory items. Add only the blocks an ability needs: a cost, its success roll, what it does (its effects), a DC, a story note…')}
             ${effectsDatalist()}
             ${dmgTypesDatalist()}
-            ${isLibraryDraft(data) ? '' : '<button class="menu_button gs-libadd" data-kind="abilities" title="Search the abilities library"><i class="fa-solid fa-magnifying-glass"></i> + From library</button>'}
-            <button class="menu_button gs-add" data-list="abilities">+ New ability</button>
+            <button class="menu_button gs-add" data-list="abilities" title="A new ability, made here">+ Create ability</button>
+            ${isLibraryDraft(data) ? '' : '<button class="menu_button gs-libadd" data-kind="abilities" title="Pick from the abilities library">+ Ability</button>'}
           </section>`;

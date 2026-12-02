@@ -92,7 +92,7 @@ export function setWorn(sheet, key, name) {
     return wornOf(sheet);
 }
 
-/** Armor that goes in slots is equipped exactly while worn (the Inventory's Equipped box follows the paperdoll). */
+/** Armor that goes in slots is in use exactly while worn: its stored `equipped` follows the paperdoll. */
 export function syncEquipped(sheet) {
     const w = wornOf(sheet);
     const on = new Set(Object.values(w).filter(Boolean).map(lc));

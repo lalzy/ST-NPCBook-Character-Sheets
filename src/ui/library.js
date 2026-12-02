@@ -1,6 +1,7 @@
-// The items and abilities libraries in the UI: "Add item" / "+ From library" on a sheet (search the library), the
+// The items and abilities libraries in the UI: "+ Item" / "+ Skill" / "+ Ability" / "+ Trait" on a sheet (search the library), the
 // save-to-library button on a sheet row, the library editors (the sheet's own Abilities / Inventory editor on the
 // library's list) and import / export.
+import { shieldPopup, shieldNewest, confirmShielded } from './popupShield.js';
 import { normalizeSheet, itemBlocks, defaultAttr, rules } from '../engine/index.js';
 import { esc } from '../utils/html.js';
 import { TITLE } from '../core/constants.js';
@@ -28,7 +29,7 @@ function download(obj, filename) {
 function entryLine(kind, r) {
     if (kind === 'traits') return [r.kind === 'negative' ? 'negative' : 'positive', r.stats, r.effects, r.effect].filter(Boolean).map(String).join(' · ');
     if (kind === 'skills') return [r.attr, r.diff, r.stats, r.effects, r.effect].filter(Boolean).map(String).join(' · ');
-    if (kind === 'abilities') return [r.kind, r.fx && r.fx !== 'none' ? r.fx : '', r.damage, r.use, r.cost ? `${r.cost} ${r.resource || ''}`.trim() : '', r.effects].filter(Boolean).map(String).join(' · ');
+    if (kind === 'abilities') return [r.kind, r.damage, r.use, r.cost ? `${r.cost} ${r.resource || ''}`.trim() : '', r.effects].filter(Boolean).map(String).join(' · ');
     const parts = [r.category];
     for (const b of itemBlocks(r)) {
         if (b.type === 'attack') parts.push(`${b.damage || 'attack'} ${b.use || 'melee'}${Number(b.range) > 0 ? ` ${b.range}` : ''}`);
@@ -58,6 +59,7 @@ export async function pickFromLibrary(kind, sheet, onAdd, onRemove, canAdd) {
         <small class="gs-dim">${library(kind).length ? `Click to add a copy to this sheet. Edit the library in Extensions → ${TITLE}.` : `The ${K.label.toLowerCase()} is empty. Fill it in Extensions → ${TITLE}, or save a row from a sheet with its bookmark button.`}</small>
       </div>`;
     const popup = new c.Popup(html, c.POPUP_TYPE.TEXT, '', { okButton: 'Done', wide: true, allowVerticalScrolling: true });
+    shieldPopup(popup.dlg);
     const showing = popup.show();
     const dlg = popup.dlg;
     // traits, skills and abilities are on a sheet once (Add ↔ Remove, from what the sheet has); items can be added again
@@ -94,7 +96,7 @@ export async function pickFromLibrary(kind, sheet, onAdd, onRemove, canAdd) {
         const data = live();
         if (canAdd && !canAdd(row)) return;
         if (!Array.isArray(data[K.list])) data[K.list] = [];
-        if (kind === 'items') { row.equipped = true; linkAttackSkills(data, [row]); }
+        if (kind === 'items') linkAttackSkills(data, [row]);
         data[K.list].push(row);
         onAdd?.(row);
         if (kind !== 'items') { render(); return; }
@@ -112,7 +114,7 @@ export async function saveToLibrary(kind, row) {
     const name = String(row?.name ?? '').trim();
     if (!name) { toastr.warning(`Give the ${K.one} a name first.`, TITLE); return false; }
     if (libraryEntry(kind, name)) {
-        const ok = await ctx().Popup.show.confirm(K.label, `The ${K.label.toLowerCase()} already has "${esc(name)}". Replace it with this one?`);
+        const ok = await confirmShielded(ctx().Popup, K.label, `The ${K.label.toLowerCase()} already has "${esc(name)}". Replace it with this one?`);
         if (!ok) return false;
     }
     const r = putLibraryEntry(kind, row);
@@ -132,10 +134,11 @@ export async function editLibrary(kind, renderSection) {
     const html = `
       <div class="gs-libedit">
         <h3>${K.label}</h3>
-        <small class="gs-dim">${kind === 'items' ? 'Items you can add to any sheet with Add item. Each is built from blocks, like on a sheet.' : kind === 'traits' ? 'Traits you can add to any sheet with + From library: their stats count on the sheet, their effects in a fight.' : 'Abilities you can add to any sheet with + From library.'} Levels shown here are for an empty sheet.</small>
+        <small class="gs-dim">${kind === 'items' ? 'Items you can add to any sheet with + Item. Each is built from blocks, like on a sheet.' : kind === 'traits' ? 'Traits you can add to any sheet with + From library: their stats count on the sheet, their effects in a fight.' : 'Abilities you can add to any sheet with + From library.'} Levels shown here are for an empty sheet.</small>
         <div class="gs-libhost gs-sheet"></div>
       </div>`;
     const popup = new c.Popup(html, c.POPUP_TYPE.CONFIRM, '', { okButton: 'Save', cancelButton: 'Cancel', wide: true, large: true, allowVerticalScrolling: true });
+    shieldPopup(popup.dlg);
     const showing = popup.show();
     renderSection($(popup.dlg.querySelector('.gs-libhost')), draft);
     const result = await showing;
@@ -150,8 +153,8 @@ export async function editLibrary(kind, renderSection) {
 const BLANK = {
     traits: () => ({ name: '', effect: '', kind: '', stats: '', effects: '', requires: '' }),
     skills: () => ({ name: '', attr: defaultAttr(), level: '', points: '', diff: rules().skillDifficulties[0]?.name || '', effect: '', stats: '', effects: '', requires: '' }),
-    abilities: () => ({ name: '', kind: '', use: '', fx: 'none', aim: '', skill: '', damage: '', stat: '', mod: 0, duration: 0, resist: '', dc: '', save: 'none', defendWith: '', castTime: 0, hits: 'roll', range: 0, cost: 0, resource: '', effect: '', requires: '' }),
-    items: () => ({ name: '', qty: 1, weight: 0, value: 0, category: '', equipped: true, effect: '', blocks: [] }),
+    abilities: () => ({ name: '', kind: '', use: '', aim: '', skill: '', damage: '', resist: '', dc: '', save: 'none', defendWith: '', castTime: 0, hits: 'roll', range: 0, cost: 0, resource: '', effect: '', requires: '' }),
+    items: () => ({ name: '', qty: 1, weight: 0, value: 0, category: '', effect: '', blocks: [] }),
 };
 
 /**
@@ -171,6 +174,7 @@ export async function createLibraryEntry(kind, renderSection) {
         <div class="gs-libhost gs-sheet"></div>
       </div>`;
     const popup = new c.Popup(html, c.POPUP_TYPE.CONFIRM, '', { okButton: 'Save', cancelButton: 'Cancel', wide: true, large: true, allowVerticalScrolling: true });
+    shieldPopup(popup.dlg);
     const showing = popup.show();
     renderSection($(popup.dlg.querySelector('.gs-libhost')), draft);
     if (await showing !== c.POPUP_RESULT.AFFIRMATIVE) return null;
@@ -178,7 +182,7 @@ export async function createLibraryEntry(kind, renderSection) {
     if (!rows.length) { toastr.warning(`The ${K.one} needs a name.`, TITLE); return null; }
     for (const r of rows) {
         if (libraryEntry(kind, r.name)) {
-            const ok = await c.Popup.show.confirm(K.label, `The ${K.label.toLowerCase()} already has "${esc(r.name)}". Replace it with this one?`);
+            const ok = await confirmShielded(c.Popup, K.label, `The ${K.label.toLowerCase()} already has "${esc(r.name)}". Replace it with this one?`);
             if (!ok) continue;
         }
         putLibraryEntry(kind, r);
@@ -213,7 +217,7 @@ export function bindLibraryBlock(el, kind, renderSection) {
     el.on('click', '.gs-lib-export', () => download(exportLibrary(kind), `${kind}-library.json`));
     el.on('click', '.gs-lib-import', () => el.find('.gs-lib-file').trigger('click'));
     el.on('click', '.gs-lib-restore', async () => {
-        const ok = await ctx().Popup.show.confirm(K.label, `Restore the default ${kind}? Missing ones are added and changed ones are reset. Your own ${kind} are kept.`);
+        const ok = await confirmShielded(ctx().Popup, K.label, `Restore the default ${kind}? Missing ones are added and changed ones are reset. Your own ${kind} are kept.`);
         if (!ok) return;
         const r = restoreCoreLibrary(kind);
         count();
@@ -225,7 +229,7 @@ export function bindLibraryBlock(el, kind, renderSection) {
         if (!file) return;
         try {
             const json = JSON.parse(await file.text());
-            const keep = library(kind).length ? await ctx().Popup.show.confirm(K.label, `Keep the ${kind} you already have when the file has one of the same name? (No: the file's replaces yours.)`) : false;
+            const keep = library(kind).length ? await confirmShielded(ctx().Popup, K.label, `Keep the ${kind} you already have when the file has one of the same name? (No: the file's replaces yours.)`) : false;
             const r = importLibrary(kind, json, keep ? 'keep' : 'merge');
             count();
             toastr.success(`${K.label}: ${r.added} added${r.replaced ? `, ${r.replaced} replaced` : ''}${r.kept ? `, ${r.kept} kept` : ''}.`, TITLE);

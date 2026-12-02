@@ -1,10 +1,10 @@
 // window.NPCBookSheet: what other extensions (Combat Mode, Progression) may read and change on a scene character's sheet.
 // key: 'user' (you) or an NPC id, as in the Roll Dice character entries this sheet sends.
-// v1: getHeld, setHeld, setAttackCharges. v2: getSheet, getComputed, getRules, getLibrary, canAcquire, getRequirements, applyChanges
+// v1: getHeld, setHeld, setAttackCharges. v2.1: setCurrent, setItemQty, setItemCharges (Combat Mode, after a fight). v2.2: setLoadedWith. v2: getSheet, getComputed, getRules, getLibrary, canAcquire, getRequirements, applyChanges
 // (+ setAttr, setSkill, addTrait, addAbility), skillLevelFor, skillPointsFor, openCreator, and the npcbooksheet:changed event.
 // v2 writes go to this chat's copy (an NPC's instance, your chat copy cloned from the persona's on first write), so a
 // swipe or a deleted message rolls them back; library cards are never changed.
-import { normalizeSheet, heldOf, holdable, handLabels, setHeld as putHeld, combatActions, compute, rules, secondaryList, skillsUsePoints, skillAttrs, resourceNames, restoreTypes, relativeLevel, pointsForRelative, skillBaseLevel, canTake, applyPatch, parseRequires, isEarnable, wornOf, setWorn as putWorn, armorSlots } from '../engine/index.js';
+import { normalizeSheet, heldOf, holdable, handLabels, setHeld as putHeld, combatActions, compute, rules, secondaryList, skillsUsePoints, skillAttrs, resourceNames, relativeLevel, pointsForRelative, skillBaseLevel, canTake, applyPatch, parseRequires, isEarnable, wornOf, setWorn as putWorn, armorSlots, setCurrent as putCurrent, setLoadedWith as putLoadedWith } from '../engine/index.js';
 import { sheetOfKey, storeSheetOfKey } from './npcBook/register.js';
 import { LIBRARY_KINDS, library, libraryEntry, libraryScopeId } from '../library/store.js';
 import { createLibraryEntry } from '../ui/library.js';
@@ -49,6 +49,56 @@ export function setAttackCharges(key, item, attack, left) {
     return !!storeSheetOfKey(f, data);
 }
 
+/**
+ * What is left after a fight: { [health key or resource name]: value } (Combat Mode, on End & send summary). Stored on
+ * the sheet until it is restored; the next fight starts from it. Returns the stored values, or null.
+ */
+export function setCurrent(key, values = {}) {
+    const f = sheetOfKey(key, { chat: true });
+    if (!f) return null;
+    const data = normalizeSheet(f.data);
+    const out = putCurrent(data, values);
+    return storeSheetOfKey(f, data) ? copy(out) : null;
+}
+
+/** An inventory item's quantity after a fight (ammo shot, potions drunk): 0 keeps the item at 0. Returns true when stored. */
+export function setItemQty(key, item, qty) {
+    const f = sheetOfKey(key, { chat: true });
+    if (!f) return false;
+    const data = normalizeSheet(f.data);
+    const e = data.equipment.find(x => String(x.name || '').trim().toLowerCase() === String(item || '').trim().toLowerCase());
+    if (!e) return false;
+    e.qty = Math.max(0, Math.floor(Number(qty) || 0));
+    return !!storeSheetOfKey(f, data);
+}
+
+/** Charges left in an item's Uses / charges block (`name`, default the first) after a fight. Returns true when stored. */
+export function setItemCharges(key, item, name, left) {
+    const f = sheetOfKey(key, { chat: true });
+    if (!f) return false;
+    const data = normalizeSheet(f.data);
+    const e = data.equipment.find(x => String(x.name || '').trim().toLowerCase() === String(item || '').trim().toLowerCase());
+    const blocks = (Array.isArray(e?.blocks) ? e.blocks : []).filter(b => b?.type === 'charges');
+    const b = blocks.find(x => String(x.name || 'Charges').trim().toLowerCase() === String(name || '').trim().toLowerCase()) || (name ? null : blocks[0]);
+    if (!b || String(b.left ?? '') === '') return false; // unlimited stays unlimited
+    b.left = Math.max(0, Math.floor(Number(left) || 0));
+    return !!storeSheetOfKey(f, data);
+}
+
+/**
+ * What weapon `item` is loaded with for ammo type `type` (Combat Mode, after a fight: the ammo last loaded), so the
+ * sheet's "Loaded with" list and the next fight start with it. Returns true when stored.
+ */
+export function setLoadedWith(key, item, type, ammo) {
+    const f = sheetOfKey(key, { chat: true });
+    if (!f) return false;
+    const data = normalizeSheet(f.data);
+    const e = data.equipment.find(x => String(x.name || '').trim().toLowerCase() === String(item || '').trim().toLowerCase());
+    if (!e || !String(type || '').trim()) return false;
+    putLoadedWith(e, type, ammo);
+    return !!storeSheetOfKey(f, data);
+}
+
 /** What a character wears (the paperdoll): { slots: [{ key, label }], worn: { [slot key]: item name } }, or null. */
 export function getWorn(key) {
     const f = sheetOfKey(key);
@@ -72,7 +122,7 @@ export function getSheet(key) {
     return f?.data?.enabled ? copy(f.data) : null;
 }
 
-/** compute(sheet): attrs, values (secondary), bases, skills (level / points / diff), abilities, lift, dodge, move, resources… */
+/** compute(sheet): attrs, values (secondary), bases, skills (level / points / diff), abilities, lift, defenses (self and passive), move, resources… */
 export function getComputed(key) {
     const f = sheetOfKey(key);
     return f?.data?.enabled ? copy(compute(f.data)) : null;
@@ -94,7 +144,7 @@ export function getRules() {
         hpRoll: r.hpRoll,
         attrBase: r.attrBase,
         abilityKinds: r.abilityKinds,
-        restoreTypes: restoreTypes(),
+        equipFlag: r.equipFlag, // the per-item carry state ({ label, on, off, default }), or null
         skillBase: r.skillBase,
     });
 }
@@ -168,7 +218,7 @@ export function openCreator(kind) {
 export function exposeSheetApi() {
     window.NPCBookSheet = {
         apiVersion: SHEET_API_VERSION,
-        getHeld, setHeld, setAttackCharges, getWorn, setWorn,
+        getHeld, setHeld, setAttackCharges, setCurrent, setItemQty, setItemCharges, setLoadedWith, getWorn, setWorn,
         getSheet, getComputed, getRules, getLibrary, canAcquire, getRequirements, skillLevelFor, skillPointsFor, skillBaseFor,
         applyChanges, setAttr, setSkill, addTrait, addAbility, openCreator,
     };

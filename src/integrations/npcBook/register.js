@@ -64,7 +64,7 @@ const definition = () => ({
     transformInstructions,
     fromTracker,
     sceneButton,
-    // The Inventory tab on the scene cards (NPC Book API 14): Equipped (the paperdoll) | Inventory (the items)
+    // The Inventory tab on the scene cards (NPC Book API 14): Worn & held (the paperdoll) | Inventory (the items)
     sceneTabs: [{ id: 'inventory', label: 'Inventory', icon: 'fa-box-open', kinds: ['char', 'user'], wide: true, render: renderInventoryTabFor }],
 });
 

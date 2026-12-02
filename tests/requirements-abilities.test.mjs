@@ -2,7 +2,7 @@
 // types, the [+] ability editor, and the Inventory tab's helpers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setRules, rules, abilityKinds, parseRequires, requiresText, checkRequires, canTake, restoreTypes, restoreFx, restoreOf, computeAbilities, compute } from '../src/engine/index.js';
+import { setRules, rules, abilityKinds, parseRequires, requiresText, checkRequires, canTake, computeAbilities, compute } from '../src/engine/index.js';
 import { CORE_RULES } from '../src/core/core.js';
 import { CORE_TRAITS } from '../src/library/core.js';
 import { resetLibraries, putLibraryEntry } from '../src/library/store.js';
@@ -40,35 +40,30 @@ test('a non-earnable trait is never offered by canAcquire', () => {
     for (const n of ['Undead', 'Construct', 'Summoned', 'Short-lived']) assert.equal(CORE_TRAITS.find(t => t.name === n).noEarn, true, n);
 });
 
-test('ability kinds and restore types come from the rules', () => {
+test('ability kinds come from the rules', () => {
     setRules(CORE_RULES);
     assert.deepEqual(abilityKinds(), ['spell', 'prayer', 'power', 'innate']);
-    assert.deepEqual(restoreTypes(), ['Health', 'Fatigue']);
-    assert.equal(restoreFx('Health'), 'heal');
-    assert.equal(restoreFx('fatigue'), 'fp');
-    setRules({ ...CORE_RULES, restoreTypes: [], resources: [{ name: 'Fatigue', max: 'Fatigue' }, { name: 'Mana', max: '10' }] });
-    assert.deepEqual(restoreTypes(), ['Health', 'Fatigue', 'Mana']);
-    assert.equal(restoreFx('Mana'), 'none');
     setRules({ abilityKinds: [' spell ', 'Spell', '', 'prayer'] });
     assert.deepEqual(rules().abilityKinds, ['spell', 'prayer']);
 });
 
-test('restore abilities: the type rides along; other types are narrated', () => {
-    setRules({ ...CORE_RULES, resources: [{ name: 'Fatigue', max: 'Fatigue' }, { name: 'Mana', max: '10' }], restoreTypes: ['Health', 'Fatigue', 'Mana'] });
-    const [heal, mana] = computeAbilities([
-        { name: 'Mend', fx: 'heal', restore: 'Health', damage: '1d6' },
-        { name: 'Focus', fx: 'none', restore: 'Mana', damage: '2' },
+test('an ability does things only through its effects: no fx, its own damage dice are sent', () => {
+    setRules(CORE_RULES);
+    const [mend, bolt] = computeAbilities([
+        { name: 'Mend', aim: 'ally', effects: 'heal 1d6' },
+        { name: 'Bolt', damage: '2d6', dmgType: 'fire' },
     ], [], { Body: 5, Mind: 5, Personality: 5 }, null, null);
-    assert.equal(heal.fxText, 'heal 1d6 Health');
-    assert.equal(mana.fxText, 'restore 2 Mana');
-    assert.equal(restoreOf({ fx: 'fp' }), 'Fatigue');
+    assert.equal(mend.fx, undefined);
+    assert.equal(mend.dmg, null);
+    assert.equal(mend.aim, 'ally');
+    assert.equal(bolt.aim, 'enemy');
+    assert.equal(bolt.dmg.n, 2);
 });
 
 test('the Wish example: name, kind, cast time, success roll, DC, story note', () => {
     setRules(CORE_RULES);
-    const wish = { name: 'Wish', kind: 'spell', castTime: 1, skill: 'Mind', dc: '25', fx: 'none', use: '', effect: 'The caster summons a genie and asks it to do what they say.' };
+    const wish = { name: 'Wish', kind: 'spell', castTime: 1, skill: 'Mind', dc: '25', use: '', effect: 'The caster summons a genie and asks it to do what they say.' };
     const [a] = compute({ ...base(), abilities: [wish] }).abilities;
-    assert.equal(a.fx, 'none');
     assert.equal(a.dc, 25);
     assert.equal(a.level, 5); // rolled against Mind
 });
@@ -77,9 +72,9 @@ test('the editor shows only the blocks an ability has', async () => {
     setRules(CORE_RULES);
     resetLibraries();
     globalThis.$ = undefined;
-    const { abilityEditor, doesOf, setDoes } = await import('../src/ui/sheet/abilityEditor.js');
+    const { abilityEditor } = await import('../src/ui/sheet/abilityEditor.js');
     const bind = (f) => `class="text_pole gs-f" data-list="abilities" data-field="${f}"`;
-    const wish = { name: 'Wish', kind: 'spell', castTime: 1, skill: 'Mind', dc: '25', fx: 'none', use: '', effect: 'genie' };
+    const wish = { name: 'Wish', kind: 'spell', castTime: 1, skill: 'Mind', dc: '25', use: '', effect: 'genie' };
     const html = abilityEditor(wish, bind, { mode: 'row', i: 0, level: '25', buttons: '', pools: [['Fatigue', 'Fatigue']], data: { skills: [], abilities: [wish] }, list: 'abilities' });
     for (const k of ['success', 'dc', 'notes']) assert.match(html, new RegExp(`gs-ab-${k}"`), k);
     for (const k of ['cost', 'does', 'damage', 'target', 'delivery', 'resist', 'hits', 'save', 'effects']) assert.doesNotMatch(html, new RegExp(`gs-ab-${k}"`), k);
@@ -89,15 +84,11 @@ test('the editor shows only the blocks an ability has', async () => {
     globalThis.window = globalThis.window || {};
     const { CORE_EFFECTS } = await import('../../NPC-Book-Combat/src/core/core.js').catch(() => ({}));
     const prev = window.CombatMode;
-    window.CombatMode = { effects: { list: () => (CORE_EFFECTS || []).map(e => ({ ...e })), has: (n) => (CORE_EFFECTS || []).some(e => e.name === n) } };
-    const heal = { name: 'Heal', fx: 'none', effects: 'heal 2d6' };
+    window.CombatMode = { effects: { version: 2, list: () => (CORE_EFFECTS || []).map(e => ({ ...e })), has: (n) => (CORE_EFFECTS || []).some(e => e.name === n) } };
+    const heal = { name: 'Heal', effects: 'heal 2d6' };
     const hh = abilityEditor(heal, bind, { mode: 'row', i: 0, level: '', pools: [], data: { skills: [] } });
     assert.match(hh, /gs-fxname/);
     if (CORE_EFFECTS) { assert.match(hh, /gs-ab-success"/); assert.match(hh, /gs-ab-target"/); }
-    // older abilities: Does (older) block with a convert button
-    const old = { name: 'Bolt', use: 'ranged', damage: '1d6', fx: 'damage' };
-    assert.equal(doesOf(old), 'damage');
-    assert.match(abilityEditor(old, bind, { mode: 'row', i: 0, level: '', pools: [], data: { skills: [] } }), /gs-ab-does"/);
     window.CombatMode = prev;
 });
 
@@ -125,7 +116,7 @@ test('inventory tab: category filter and sort orders', async () => {
     assert.deepEqual(shownItems(sh, '', 'value').map(x => x.i), [1, 0, 2]);
 });
 
-test('magic: schools need Magic Capacity, spells need their school at the tier level; older stored copies are upgraded', async () => {
+test('magic: schools need Magic Capacity, spells need their school at the tier level', async () => {
     setRules(CORE_RULES);
     resetLibraries();
     const { CORE_SKILLS, CORE_ABILITIES, MAGIC_TRAIT, SPELL_TIER_SKILL } = await import('../src/library/core.js');
@@ -147,13 +138,6 @@ test('magic: schools need Magic Capacity, spells need their school at the tier l
     assert.equal(canTake({ ...low, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 45 }] }, 'abilities', fireball).allowed, true);
     // immaterial is a creature nature, never earned
     assert.equal(CORE_TRAITS.find(t => t.name === 'Immaterial').effects, 'immaterial');
-    // an older stored Fireball (fx damage, no requires) is upgraded once, keeping the rest
-    const store = await import('../src/library/store.js');
-    store.useLibraryScope('builtin:core');
-    store.putLibraryEntry('abilities', { name: 'Fireball', fx: 'damage', damage: '2d6', dmgType: 'fire', effects: 'blast 2; burn', range: 30 });
-    store.seedCoreLibraries();
-    const fb = store.library('abilities').find(a => a.name === 'Fireball');
-    assert.deepEqual([fb.fx, fb.damage, fb.effects, fb.requires, fb.range], ['none', '', 'damage 2d6 damage-fire; blast 2; burn', 'skill: Fire Magic >= 20', 30]);
 });
 
 test('a new skill starts at 20 (Core), never with its attribute; the attribute only changes the roll', async () => {
@@ -196,7 +180,7 @@ test('skill roll modifiers change the roll, not the stat; cards and the library 
     assert.equal(combatActions(sh).find(x => x.name === 'Athletics').target, 35);
     const { differsFromLibrary } = await import('../src/ui/sheet/cards.js');
     const store = await import('../src/library/store.js');
-    const fb = { name: 'Fireball', kind: 'spell', effects: 'damage 2d6 damage-fire', fx: 'none' };
+    const fb = { name: 'Fireball', kind: 'spell', effects: 'damage 2d6 damage-fire' };
     assert.equal(differsFromLibrary('abilities', fb), true, 'not in the library');
     store.putLibraryEntry('abilities', fb);
     assert.equal(differsFromLibrary('abilities', { ...fb }), false, 'same as the library');

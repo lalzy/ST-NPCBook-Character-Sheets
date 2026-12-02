@@ -113,13 +113,13 @@ export function effectOwner(el, data) {
 
 /** Wire the effect blocks (delegated; once per host). */
 /** Effects that help whoever they land on: an ability that picks one first aims at an ally, others at an enemy. */
-export const FRIENDLY_EFFECTS = ['heal', 'rest', 'revive', 'cure', 'regeneration', 'resist', 'immune', 'no-condition', 'shield', 'haste', 'armor-buff', 'invisible', 'first-aid', 'temporary'];
 const isAbility = (o, data) => o?.type === 'ability' || (data?.abilities || []).includes(o);
-/** An ability with no target yet takes one from the first effect that asks for a target. */
+/** An ability with no target yet takes one from the first effect that asks for a target (the effect's ui.aim, else enemy). */
 export function aimFromEffect(o, name, map = effectMap()) {
     if (o.aim) return;
-    if (!(map?.get(name)?.ui?.uses || []).includes('target')) return;
-    o.aim = FRIENDLY_EFFECTS.includes(name) ? 'ally' : 'enemy';
+    const ui = map?.get(name)?.ui;
+    if (!(ui?.uses || []).includes('target')) return;
+    o.aim = ui.aim || 'enemy';
 }
 
 export function bindEffectBlocks(host, data, draw) {

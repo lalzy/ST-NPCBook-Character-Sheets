@@ -1,8 +1,8 @@
 // Effect macros written into trait, item or ability text, e.g. "Haste {{extra-turn}}", "{{extra-turn:2}}", "{{haste}}" or
-// "{{immunity cold}}". The sheet only collects them; what each one does comes from the macro definitions in the rules
-// (this sheet's rules `macros`, and Combat Mode's rules pack `macros`), and Combat Mode applies them.
+// "{{immunity cold}}". The sheet only collects them; what each one does comes from
+// Combat Mode's effects library, and Combat Mode applies them.
 import { normalizeSheet } from './sheet.js';
-import { itemBlocks } from './items.js';
+import { itemBlocks, isAmmo } from './items.js';
 
 // {{name}} · {{name:arg}} · {{name=arg}} · {{name arg1 arg2}}
 const MACRO_RX = /\{\{\s*([a-z][a-z0-9-]*)(?:\s*[:=]\s*([^}]*?)|\s+([^}]*?))?\s*\}\}/gi;
@@ -58,7 +58,8 @@ export function sheetMacros(sheet) {
     for (const t of sh.skills) for (const m of effectsIn(t?.effects)) out.push({ ...m, from: String(t.name || ''), row: 'trait' });
     for (const e of sh.equipment) {
         const item = String(e.name || '').trim();
-        for (const m of rowMacros(e)) out.push({ ...m, from: item, row: 'item' });
+        // ammo (an item with an ammo type): its effects go on the shot it is loaded in (sent with the weapon's ammo), not on the carrier
+        if (!isAmmo(e)) for (const m of rowMacros(e)) out.push({ ...m, from: item, row: 'item' });
         const blocks = itemBlocks(e);
         const attacks = blocks.filter(x => x.type === 'attack');
         attacks.forEach((b, k) => {

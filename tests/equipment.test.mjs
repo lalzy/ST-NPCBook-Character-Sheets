@@ -1,4 +1,4 @@
-// What a character holds (the Equipment tab): primary hand / off-hand, hands per item. Names are made up.
+// What a character holds (the Equipment tab): primary hand / off-hand (weapons and shields), hands per item. Names are made up.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setRules, rules, normalizeSheet, heldOf, holdable, handLabels, setHeld, sheetFromLLM, itemHands } from '../src/engine/index.js';
@@ -11,14 +11,14 @@ const sheet = (held, extra = []) => normalizeSheet({ enabled: true, held, equipm
 test('held: items in hand are checked against what is carried; two-handed fills both hands', () => {
     setRules({});
     assert.deepEqual(heldOf(sheet({ primary: 'shortsword', off: 'Dagger' })), { primary: 'Shortsword', off: 'Dagger', twoHanded: false });
-    assert.equal(heldOf(sheet({ primary: 'Shortsword', off: 'Shield' })).off, '', 'only weapons are held: not a shield');
+    assert.equal(heldOf(sheet({ primary: 'Shortsword', off: 'Shield' })).off, 'Shield', 'a shield is held (it only blocks while held)');
     assert.equal(heldOf(sheet({ primary: 'Lantern' })).primary, '', 'nor any other item');
     assert.deepEqual(heldOf(sheet({ primary: 'Greatbow', off: 'Shield' })), { primary: 'Greatbow', off: '', twoHanded: true });
     assert.equal(heldOf(sheet({ off: 'Greatbow' })).off, '', 'a two-handed item does not fit the off-hand');
     assert.equal(heldOf(sheet({ primary: 'Rope' })).primary, '', 'not carried (qty 0)');
     assert.equal(heldOf(sheet({ primary: 'Dagger', off: 'Dagger' })).off, '', 'one dagger cannot be in both hands');
     assert.equal(heldOf(sheet({ primary: 'Knife', off: 'Knife' }, [{ name: 'Knife', qty: 2, blocks: atk() }])).off, 'Knife', 'a pair can');
-    assert.deepEqual(holdable(sheet({})).map(x => x.name), ['Shortsword', 'Dagger', 'Greatbow']);
+    assert.deepEqual(holdable(sheet({})).map(x => x.name), ['Shortsword', 'Shield', 'Dagger', 'Greatbow']);
     assert.equal(itemHands({}), 1);
     const s = sheet({});
     setHeld(s, { primary: 'Greatbow', off: 'Dagger' });

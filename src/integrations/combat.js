@@ -1,19 +1,19 @@
 // Combat Mode, when it is installed: its effects library (window.CombatMode.effects) is where every effect is defined.
 // The sheet then picks effects by name; without Combat Mode the effects fields stay free text.
 
-/** Combat Mode's effects API, or null when Combat Mode (version 3+) isn't loaded. */
+/** Combat Mode's effects API, or null when Combat Mode isn't loaded. Throws when it is loaded without one (too old). */
 export function combatEffects() {
-    try {
-        const fx = globalThis.window?.CombatMode?.effects;
-        return fx && typeof fx.list === 'function' && typeof fx.has === 'function' ? fx : null;
-    } catch { return null; }
+    const cm = globalThis.window?.CombatMode;
+    if (!cm) return null;
+    if (!cm.effects || Number(cm.effects.version) < 2) throw new Error('The character sheet needs Combat Mode with effects API 2 or newer.');
+    return cm.effects;
 }
 
 /** The effects library as [{ name, text, params, aliases }], or null without Combat Mode. */
 export function effectLibrary() {
     const fx = combatEffects();
     if (!fx) return null;
-    try { return fx.list() || []; } catch { return []; }
+    return fx.list();
 }
 
 /** One effects entry ("name args") split into its name and the rest. */

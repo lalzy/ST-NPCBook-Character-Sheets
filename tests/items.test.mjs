@@ -5,8 +5,10 @@ import { setRules, compute, combatActions, toXml, armorList, totalDR, spendUse, 
 
 const RULES = {
     attributes: [{ key: 'Dex', label: 'Dexterity' }, { key: 'Mind', label: 'Mind' }], attrBase: 10, roles: { defaultAttr: 'Dex' },
-    parry: 'floor(skill / 2) + 3', block: 'floor(skill / 2) + 3', dodge: '8', armorClass: '10 + armor', unskilled: 'Dex - 5',
+    defenses: [{ key: 'dodge', label: 'Dodge', formula: '8' }, { key: 'parry', label: 'Parry', from: 'weapon', formula: 'floor(skill / 2) + 3' }, { key: 'block', label: 'Block', from: 'shield', formula: 'floor(skill / 2) + 3' }, { key: 'armorClass', label: 'AC', from: 'passive', formula: '10 + armor' }], unskilled: 'Dex - 5',
 };
+// the same rules with a carry state per item (equipFlag): an item can be put away in the pack
+const FLAG_RULES = { ...RULES, equipFlag: { label: 'Ready', on: 'At hand', off: 'In the pack' } };
 const find = (acts, name) => acts.find(a => a.name === name);
 
 const sheet = () => ({
@@ -23,7 +25,7 @@ const sheet = () => ({
         { name: 'Greaves', qty: 1, blocks: [{ type: 'defense', kind: 'armor', value: 2, slots: 'legs' }] },
         { name: 'Spare helm', qty: 1, equipped: false, blocks: [{ type: 'defense', kind: 'armor', value: 3, slots: 'head' }] },
         { name: 'Oak Wand', qty: 1, category: 'wand', blocks: [
-            { type: 'ability', name: 'Fireball', roll: 'fixed', level: '15', fx: 'damage', use: 'utility', damage: '8d6', range: 150, cost: 1, resource: 'charges:Charges' },
+            { type: 'ability', name: 'Fireball', roll: 'fixed', level: '15', use: 'ranged', hits: 'direct', damage: '8d6', range: 150, cost: 1, resource: 'charges:Charges' },
             { type: 'charges', name: 'Charges', left: 1, max: 7 },
         ] },
         { name: 'Ring of Mind', qty: 1, blocks: [{ type: 'modifier', amount: 2, target: 'attr:Mind', when: 'equipped' }, { type: 'modifier', amount: 1, target: 'dodge', when: 'carried' }] },
@@ -59,12 +61,33 @@ test('out of ammo: the attack is left out; spendUse subtracts ammo and charges',
     assert.equal(find(combatActions(sh), 'Fireball (Oak Wand)'), undefined, 'no charges left');
 });
 
-test('armor slots: each worn piece is sent with its slots; unequipped pieces do not count', () => {
-    setRules(RULES);
+test('armor slots: each worn piece is sent with its slots; pieces put away (equipFlag) do not count', () => {
+    setRules(FLAG_RULES);
     assert.deepEqual(armorList(sheet()), [{ name: 'Breastplate', dr: 4, covers: ['torso'] }, { name: 'Greaves', dr: 2, covers: ['legs'] }]);
     assert.equal(totalDR(sheet()), 6);
     assert.equal(compute(sheet()).ac, 16);
     assert.equal(compute(sheet()).attrs.Mind, 12, 'attribute modifier');
+});
+
+test('no equipFlag in the rules: there is no per-item switch, a stored equipped: false is ignored', () => {
+    setRules(RULES);
+    assert.equal(totalDR(sheet()), 9, 'the spare helm counts: it is carried');
+    const sh = sheet();
+    sh.equipment[7].equipped = false; // the Ring of Mind
+    assert.equal(compute(sh).attrs.Mind, 12, 'its "in use" modifier still counts');
+});
+
+test('equipFlag: an item switched off loses its "in use" modifiers and abilities; the rules\' default applies when none is stored', () => {
+    setRules(FLAG_RULES);
+    const sh = sheet();
+    sh.equipment[7].equipped = false;
+    sh.equipment[6].equipped = false; // the Oak Wand
+    assert.equal(compute(sh).attrs.Mind, 10, 'ring in the pack: no Mind bonus');
+    assert.equal(find(combatActions(sh), 'Dodge').target, 8 + 1, 'its "carried" modifier still counts');
+    assert.equal(find(combatActions(sh), 'Fireball (Oak Wand)'), undefined, 'wand in the pack: its ability is not offered');
+    setRules({ ...RULES, equipFlag: { label: 'Ready', on: 'At hand', off: 'In the pack', default: 'off' } });
+    assert.equal(totalDR(sheet()), 0, 'default off: armor with no state stored is in the pack');
+    assert.equal(compute(sheet()).attrs.Mind, 10);
 });
 
 test('item ability: fixed level, the wielder does not need to know it, charges sent along', () => {
@@ -82,10 +105,15 @@ test('XML: category as typed, blocks as child elements', () => {
     assert.match(x, /<attack skill="Bow" damage="1d8" use="ranged" range="150"\/>/);
     assert.match(x, /<consumes item="Arrows" per_use="1" left="2"\/>/);
     assert.match(x, /<defense kind="armor" value="4" slots="torso"\/>/);
-    assert.match(x, /<Spare_helm equipped="no">/);
+    assert.match(x, /when="in use"/);
+    assert.doesNotMatch(x, /state=|equipped=/, 'no equipFlag: no carry state is sent');
     assert.match(x, /<ability name="Fireball"[^>]*level="15"/);
     assert.match(x, /<charges name="Charges" left="1" max="7"\/>/);
     assert.match(x, /<Arrows qty="2" category="ammo"\/>/);
+    setRules(FLAG_RULES);
+    const y = toXml(sh);
+    assert.match(y, /<Spare_helm state="In the pack">/);
+    assert.match(y, /<Breastplate state="At hand">/, 'no state stored: the rules\' default (on)');
 });
 
 test('items the LLM describes by text get blocks', () => {
@@ -129,7 +157,7 @@ test('the generic default rules load, compute a sheet and give working item pres
     const r = rules();
     assert.equal(r.attributes.length, 4);
     assert.equal(r.itemPresets.length, GENERIC_RULES.itemPresets.length, 'no preset dropped');
-    for (const f of [r.dodge, r.parry, r.block, r.unskilled, r.basicLift, ...r.secondary.map(x => x.base)]) assert.equal(formulaError(f), '', f);
+    for (const f of [...r.defenses.map(d => d.formula), r.unskilled, r.basicLift, ...r.secondary.map(x => x.base)]) assert.equal(formulaError(f), '', f);
     const sh = { enabled: true, attrs: { BOD: 12, AGI: 11, MND: 10, SPI: 10 }, skills: [{ name: 'Sword', attr: 'AGI', level: 12 }],
         equipment: r.itemPresets.map(p => ({ name: p.name === 'Sword / axe' ? 'Sword' : p.name, qty: p.qty ?? 1, category: p.category, blocks: JSON.parse(JSON.stringify(p.blocks)) })) };
     linkAttackSkills(sh); // the attacks name their skill (done when an item is made from the library or by the AI)
@@ -148,14 +176,13 @@ test('the generic default rules load, compute a sheet and give working item pres
     assert.equal(c.attrs.SPI, 11, 'ring');
 });
 
-test('an attack rolls its Skill (by name, no guessing), else its Attribute, else untrained; older attribute-as-skill still reads', () => {
+test('an attack rolls its Skill (by name, no guessing), else its Attribute, else untrained', () => {
     setRules(RULES);
     const base = { enabled: true, attrs: { Dex: 12 }, skills: [{ name: 'Sword', attr: 'Dex', level: 15 }] };
     const atk = (b) => find(combatActions({ ...base, equipment: [{ name: 'Sword', qty: 1, blocks: [{ type: 'attack', use: 'melee', roll: 'skill', damage: '1d6', ...b }] }] }), 'Sword Attack')?.target;
     assert.equal(atk({ skill: 'Sword' }), 15);
     assert.equal(atk({ skill: 'Sword', attr: 'Dex' }), 15);
     assert.equal(atk({ attr: 'Dex' }), 12);
-    assert.equal(atk({ skill: 'Dex' }), 12, 'an older sheet\'s attribute under Skill used');
     assert.notEqual(atk({}), 15, 'no skill named: the item\'s name is not matched any more');
     const sh = sheetFromLLM({ Dex: 12, skills: [['Sword', 'Dex', 15]], equipment: [{ name: 'Sword', category: 'weapon', damage: '1d6' }] });
     assert.equal(sh.equipment[0].blocks[0].skill, 'Sword', 'the AI\'s items are linked to their skill once, when made');

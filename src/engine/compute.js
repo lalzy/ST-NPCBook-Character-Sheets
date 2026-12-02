@@ -1,6 +1,6 @@
 // Derive every computed value of a sheet from the user's rules config (secondary stats, encumbrance, skills).
 import { traitMods } from './traits.js';
-import { attrKeys, role, defaultAttr, rules, attrBase, secondaryList, skillAttrs, skillsUsePoints, statLabel as statLabelOf } from '../rules/ruleset.js';
+import { attrKeys, role, defaultAttr, rules, attrBase, secondaryList, skillAttrs, skillsUsePoints, defenseList, statLabel as statLabelOf } from '../rules/ruleset.js';
 import { relativeLevel, skillRollBonus } from './skills.js';
 import { evalFormula } from '../rules/formula.js';
 import { normalizeSheet } from './sheet.js';
@@ -50,17 +50,15 @@ function encumbrance(equipment, v, vars, lift) {
     const totalValue = equipment.reduce((sum, e) => sum + num(e.value) * Math.max(0, num(e.qty, 1)), 0);
     const levels = rules().encumbrance;
     const baseMove = v[role('move')] ?? null;
-    const dodgeBase = evalFormula(rules().dodge, vars, null);
     if (!levels.length || lift === null) {
-        return { carried, totalValue, encIdx: -1, enc: null, overloaded: false, move: baseMove, dodge: dodgeBase };
+        return { carried, totalValue, encIdx: -1, enc: null, overloaded: false, move: baseMove, defenseMod: 0 };
     }
     let encIdx = levels.findIndex(x => carried <= x.load * lift);
     const overloaded = encIdx < 0;
     if (overloaded) encIdx = levels.length;
     const enc = levels[Math.min(encIdx, levels.length - 1)];
     const move = baseMove === null ? null : overloaded ? 0 : Math.floor(baseMove * enc.move);
-    const dodge = dodgeBase === null ? null : dodgeBase + enc.dodge;
-    return { carried, totalValue, encIdx, enc, overloaded, move, dodge };
+    return { carried, totalValue, encIdx, enc, overloaded, move, defenseMod: enc.defense };
 }
 
 const given = (v) => v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v));
@@ -123,13 +121,17 @@ export function compute(sheet) {
     const dmg = damage(a[role('damage')]);
     const e = encumbrance(sh.equipment, v, vars, lift);
     const gear = gearBonuses(sh);
-    if (e.dodge !== null) e.dodge += gear.dodge;
     const attrVal = vars;
     const skills = computeSkills(sh.skills, attrVal, mods);
     const abilities = computeAbilities(sh.abilities, skills, attrVal, dmg.thrust, dmg.swing);
     const itemAbilities = computeItemAbilities(sh.equipment, skills, attrVal, dmg.thrust, dmg.swing);
-    const acRaw = evalFormula(rules().armorClass, { ...vars, armor: totalDR(sh) }, null);
-    const ac = acRaw === null ? null : Math.floor(acRaw) + gear.armorClass;
+    // the rules' self and passive defenses: one number each (weapon and shield defenses are worked out per item in combat.js)
+    const defVars = { ...vars, armor: totalDR(sh) };
+    const defenses = defenseList().filter(d => d.from === 'self' || d.from === 'passive').map(d => {
+        const raw = evalFormula(d.formula, defVars, null);
+        return { key: d.key, label: d.label, from: d.from, value: raw === null ? null : Math.floor(raw) + (gear[d.key] || 0) + (d.encumbered ? e.defenseMod : 0) };
+    });
+    const ac = defenses.find(d => d.from === 'passive')?.value ?? null;
     const per = rules().hpRoll.per;
     const hpRoll = per ? hpRollInfo(sh.hpRolls, vars[per]) : null;
     // resources abilities spend: the rules' list (max formulas), else the stamina value
@@ -141,7 +143,7 @@ export function compute(sheet) {
         attrs: a, values: v, bases, lift, attrVal, thrust: dmg.thrust, swing: dmg.swing,
         carried: Math.round(e.carried * 100) / 100, totalValue: e.totalValue,
         encumbrance: e.overloaded ? 'Overloaded' : e.enc ? e.enc.name : '—',
-        encIndex: e.encIdx, move: e.move, dodge: e.dodge, ac, gear,
+        encIndex: e.encIdx, move: e.move, defenses, defenseMod: e.defenseMod, ac, gear,
         skills,
         abilities,
         itemAbilities,

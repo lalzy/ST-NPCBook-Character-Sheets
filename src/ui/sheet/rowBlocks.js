@@ -40,7 +40,7 @@ export function rowBlocks(data, list, row, { negative = false } = {}) {
     if (negative && row.noEarn === true) out.push(`<div class="gs-rblock gs-rb-noearn"><span>Non-earnable</span><small class="gs-dim">Not offered on a level-up. Add it by hand (or the AI does, e.g. becoming a skeleton).</small><button class="menu_button gs-rbdel" data-type="noearn" title="Remove: the trait can be earned again">✕</button></div>`);
     out.push(effectBlocks(row, { data, withAdd: false }));
     const choices = statChoices(data);
-    // skills: roll modifiers (how likely a roll succeeds) instead of stat changes; older stat blocks still show
+    // skills: roll modifiers (how likely a roll succeeds) instead of stat changes
     if (list === 'skills') {
         const rc = rollChoices(data);
         statParts(row.rollMods).forEach((p, k) => {
@@ -51,7 +51,7 @@ export function rowBlocks(data, list, row, { negative = false } = {}) {
             <button class="menu_button gs-rbdel" data-type="roll" data-k="${k}" title="Remove">✕</button></div>`);
         });
     }
-    statParts(row.stats).forEach((p, k) => {
+    if (list !== 'skills') statParts(row.stats).forEach((p, k) => {
         const up = !isDown(p.amount);
         out.push(`<div class="gs-rblock gs-rb-${up ? 'up' : 'down'}"><span>Stat ${up ? 'increase' : 'decrease'}</span>
             <select class="text_pole gs-rbstat" data-k="${k}" data-part="label">${choices.includes(p.label) ? '' : opt(p.label, p.label)}${choices.map(c => opt(c, p.label)).join('')}</select>

@@ -1,12 +1,12 @@
 // Traits: positive or negative qualities (Might, Weakness, Undead, Berserk…). A trait row is
-// { name, effect (notes), kind: 'negative' (Set as negative) | '' (positive; an older 'positive' too), stats, effects }.
+// { name, effect (notes), kind: 'negative' (Set as negative) | '' (positive), stats, effects }.
 // On the sheet: name and notes, then blocks: Set as negative · Effect (one per entry of effects) · Stat increase /
 // decrease (one per part of stats). Skill rows have the same stats and effects (no kind).
 //   stats    always-on stat modifiers, written "Body +3; Limb Health -1; Dodge +1" (attributes, secondary stats,
 //            skills or the defenses by name or key); they count everywhere on the sheet, like an item's Modifier block
 //   effects  Combat Mode effects (behaviour in a fight: immune to bleeding, a berserk state that starts on a trigger…)
-import { attrKeys, secondaryList, statLabel } from '../rules/ruleset.js';
-import { MOD_TARGETS_ALL } from './items.js';
+import { attrKeys, secondaryList, statLabel, defenseList } from '../rules/ruleset.js';
+import { modTargetsAll } from './items.js';
 
 export const TRAIT_KINDS = ['positive', 'negative'];
 
@@ -21,7 +21,9 @@ export function statTarget(name) {
     if (attr) return `attr:${attr}`;
     const sec = secondaryList().find(x => squash(x.key) === n || squash(x.label) === n);
     if (sec) return `sec:${sec.key}`;
-    const fixed = MOD_TARGETS_ALL.find(k => squash(k) === n || (k === 'armorClass' && ['ac', 'defense'].includes(n)));
+    const def = defenseList().find(d => squash(d.key) === n || squash(d.label) === n);
+    if (def) return def.key;
+    const fixed = modTargetsAll().find(k => squash(k) === n);
     if (fixed) return fixed;
     return `skill:${String(name).trim()}`;
 }

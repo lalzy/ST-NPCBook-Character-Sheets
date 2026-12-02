@@ -6,7 +6,7 @@ import { bestMatch } from '../src/library/match.js';
 import { library, putLibraryEntry, importLibrary, exportLibrary, setLibrary, resetLibraries, setAutoAddItems } from '../src/library/store.js';
 import { libraryEffectsOnly, splitEffect } from '../src/integrations/combat.js';
 
-setRules({ attributes: [{ key: 'Dex', label: 'Dexterity' }], attrBase: 10, roles: { defaultAttr: 'Dex' }, parry: 'floor(skill / 2) + 3', block: 'floor(skill / 2) + 3', dodge: '8', unskilled: 'Dex - 5' });
+setRules({ attributes: [{ key: 'Dex', label: 'Dexterity' }], attrBase: 10, roles: { defaultAttr: 'Dex' }, defenses: [{ key: 'dodge', label: 'Dodge', formula: '8' }, { key: 'parry', label: 'Parry', from: 'weapon', formula: 'floor(skill / 2) + 3' }, { key: 'block', label: 'Block', from: 'shield', formula: 'floor(skill / 2) + 3' }], unskilled: 'Dex - 5' });
 const names = (list) => list.map(x => x.name);
 
 test('best match: the most specific library name inside the AI name wins', () => {
@@ -57,7 +57,7 @@ test('an AI bow: ranged with its range, ammo linked; a library match keeps the A
 test('new AI items go into the items library when that is on; abilities match the abilities library', () => {
     resetLibraries();
     setAutoAddItems(true);
-    putLibraryEntry('abilities', { name: 'Fireball', kind: 'spell', use: 'ranged', fx: 'damage', damage: '3d6', range: 30, cost: 3 });
+    putLibraryEntry('abilities', { name: 'Fireball', kind: 'spell', use: 'ranged', damage: '3d6', range: 30, cost: 3 });
     const sh = sheetFromLLM({ equipment: [{ name: 'Crossbow', category: 'weapon', use: 'ranged', damage: '1d8', range: 100 }, { name: 'Pebble' }], abilities: [{ name: 'Fireball', damage: '1d2' }] });
     assert.deepEqual(names(library('items')), ['Crossbow'], 'an item with blocks or a category');
     assert.equal(library('items')[0].auto, true);
@@ -76,7 +76,7 @@ test('ammo is found by a loose name: plurals, or a name that holds its words', (
 
 test('effects: with Combat Mode only names in its effects library are kept; without it, free text', () => {
     assert.deepEqual(libraryEffectsOnly('haste; whatever 2'), { kept: 'haste; whatever 2', dropped: [] });
-    globalThis.window = { CombatMode: { effects: { list: () => [{ name: 'haste', text: '', params: [], aliases: [] }], has: (n) => n === 'haste' } } };
+    globalThis.window = { CombatMode: { effects: { version: 2, list: () => [{ name: 'haste', text: '', params: [], aliases: [] }], has: (n) => n === 'haste' } } };
     try {
         assert.deepEqual(libraryEffectsOnly('haste; whatever 2'), { kept: 'haste', dropped: ['whatever 2'] });
         const sh = sheetFromLLM({ traits: [{ name: 'Quick', effects: ['haste', 'flying'] }] });

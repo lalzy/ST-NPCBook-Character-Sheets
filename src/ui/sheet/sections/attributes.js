@@ -19,8 +19,9 @@ export const attributes = (data, c) => `
                 <span>Lift <b data-calc="bl">${c.lift === null ? '—' : `${fmt(c.lift)} ${rules().liftUnit}`}</b></span>
                 ${rules().damageTable.length ? `<span>Thrust <b data-calc="thr">${dash(c.thrust)}</b></span>
                 <span>Swing <b data-calc="sw">${dash(c.swing)}</b></span>` : ''}
-                ${rules().dodge ? `<span>Dodge <b data-calc="dodge">${dash(c.dodge)}</b> ${rollBtn('Dodge', c.dodge)}</span>` : ''}
-                ${rules().armorClass ? `<span title="Armor class: the number an attack must reach">AC <b data-calc="ac">${dash(c.ac)}</b></span>` : ''}
+                ${c.defenses.map(d => (d.from === 'passive'
+                    ? `<span title="The number an attack must reach">${esc(d.label)} <b data-calc="def-${d.key}">${dash(d.value)}</b></span>`
+                    : `<span>${esc(d.label)} <b data-calc="def-${d.key}">${dash(d.value)}</b> ${rollBtn(d.label, d.value)}</span>`)).join('')}
                 <span>Move <b data-calc="move">${dash(c.move)}</b></span>
                 <span>Encumbrance <b data-calc="enc">${c.encumbrance}</b></span>
               </div>`;

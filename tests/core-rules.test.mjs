@@ -12,7 +12,7 @@ test('Core rules normalize to themselves: attributes, secondaries, roles, Fatigu
     assert.equal(r.secondary.find(x => x.key === 'Appearance').step, 20);
     assert.equal(r.roles.health, 'Health');
     assert.equal(r.roles.stamina, 'Fatigue');
-    assert.equal(r.armorClass, 'armor');
+    assert.deepEqual(r.defenses, [{ key: 'defense', label: 'Defense', from: 'passive', formula: 'armor', encumbered: false }]);
     assert.equal(r.unskilled, 'Body * 5');
     assert.deepEqual(r.resources, [{ name: 'Fatigue', max: 'Fatigue' }]);
     assert.equal(r.skillExample, 45);

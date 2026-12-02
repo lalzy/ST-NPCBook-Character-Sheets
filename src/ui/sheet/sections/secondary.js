@@ -1,4 +1,5 @@
-import { secondaryList, rules, statLabel } from '../../../engine/index.js';
+import { secondaryList, rules, statLabel, currentList } from '../../../engine/index.js';
+import { esc } from '../../../utils/html.js';
 import { fmt } from '../../../utils/number.js';
 import { stepper, rollBtn, emptyRow } from '../widgets.js';
 
@@ -16,9 +17,18 @@ export const hpRollLine = (c) => {
       <button class="menu_button gs-hproll" data-all="1" title="Roll every level again">Re-roll all</button></div>`;
 };
 
+/** What is left after the last fight (Combat Mode writes it on End & send summary), with Restore buttons. */
+export const currentLine = (data) => {
+    const list = currentList(data);
+    if (!list.length) return '';
+    return `<div class="gs-current"><span class="gs-dim">After the last fight:</span>
+      ${list.map(x => `<span class="gs-current-stat">${esc(statLabel(x.name))} <b>${esc(x.now)}</b>/${esc(x.max)} left <button class="menu_button gs-restore" data-name="${esc(x.name)}" title="Back to full ${esc(statLabel(x.name))}">↺</button></span>`).join(' ')}
+      <button class="menu_button gs-restore" data-name="" title="Rest: everything back to full">Restore all</button></div>`;
+};
+
 export const secondary = (data, c) => `
               <h5>Secondary stats</h5>
               ${secondaryList().length ? `<div class="gs-table">
                 <div class="gs-th"><span></span><span>Value</span><span>Base</span></div>
                 ${secondaryList().map(x => secRow(data, c, x)).join('')}
-              </div><div data-calc="hprolls">${hpRollLine(c)}</div>` : emptyRow('None set up. Add them under Extensions → NPC Book - Character Sheet → Rules.')}`;
+              </div><div data-calc="hprolls">${hpRollLine(c)}</div>${currentLine(data)}` : emptyRow('None set up. Add them under Extensions → NPC Book - Character Sheet → Rules.')}`;

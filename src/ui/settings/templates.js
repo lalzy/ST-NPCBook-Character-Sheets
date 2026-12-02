@@ -19,12 +19,7 @@ export const templatesHtml = (p) => `
           </div>`;
 
 async function confirmBox(text) {
-    const c = SillyTavern.getContext();
-    try {
-        if (c.Popup?.show?.confirm) return !!(await c.Popup.show.confirm('Rules templates', text));
-        if (typeof c.callGenericPopup === 'function') return !!(await c.callGenericPopup(text, c.POPUP_TYPE?.CONFIRM ?? 2));
-    } catch { /* fall back below */ }
-    return window.confirm(text);
+    return !!(await SillyTavern.getContext().Popup.show.confirm('Rules templates', text));
 }
 
 /**

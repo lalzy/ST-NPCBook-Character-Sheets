@@ -2,7 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { activeRules, applyRules } from '../src/core/context.js';
-import { GENERIC_RULES } from './fixtures/generic-rules.mjs';
 import { MODULE } from '../src/core/constants.js';
 
 const withSettings = (stored) => {
@@ -20,10 +19,6 @@ test('new install: Core rules by id (the default built-in); None is the other; a
     assert.deepEqual(activeRules(), {});
     es = withSettings({ rulesTemplates: { active: 'builtin:generic', items: {} } });
     assert.equal(activeRules().name, 'Core rules');
-    // an older install's stored rules: kept as a template of its own
-    es = withSettings({ rules: structuredClone(GENERIC_RULES) });
-    assert.equal(activeRules().name, GENERIC_RULES.name);
-    assert.ok(!('rules' in es[MODULE]));
     applyRules();
 });
 

@@ -191,6 +191,8 @@
 /* ── Requirements and non-earnable (traits, skills, abilities) ── */
 .gs-rb-req { border-left-color: #64b5f6; }
 .gs-rb-req b { opacity: .7; }
+.gs-rb-any > span { flex: 1; }
+.gs-rb-anyparts { margin: 0 0 4px 1.2em; }
 .gs-rb-noearn { border-left-color: #b39ddb; }
 .gs-rb-noearn small { flex: 1; }
 .gs-reqblocks .gs-addblocks { margin-top: 2px; }
@@ -216,6 +218,12 @@
 .gs-invgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .gs-invtile { border: 1px solid var(--SmartThemeBorderColor); border-radius: 8px; padding: 4px 6px; cursor: pointer; min-height: 34px; font-size: .82em; background: rgba(0, 0, 0, .15); display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
 .gs-invtile:hover { background: rgba(255, 255, 255, .08); }
+.gs-invtile { position: relative; padding-right: 22px; }
+.gs-invtile-del { position: absolute; top: 2px; right: 2px; margin: 0; padding: 0 4px; min-width: 0; font-size: .85em; line-height: 1.4; opacity: 0; }
+.gs-invtile:hover .gs-invtile-del, .gs-invtile-del:focus { opacity: .8; }
+@media (hover: none) { .gs-invtile-del { opacity: .6; } }
+.gs-itemmodal-del { margin-left: auto; }
+.gs-equipbox { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .gs-invtile-on { border-color: var(--SmartThemeQuoteColor, #6a6); }
 .gs-invtile-name { word-break: break-word; }
 .gs-invtile-cat { flex-basis: 100%; font-size: .9em; }
@@ -240,3 +248,14 @@
 .gs-ability.gs-closed, .gs-trait.gs-closed { padding: 2px 0 2px 4px; gap: 0; margin-bottom: 2px; }
 .gs-skname { display: flex; gap: 4px; min-width: 0; }
 .gs-skname input { flex: 1; min-width: 0; }
+.gs-current { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 4px 0; font-size: .9em; }
+.gs-current-stat .menu_button, .gs-current > .menu_button { padding: 0 6px; margin: 0; min-width: 0; }
+.gs-confirm { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; padding: 6px 8px; border: 1px solid rgba(220, 70, 70, .7); border-radius: 8px; background: rgba(220, 70, 70, .12); font-size: .9em; }
+.gs-confirm > span { flex: 1 1 auto; }
+.gs-confirm .menu_button { margin: 0; }
+.gs-qtyctl { display: inline-flex; align-items: center; gap: 2px; }
+.gs-qtyctl .menu_button { margin: 0; padding: 0 6px; min-width: 0; }
+.gs-qtyctl .gs-qty { width: 4.2em; margin: 0; padding: 1px 4px; text-align: center; }
+.gs-itemview { display: flex; flex-direction: column; gap: 6px; }
+.gs-inv-addmenu { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 4px 0; }
+.gs-inv-presets { padding-left: 1.2em; }

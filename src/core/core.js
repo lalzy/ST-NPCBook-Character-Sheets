@@ -10,6 +10,7 @@
 //   A level-1 character: Body 5, Mind 5, Personality 5, 12 skill points, 2 traits, 0 abilities, with the exchanges
 //   below allowed at creation only (default-ruleset/CORE-RULES.md → Building a character)
 import { CORE_SKILLS, CORE_ABILITIES, CORE_TRAITS } from '../library/core.js';
+import { CORE_ITEMS } from '../library/items.js';
 
 export const CORE_RULES = {
     name: 'Core rules',
@@ -27,10 +28,8 @@ export const CORE_RULES = {
         { key: 'Move', label: 'Move (yards)', base: '5', step: 1, roll: '' },
         { key: 'Appearance', label: 'Appearance (social)', base: '0', step: 20, roll: '' },
     ],
-    dodge: '',
-    parry: '',
-    block: '',
-    armorClass: 'armor',
+    // no defense roll: the Defense number (from worn armor) comes off the attacker's skill
+    defenses: [{ key: 'defense', label: 'Defense', from: 'passive', formula: 'armor' }],
     unskilled: 'Body * 5',
     unarmedLevel: 'Body * 5',
     unarmedAttacks: [{ name: 'Unarmed', levelMod: 0, damage: '1d3 blunt' }],
@@ -40,9 +39,9 @@ export const CORE_RULES = {
     // the Equipment tab's paperdoll: where armor is worn (an armor item's slots name them; with the hands, the paperdoll)
     armorSlots: ['Head', 'Torso', 'Arms', 'Hands', 'Legs', 'Feet'],
     resources: [{ name: 'Fatigue', max: 'Fatigue' }],
-    // an ability's Kind is picked from these; a Restore ability restores one of these
+    // an ability's Kind is picked from these
     abilityKinds: ['spell', 'prayer', 'power', 'innate'],
-    restoreTypes: ['Health', 'Fatigue'],
+    reactionGroups: ['everyone', 'attracted', 'others', 'same race', 'other races', 'authorities'],
     skillHint: 'skill level = training only, never the attribute (a newly learned skill 20, a trained one usually 30-60, a master 70-90), at most 99; the attribute only changes the roll',
     skillExample: 45,
     // a newly learned skill starts at 20 (attributes never add to a skill's level)
@@ -81,8 +80,8 @@ export const CORE_RULES = {
         ],
     },
     roles: { defaultAttr: 'Body', health: 'Health', stamina: 'Fatigue', speed: 'Initiative', move: 'Move' },
-    // the Core rules' library: its skills, spells and summon traits (each template has its own libraries)
-    library: { items: [], skills: CORE_SKILLS, abilities: CORE_ABILITIES, traits: CORE_TRAITS },
+    // the Core rules' library: its items (default-ruleset/CORE-ITEMS.md), skills, spells and traits (each template has its own libraries)
+    library: { items: CORE_ITEMS, skills: CORE_SKILLS, abilities: CORE_ABILITIES, traits: CORE_TRAITS },
     sheetXml: {
         stats: [
             [{ tag: 'Body', of: 'Body' }, { tag: 'Mind', of: 'Mind' }, { tag: 'Personality', of: 'Personality' }],

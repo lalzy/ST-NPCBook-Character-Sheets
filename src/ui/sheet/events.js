@@ -1,5 +1,5 @@
 // Delegated DOM event handlers for a rendered sheet.
-import { combatActions, attrBase, spendUse, rules, skillAttrs } from '../../engine/index.js';
+import { combatActions, attrBase, spendUse, rules, skillAttrs, setEquipFlag, restoreCurrent, setLoadedWith } from '../../engine/index.js';
 import { num } from '../../utils/number.js';
 import { rollFromSheet, rollablesFor } from '../../integrations/rollDice/index.js';
 import { setSecFromValue, stepValue, setListField, addRow, removeRow, addGroup, rollHp, addItem, addBlock, removeBlock, setBlockField, startSkillAtBase } from './mutations.js';
@@ -11,11 +11,12 @@ import { bindAbilityEditor } from './abilityEditor.js';
 import { bindEffectBlocks } from './effectBlocks.js';
 import { bindCards, openRows } from './cards.js';
 import { pendingOpt } from './sections/inventory.js';
+import { askRemoveItem } from './removeItem.js';
 import { pickFromLibrary, saveToLibrary } from '../library.js';
 import { prereqOk, budgetSnapshot, budgetOk, restoreSnapshot, guarded, canAddRow, enforcing, openExchange } from './guard.js';
 
 /** Edits that change which rows/options exist need a full redraw. */
-const REDRAW_ON_CHANGE = '.gs-fxval, select.gs-f, .gs-f[data-list="equipment"][data-field="name"], .gs-f[data-list="equipment"][data-field="qty"], select.gs-bf, .gs-bf[data-field="name"], .gs-bf[data-field="dc"], .gs-bf[data-field="left"], .gs-f[data-list="equipment"][data-field="category"], .gs-f[data-list="skills"][data-field="name"], .gs-f[data-list="skills"][data-field="points"], .gs-f[data-list="abilities"][data-field="name"]';
+const REDRAW_ON_CHANGE = '.gs-fxval, select.gs-f, .gs-f[data-list="equipment"][data-field="name"], .gs-f[data-list="equipment"][data-field="qty"], select.gs-bf, .gs-bf[data-field="name"], .gs-bf[data-field="dc"], .gs-bf[data-field="left"], .gs-f[data-list="equipment"][data-field="category"], .gs-f[data-list="skills"][data-field="name"], .gs-f[data-list="skills"][data-field="points"], .gs-f[data-list="abilities"][data-field="name"], .gs-f[data-list="equipment"][data-field="ammoType"], .gs-bf[data-field="ammo"], .gs-subf[data-field="consumes.ammo"]';
 
 export function bindSheetEvents(host, data, who, { draw, refresh }) {
     const reactionOf = (el) => data.reactions[Number($(el).closest('.gs-reaction').data('i'))];
@@ -101,6 +102,8 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         if (enforcing(data)) snap = budgetSnapshot(data);
     });
 
+    // what is left after the last fight: back to full
+    host.on('click.gs', '.gs-restore', (e) => { e.preventDefault(); restoreCurrent(data, String($(e.currentTarget).data('name') || '')); draw(); });
     host.on('click.gs', '.gs-hproll', (e) => { e.preventDefault(); rollHp(data, !!$(e.currentTarget).data('all')); draw(); });
 
     // List rows
@@ -127,12 +130,38 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         draw();
         host.find('.gs-card').last().find('[data-field="name"]').first().trigger('focus');
     });
+    // quantity (the inventory's, not the item's): − n +
+    const qtyItem = (el) => data.equipment[Number($(el).closest('[data-i]').data('i'))];
+    host.on('click.gs', '.gs-qty-step', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const it = qtyItem(e.currentTarget);
+        if (!it) return;
+        it.qty = Math.max(0, Math.floor(Number(it.qty ?? 1) || 0) + Number($(e.currentTarget).data('dir')));
+        draw();
+    });
+    host.on('change.gs', '.gs-qty', (e) => {
+        const it = qtyItem(e.currentTarget);
+        if (!it) return;
+        it.qty = Math.max(0, Math.floor(Number(e.target.value) || 0));
+        draw();
+    });
+    host.on('click.gs', '.gs-qtyctl', (e) => e.stopPropagation());
+    // a weapon's "Loaded with": which carried item of its ammo type it shoots (kept, and shown selected next time)
+    host.on('change.gs', '.gs-loadwith', (e) => {
+        const it = data.equipment[Number($(e.currentTarget).data('i'))];
+        if (!it) return;
+        setLoadedWith(it, String($(e.currentTarget).data('type')), e.target.value);
+        draw();
+    });
+    host.on('click.gs', '.gs-loadwith-fld', (e) => e.stopPropagation());
     host.on('click.gs', '.gs-toggle', (e) => {
         const it = data.equipment[itemIndex(e.currentTarget)];
         if (openItems.has(it)) openItems.delete(it); else openItems.add(it);
         draw();
     });
-    host.on('change.gs', '.gs-equip', (e) => { data.equipment[itemIndex(e.currentTarget)].equipped = e.target.checked; draw(); });
+    // the rules' equipFlag (only shown when the rules define one): put away, it also leaves the hands
+    host.on('change.gs', '.gs-equip', (e) => { setEquipFlag(data, data.equipment[itemIndex(e.currentTarget)], e.target.checked); draw(); });
     host.on('click.gs', '.gs-addblock', (e) => { addBlock(data, itemIndex(e.currentTarget), $(e.currentTarget).data('type'), $(e.currentTarget).data('use') || ''); draw(); });
     host.on('click.gs', '.gs-delblock', (e) => { removeBlock(data, itemIndex(e.currentTarget), Number($(e.currentTarget).closest('.gs-block').data('bi'))); draw(); });
     // optional fields ([+] Skill / Attribute / Effects on an attack, [+] Effects / Story notes on an item)
@@ -163,7 +192,7 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         const k = $(e.currentTarget).data('opt');
         // object fields start with their defaults
         if (k === 'charges') o.charges = { max: 3, left: 3, recharge: '' };
-        else if (k === 'consumes') o.consumes = { from: 'item', item: '', pool: '', per: 1 };
+        else if (k === 'consumes') o.consumes = { from: 'type', ammo: '', item: '', pool: '', per: 1 };
         else if (k === 'recharge' && o.charges) o.charges.recharge = 'after-combat';
         if (!pendingOpt.has(o)) pendingOpt.set(o, new Set());
         pendingOpt.get(o).add(k);
@@ -174,8 +203,6 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         const o = optOwner(e.currentTarget);
         if (!o) return;
         const k = $(e.currentTarget).data('opt');
-        // an older sheet's attribute under Skill used goes with Attribute
-        if (k === 'attr' && skillAttrs().includes(String(o.skill || '').trim())) o.skill = '';
         if (k === 'charges' || k === 'consumes') delete o[k];
         else if (k === 'recharge') { if (o.charges) o.charges.recharge = ''; }
         else o[k] = '';
@@ -186,14 +213,20 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         const el = $(e.target);
         const bi = Number(el.closest('.gs-block').data('bi'));
         const blk = data.equipment[itemIndex(el)]?.blocks?.[bi];
-        // an attack's Attribute set: an older attribute under Skill used moves out of it
-        if (blk?.type === 'attack' && el.data('field') === 'attr' && skillAttrs().includes(String(blk.skill || '').trim())) blk.skill = '';
         setBlockField(data, itemIndex(el), bi, el.data('field'), e.target.value);
         refresh();
     });
 
-    host.on('click.gs', '.gs-del', (e) => {
+    host.on('click.gs', '.gs-del', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         const row = $(e.currentTarget).closest('[data-i]');
+        // an item: asked first, and removed by the row itself (the list may change while the question is open)
+        if ($(e.currentTarget).data('list') === 'equipment') {
+            const item = data.equipment?.[Number(row.data('i'))];
+            if (await askRemoveItem(data, item, e.currentTarget)) { openItems.delete(item); draw(); }
+            return;
+        }
         // removing a negative reaction modifier spends again (new-game mode)
         guarded(data, () => removeRow(data, $(e.currentTarget).data('list'), Number(row.data('i'))));
         draw();

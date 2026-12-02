@@ -1,7 +1,7 @@
 // Abilities: spells, psionics, powers or anything else the user calls them.
 // Each one is rolled against a skill or attribute and can work as an attack (ranged / melee) beside inventory weapons.
-import { ABILITY_USES, ABILITY_FX, ABILITY_AIMS, ABILITY_STATS, SAVE_RESULTS, resistAttrs, hitsOf } from './rules.js';
-import { rules, statLabel as keyLabel, role, defaultAttr, skillAttrs, secondaryList } from '../rules/ruleset.js';
+import { ABILITY_USES, ABILITY_AIMS, SAVE_RESULTS, resistAttrs, hitsOf } from './rules.js';
+import { rules, statLabel as keyLabel, role, defaultAttr, skillAttrs } from '../rules/ruleset.js';
 import { evalFormula } from '../rules/formula.js';
 import { weaponDamage, typedDamage } from './dice.js';
 import { expandFormulas } from './items.js';
@@ -10,34 +10,9 @@ import { num } from '../utils/number.js';
 const lc = (s) => String(s ?? '').trim().toLowerCase();
 
 export const abilityUse = (ab) => (ABILITY_USES.includes(ab?.use) ? ab.use : 'ranged');
-export const isAttackAbility = (ab) => abilityUse(ab) !== 'utility';
 
-/** Mechanical effect. Sheets from before effects existed: damage for attacks, none for utility. */
-export const abilityFx = (ab) => (ABILITY_FX.includes(ab?.fx) ? ab.fx : (abilityUse(ab) === 'utility' ? 'none' : 'damage'));
-
-/** Default target for an effect: helpful effects go on allies, the rest on enemies. */
-export const defaultAim = (fx) => (['heal', 'fp', 'buff', 'haste'].includes(fx) ? 'ally' : fx === 'none' ? 'any' : 'enemy');
-export const abilityAim = (ab) => (ABILITY_AIMS.includes(ab?.aim) ? ab.aim : defaultAim(abilityFx(ab)));
-
-/** The label the rules config gives a secondary key, else a plain word. */
-const statLabel = (r, word) => (role(r) ? keyLabel(role(r)) : word);
-
-/** Short human text of what an ability does, e.g. "heal 2d", "debuff −2 defense, 3 turns", "stun 1 turn". */
-export function fxText(a) {
-    const turns = (n) => `${n} turn${n === 1 ? '' : 's'}`;
-    const amount = a.amount ? a.amount.text : '';
-    switch (a.fx) {
-        case 'damage': return a.dmg ? a.dmg.text : 'damage (none set)';
-        case 'heal': return `heal ${amount || '?'} ${a.restore || statLabel('health', 'health')}`;
-        case 'fp': return `restore ${amount || '?'} ${a.restore || statLabel('stamina', 'stamina')}`;
-        case 'buff': case 'debuff': return `${a.fx} ${a.mod >= 0 ? '+' : ''}${a.mod} ${a.stat}, ${turns(a.duration)}`;
-        case 'stun': return `stun ${turns(a.duration)}`;
-        case 'disarm': return 'disarm';
-        case 'haste': return `${a.mod || 1} extra action${(a.mod || 1) === 1 ? '' : 's'} a turn, ${turns(a.duration)}`;
-        case 'poison': case 'bleed': return `${a.fx === 'poison' ? 'poisoned' : 'bleeding'}: ${amount || '?'} each turn, ${turns(a.duration)}`;
-        default: return a.restore ? `restore ${amount || '?'} ${a.restore}` : 'no automatic effect';
-    }
-}
+/** Who it is used on: the ability's aim (set from its effects' ui.aim when an effect is picked), else an enemy. */
+export const abilityAim = (ab) => (ABILITY_AIMS.includes(ab?.aim) ? ab.aim : 'enemy');
 
 /**
  * The level an ability is rolled at.
@@ -65,24 +40,17 @@ export function untrainedLevel(attrVal) {
 export function computeAbilities(abilities, skills, attrVal, thrust, swing) {
     return abilities.map(ab => {
         const use = abilityUse(ab);
-        const fx = abilityFx(ab);
         const { level, via } = abilityLevel(ab, skills, attrVal);
-        const dice = typedDamage(weaponDamage(expandFormulas(ab.damage, attrVal), thrust, swing), ab.dmgType);
-        const dmg = fx === 'damage' ? dice : null;
-        const amount = (['heal', 'fp', 'poison', 'bleed'].includes(fx) || (fx === 'none' && restoreOf(ab))) && dice ? { n: dice.n, sides: dice.sides, add: dice.add, text: dice.text.replace(/ \S+$/, '') } : null;
-        const stat = ABILITY_STATS.includes(ab.stat) ? ab.stat : 'all';
+        // what it does comes from its effects (Combat Mode's library); damage dice are its own
+        const dmg = String(ab.damage ?? '').trim() ? typedDamage(weaponDamage(expandFormulas(ab.damage, attrVal), thrust, swing), ab.dmgType) : null;
         const resist = resistAttrs().includes(ab.resist) ? ab.resist : '';
-        const duration = Math.max(1, Math.round(num(ab.duration, 0)) || (fx === 'stun' ? 1 : 3));
-        const mod = Math.round(num(ab.mod, 0)) || (fx === 'debuff' ? -2 : fx === 'buff' ? 2 : fx === 'haste' ? 1 : 0);
         // a DC: the target rolls its resist stat against this number (no caster roll); save = what a made save leaves
         const dcRaw = String(ab.dc ?? '').trim();
         const dc = dcRaw === '' ? null : (Number.isFinite(Number(dcRaw)) ? Number(dcRaw) : evalFormula(dcRaw, attrVal, null));
         const save = SAVE_RESULTS.includes(ab.save) ? ab.save : 'none';
         const resource = resourceOf(ab.resource);
-        // older sheets' delivery 'utility' (no defense): ranged, hits direct
-        const out = { ...ab, use: use === 'utility' ? 'ranged' : use, fx, aim: abilityAim(ab), level, via, dmg, amount, stat, mod, duration, resist, range: num(ab.range), cost: Math.max(0, num(ab.cost)), resource, dc: dc === null ? null : Math.floor(dc), save,
-            castTime: Math.max(0, Math.round(num(ab.castTime, 0))), hits: hitsOf(ab), dmgType: String(ab.dmgType ?? '').trim().toLowerCase(), restore: restoreOf(ab) };
-        out.fxText = fxText(out);
+        const out = { ...ab, use, aim: abilityAim(ab), level, via, dmg, resist, range: num(ab.range), cost: Math.max(0, num(ab.cost)), resource, dc: dc === null ? null : Math.floor(dc), save,
+            castTime: Math.max(0, Math.round(num(ab.castTime, 0))), hits: hitsOf(ab), dmgType: String(ab.dmgType ?? '').trim().toLowerCase() };
         return out;
     });
 }
@@ -106,41 +74,4 @@ export function abilityReachText(a) {
     if (a.use === 'melee') return `Reach ${a.range > 0 ? a.range : 1}`;
     if (a.hits === 'direct') return a.range > 0 ? `Range ${a.range}` : '';
     return a.range > 0 ? `Range ${a.range}` : '';
-}
-
-// ── Restore (an ability's "Does: Restore"): what it restores is picked from the rules' restoreTypes ──
-
-const sameName = (a, b) => lc(a) !== '' && lc(a) === lc(b);
-const keyOrLabel = (k, name) => !!k && (sameName(k, name) || sameName(keyLabel(k), name));
-
-/** What a Restore ability can restore: the rules' restoreTypes, else the health role's label and the resources. */
-export function restoreTypes() {
-    const list = rules().restoreTypes || [];
-    if (list.length) return list;
-    const out = role('health') ? [keyLabel(role('health'))] : [];
-    for (const r of resourceNames()) if (!out.some(x => sameName(x, r))) out.push(r);
-    return out;
-}
-
-/**
- * The effect Combat Mode applies for restoring `type`: 'heal' (the health role), 'fp' (the stamina role, or a resource
- * whose max is the stamina value), else 'none' (rolled and narrated: Combat Mode restores health and stamina only).
- */
-export function restoreFx(type) {
-    if (keyOrLabel(role('health'), type)) return 'heal';
-    const st = role('stamina');
-    if (keyOrLabel(st, type)) return 'fp';
-    const res = rules().resources.find(r => sameName(r.name, type));
-    if (res && st && (sameName(res.max, st) || sameName(res.max, keyLabel(st)))) return 'fp';
-    if (!rules().resources.length && st && secondaryList().some(x => x.key === st && sameName(x.label, type))) return 'fp';
-    return 'none';
-}
-
-/** What a Restore ability restores ('' = it is not one): its `restore`, else health for heal and stamina for fp. */
-export function restoreOf(ab) {
-    const r = String(ab?.restore ?? '').trim();
-    if (r) return r;
-    if (ab?.fx === 'heal') return role('health') ? keyLabel(role('health')) : (restoreTypes()[0] || 'Health');
-    if (ab?.fx === 'fp') return role('stamina') ? (resourceNames()[0] || keyLabel(role('stamina'))) : (restoreTypes()[1] || restoreTypes()[0] || 'Stamina');
-    return '';
 }

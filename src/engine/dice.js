@@ -1,7 +1,7 @@
 // Dice / weapon-stat / armor parsing.
 import { traitMods } from './traits.js';
 import { normalizeSheet } from './sheet.js';
-import { rules } from '../rules/ruleset.js';
+import { rules, defenseList } from '../rules/ruleset.js';
 import { num } from '../utils/number.js';
 import { itemBlocks, activeMods, modSum, isEquipped, slotList } from './items.js';
 
@@ -83,13 +83,13 @@ export function armorItem(e) {
 }
 
 /**
- * Defense bonuses from gear: every active modifier block aimed at dodge / parry / block / armorClass.
- * Returns { dodge, parry, block, armorClass }.
+ * Defense bonuses from gear and traits: every active modifier aimed at one of the rules' defenses.
+ * Returns { [defense key]: bonus }.
  */
 export function gearBonuses(sheet) {
     const sh = normalizeSheet(sheet);
     const mods = [...activeMods(sh.equipment), ...traitMods(sh.traits, sh.skills)]; // trait stats too ("Dodge +1")
-    return { dodge: modSum(mods, 'dodge'), parry: modSum(mods, 'parry'), block: modSum(mods, 'block'), armorClass: modSum(mods, 'armorClass') };
+    return Object.fromEntries(defenseList().map(d => [d.key, modSum(mods, d.key)]));
 }
 
 /**
@@ -122,7 +122,7 @@ export function armorList(sheet) {
     return out;
 }
 
-/** Total armor: all worn armor pieces plus modifiers to "armor (total)". The rules' armorClass formula sees it as `armor`. */
+/** Total armor: all worn armor pieces plus modifiers to "armor (total)". The defense formulas see it as `armor`. */
 export function totalDR(sheet) {
     const sh = normalizeSheet(sheet);
     return armorList(sh).reduce((sum, x) => sum + x.dr, 0) + modSum(activeMods(sh.equipment), 'armor');

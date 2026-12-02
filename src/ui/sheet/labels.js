@@ -1,6 +1,6 @@
 // Computed-value labels shared by the first render and live refresh.
 import { fmt } from '../../utils/number.js';
-import { rules } from '../../engine/index.js';
+import { rules, defenseList } from '../../engine/index.js';
 
 const unit = () => (rules().liftUnit ? ` ${rules().liftUnit}` : '');
 
@@ -10,5 +10,5 @@ export const inventoryLabel = (c) => `${fmt(c.carried)}${unit()} · value ${fmt(
 
 export const encumbranceLine = (c) => (c.lift === null
     ? `Carried: ${fmt(c.carried)}${unit()}`
-    : `Encumbrance: ${c.encumbrance} (${fmt(c.carried)}${unit()}, lift ${fmt(c.lift)}${unit()}) → Move ${c.move ?? '—'}, Dodge ${c.dodge ?? '—'}`);
+    : `Encumbrance: ${c.encumbrance} (${fmt(c.carried)}${unit()}, lift ${fmt(c.lift)}${unit()}) → Move ${c.move ?? '—'}${c.defenses.filter(d => defenseList().find(x => x.key === d.key)?.encumbered).map(d => `, ${d.label} ${d.value ?? '—'}`).join('')}`);
 

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { setRules, compute, sheetMacros } from '../src/engine/index.js';
 import { CORE_RULES } from '../src/core/core.js';
 import { CORE_SKILLS, CORE_ABILITIES, CORE_TRAITS } from '../src/library/core.js';
+import { CORE_ITEMS } from '../src/library/items.js';
 import { resetLibraries, library, seedCoreLibraries, removeLibraryEntry } from '../src/library/store.js';
 
 test('every spell rolls a magic school skill, costs Fatigue and has a tier', () => {
@@ -24,7 +25,7 @@ test('every spell rolls a magic school skill, costs Fatigue and has a tier', () 
 test('seeded once: a deleted core entry does not come back', () => {
     setRules(CORE_RULES);
     resetLibraries();
-    assert.equal(seedCoreLibraries(), CORE_SKILLS.length + CORE_ABILITIES.length + CORE_TRAITS.length);
+    assert.equal(seedCoreLibraries(), CORE_ITEMS.length + CORE_SKILLS.length + CORE_ABILITIES.length + CORE_TRAITS.length);
     assert.equal(library('abilities').length, CORE_ABILITIES.length);
     removeLibraryEntry('abilities', 'Fireball');
     assert.equal(seedCoreLibraries(), 0);
@@ -56,7 +57,7 @@ test('restore defaults: missing core entries come back, changed ones are reset, 
     assert.equal(r.replaced, 1);
     assert.equal(library('abilities').find(a => a.name === 'Fireball').cost, 4);
     assert.ok(library('abilities').some(a => a.name === 'My Spell'));
-    assert.ok(hasCoreDefaults('skills') && hasCoreDefaults('traits') && !hasCoreDefaults('items'));
+    assert.ok(hasCoreDefaults('skills') && hasCoreDefaults('traits') && hasCoreDefaults('items'));
     resetLibraries();
 });
 

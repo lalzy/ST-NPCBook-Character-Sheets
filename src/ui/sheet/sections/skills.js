@@ -43,6 +43,6 @@ export const skills = (data, c) => `
             <div class="gs-row gs-skill${skillsUsePoints() ? ` gs-skill-pts${rules().skillDifficulties.length ? ' gs-skill-diff' : ''}` : ''} gs-hdr"><span class="gs-hdrname">Name</span><span>Attr</span>${skillsUsePoints() ? `<span>Pts</span>${rules().skillDifficulties.length ? '<span>Diff</span>' : ''}` : ''}<span>Level</span><span></span><span></span></div>
             ${c.skills.map(skillRow(data, data.skills || [], isLibraryDraft(data))).join('') || emptyRow('No skills.')}
             ${effectsDatalist()}
-            ${isLibraryDraft(data) ? '' : '<button class="menu_button gs-libadd" data-kind="skills" title="Search the skills library"><i class="fa-solid fa-magnifying-glass"></i> + From library</button>'}
-            <button class="menu_button gs-add" data-list="skills">+ Skill</button>
+            <button class="menu_button gs-add" data-list="skills" title="A new skill, made here">+ Create skill</button>
+            ${isLibraryDraft(data) ? '' : '<button class="menu_button gs-libadd" data-kind="skills" title="Pick from the skills library">+ Skill</button>'}
           </section>`;

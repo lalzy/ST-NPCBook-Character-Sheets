@@ -14,11 +14,12 @@ export const EMPTY_RULES = Object.freeze({
     basicLift: '',           // formula (vars: attributes and secondary keys)
     liftUnit: '',            // shown after the lift / carried weight, e.g. "lb" or "kg"
     damageTable: [],         // [{ at, thrust: "NdM", swing: "NdM" }] (row with the highest at ≤ the roles.damage attribute)
-    encumbrance: [],         // [{ name, load (× lift), move (× Move), dodge (modifier) }]
-    dodge: '',               // formula (vars: attributes, secondary keys, lift)
-    parry: '',               // formula (var: skill)
-    block: '',               // formula (var: skill)
-    armorClass: '',          // formula for a fixed defense number that attacks must reach (vars: attributes, secondary keys, lift, armor)
+    encumbrance: [],         // [{ name, load (× lift), move (× Move), defense (modifier to the defenses marked encumbered) }]
+    defenses: [],            // [{ key, label, from, formula, encumbered }]: the defenses of this game, all named by the user.
+                             // from: self (one roll: vars attributes, secondary keys, lift, armor) · weapon (one per melee weapon
+                             // and the unarmed skill: var skill) · shield (one per equipped item with a block-kind Defense block:
+                             // var skill, plus that block's value) · passive (a fixed number attacks must reach, e.g. an armor
+                             // class: vars as self). encumbered: the encumbrance level's defense modifier applies
     unskilled: '',           // formula for an untrained attack (vars: attributes, secondary keys)
     unarmedLevel: '',        // formula for unarmed attacks when no unarmed skill is on the sheet ('' = the roles.defaultAttr attribute)
     armorCategories: [],     // equipment categories whose "armor N" counts toward armor, e.g. ["armor", "shield"] ([] = "armor" only)
@@ -27,7 +28,7 @@ export const EMPTY_RULES = Object.freeze({
                              // first: 'max' = the first roll is the most the dice can show. The sum is the formula variable HPRolls
     defenseTraits: [],       // [{ name, bonus }]: a trait with this name adds bonus to all defenses
     gearBonuses: [],         // [{ word, categories, adds }]: an item whose stat text has "<word> N" adds N to `adds`
-                             // (dodge / parry / block / armorClass); categories limits which items count ([] = any)
+                             // (defense keys); categories limits which items count ([] = any)
     skillCosts: [],          // [{ pts, level }]: points spent → level above the skill's attribute ([] = levels are typed in)
     skillCostEach: null,     // { pts, level }: past the last row, every `pts` more points add `level`
     skillDifficulties: [],   // [{ name, base }]: a skill's difficulty adds `base` to the level from points
@@ -40,18 +41,19 @@ export const EMPTY_RULES = Object.freeze({
     roles: {},               // which of your keys does what: { damage, defaultAttr, health, stamina, speed, move }
     itemPresets: [],         // [{ name, category, qty, blocks: [{ type, …block fields }] }]: the "New item" buttons of this rule set
                              // (e.g. a melee weapon with swing + thrust attacks); damage / level fields may use formulas in [brackets]
-    macros: [],              // old: effects written in the rules. Effects now live in Combat Mode's effects library; these are
-                             // still read (and moved into that library once by Combat Mode) but new templates leave them out
     armorSlots: [],          // the Equipment tab's paperdoll slots for armor: ["Head", "Torso"…] or [{ key, label }]. An armor item's
                              // `slots` name them; [] = no paperdoll armor (armor is equipped on the Inventory)
     abilityKinds: [],        // the Kind choices of an ability ("spell", "prayer"…): picked from this list, never typed in
-    restoreTypes: [],        // what a Restore ability can restore ("Health", "Fatigue"…). [] = the health role and the resources
+    reactionGroups: [],      // the groups a reaction modifier can name, offered on the sheet ("everyone", "same race"…)
     creation: null,          // character creation (new-game mode): { pools: [{ key, label, start }], newSkillCost, skillStep,
                              // reactionStep, lockSecondary, exchanges: [{ from, to, cost, gain }] }. Pool keys: attributes, skills, traits,
                              // abilities, reaction. null = no starting budget (new-game mode checks nothing)
     hands: { primary: '', off: '', handedness: [] }, // the Equipment tab's hands: names of the primary hand and the off-hand
                              // ('' = "Primary hand" / "Off-hand"); handedness: [{ name, primary, off }] = a choice per character
                              // (e.g. right- / left-handed) that names its hands. Labels only: nothing is enforced
+    equipFlag: null,         // an optional carry state per item, for games where it matters where a carried item is (sheathed
+                             // vs in the pack): { label, on, off, default: 'on' | 'off' }. null = no such state: every carried
+                             // item counts and the inventory has no Equipped / Unequipped toggle
 });
 
 /** Structure-only starter: the common keys with no numbers or formulas. The user fills in the values. */
@@ -62,8 +64,9 @@ export const BLANK_TEMPLATE = {
     secondary: [{ key: '', label: '', base: '', step: 1, roll: '' }],
     basicLift: '', liftUnit: '',
     damageTable: [{ at: null, thrust: '', swing: '' }],
-    encumbrance: [{ name: '', load: null, move: null, dodge: null }],
-    dodge: '', parry: '', block: '', armorClass: '', unskilled: '', unarmedLevel: '', armorCategories: [], resources: [],
+    encumbrance: [{ name: '', load: null, move: null, defense: null }],
+    defenses: [{ key: '', label: '', from: 'self', formula: '', encumbered: false }],
+    unskilled: '', unarmedLevel: '', armorCategories: [], resources: [],
     hpRoll: { per: '', dice: '', first: '' },
     defenseTraits: [], gearBonuses: [], unarmedSkills: [], unarmedAttacks: [],
     skillCosts: [], skillCostEach: null, skillDifficulties: [], categorySkills: [],
@@ -73,22 +76,19 @@ export const BLANK_TEMPLATE = {
     itemPresets: [{ name: '', category: '', blocks: [{ type: 'attack', use: 'melee', damage: '' }] }],
     skillHint: '', skillExample: null, skillBase: '', skillRollBonus: '',
     armorSlots: [''],
+    equipFlag: null,
     abilityKinds: [''],
-    restoreTypes: [],
+    reactionGroups: [''],
     creation: { pools: [], newSkillCost: null, skillStep: null, reactionStep: null, lockSecondary: false, exchanges: [] },
 };
 
 const KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
-/** What a gear bonus can add to. */
-export const GEAR_TARGETS = ['dodge', 'parry', 'block', 'armorClass'];
+/** Where a defense comes from (see EMPTY_RULES.defenses). */
+export const DEFENSE_FROM = ['self', 'weapon', 'shield', 'passive'];
 const arr = (v) => (Array.isArray(v) ? v : []);
 const str = (v) => String(v ?? '').trim();
 const tagOr = (v) => (KEY_RE.test(str(v)) ? str(v) : '');
 const ROLE_KEYS = ['damage', 'defaultAttr', 'health', 'stamina', 'speed', 'move'];
-const MACRO_NAME_RE = /^[a-z][a-z0-9-]*$/;
-/** Home-brew macro definitions: kept as written (Combat Mode reads the effect fields); entries without a valid name are dropped. */
-const macroDefs = (v) => arr(v).filter(x => x && typeof x === 'object' && !Array.isArray(x) && MACRO_NAME_RE.test(str(x.name).toLowerCase()))
-    .map(x => ({ ...JSON.parse(JSON.stringify(x)), name: str(x.name).toLowerCase() }));
 /** Block types an item preset may hold (see engine/items.js). */
 const PRESET_BLOCKS = ['attack', 'defense', 'modifier', 'ability', 'charges', 'consumes'];
 const plainObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
@@ -150,6 +150,18 @@ export function normalizeCreation(o) {
     };
 }
 
+/**
+ * The optional per-item carry state (rules.equipFlag): null when the rules don't define one. `true` = the plain
+ * Equipped / Unequipped toggle. An object names it: { label: the inventory field, on / off: what the two states are
+ * called ("Sheathed" / "In the pack"), default: the state of an item that has none stored ('on' unless 'off') }.
+ */
+function equipFlagOf(v) {
+    if (v === true) v = {};
+    if (!plainObj(v)) return null;
+    const label = str(v.label) || str(v.on) || 'Equipped';
+    return { label, on: str(v.on) || label, off: str(v.off) || `Not ${label.toLowerCase()}`, default: str(v.default).toLowerCase() === 'off' ? 'off' : 'on' };
+}
+
 export function normalizeRules(r) {
     const o = r && typeof r === 'object' ? r : {};
     const seen = new Set();
@@ -160,6 +172,12 @@ export function normalizeRules(r) {
     for (const k of ROLE_KEYS) roles[k] = tagOr(o.roles?.[k]);
     const wound = {};
     for (const [k, v] of Object.entries(o.woundMultipliers || {})) { const m = nOrNull(v); if (str(k) && m !== null) wound[str(k).toLowerCase()] = m; }
+    const defenses = [];
+    for (const x of arr(o.defenses)) {
+        const key = str(x?.key) || str(x?.label).toLowerCase();
+        if (!KEY_RE.test(key) || defenses.some(d => d.key === key) || ATTRS.includes(key)) continue;
+        defenses.push({ key, label: str(x.label) || key, from: DEFENSE_FROM.includes(str(x.from)) ? str(x.from) : 'self', formula: str(x.formula), encumbered: x.encumbered === true });
+    }
     return {
         name: str(o.name),
         attributes,
@@ -171,11 +189,8 @@ export function normalizeRules(r) {
         damageTable: arr(o.damageTable).filter(x => nOrNull(x?.at ?? x?.st) !== null && (str(x.thrust) || str(x.swing)))
             .map(x => ({ at: Number(x.at ?? x.st), thrust: str(x.thrust), swing: str(x.swing) })).sort((a, b) => a.at - b.at),
         encumbrance: arr(o.encumbrance).filter(x => str(x?.name) && nOrNull(x.load) !== null)
-            .map(x => ({ name: str(x.name), load: Number(x.load), move: num(x.move, 1), dodge: num(x.dodge) })).sort((a, b) => a.load - b.load),
-        dodge: str(o.dodge),
-        parry: str(o.parry),
-        block: str(o.block),
-        armorClass: str(o.armorClass),
+            .map(x => ({ name: str(x.name), load: Number(x.load), move: num(x.move, 1), defense: num(x.defense) })).sort((a, b) => a.load - b.load),
+        defenses,
         unskilled: str(o.unskilled),
         unarmedLevel: str(o.unarmedLevel),
         armorCategories: arr(o.armorCategories).map(x => str(x).toLowerCase()).filter(Boolean),
@@ -183,7 +198,7 @@ export function normalizeRules(r) {
         hpRoll: { per: tagOr(o.hpRoll?.per), dice: str(o.hpRoll?.dice), first: str(o.hpRoll?.first) === 'max' ? 'max' : '' },
         defenseTraits: arr(o.defenseTraits).filter(x => str(x?.name)).map(x => ({ name: str(x.name), bonus: num(x.bonus) })),
         gearBonuses: arr(o.gearBonuses).filter(x => /^[A-Za-z][A-Za-z0-9_-]*$/.test(str(x?.word)))
-            .map(x => ({ word: str(x.word), categories: arr(x.categories).map(c => str(c).toLowerCase()).filter(Boolean), adds: arr(x.adds).map(a => str(a)).filter(a => GEAR_TARGETS.includes(a)) }))
+            .map(x => ({ word: str(x.word), categories: arr(x.categories).map(c => str(c).toLowerCase()).filter(Boolean), adds: arr(x.adds).map(a => str(a)).filter(a => defenses.some(d => d.key === a)) }))
             .filter(x => x.adds.length),
         skillCosts: arr(o.skillCosts).filter(x => nOrNull(x?.pts) !== null && nOrNull(x?.level) !== null)
             .map(x => ({ pts: Number(x.pts), level: Number(x.level) })).sort((a, b) => a.pts - b.pts),
@@ -209,14 +224,14 @@ export function normalizeRules(r) {
         skillBase: str(o.skillBase),
         // what a skill's attribute adds to its rolls (ATTR = its value); never to the skill's level
         skillRollBonus: str(o.skillRollBonus),
-        macros: macroDefs(o.macros),
         // the template's own library entries (items, abilities, traits, skills): put in this template's libraries once
         library: Object.fromEntries(['items', 'abilities', 'traits', 'skills'].map(k => [k, arr(o.library?.[k]).filter(x => plainObj(x) && str(x.name)).map(x => JSON.parse(JSON.stringify(x)))])),
         armorSlots: armorSlotList(o.armorSlots),
         abilityKinds: wordList(o.abilityKinds),
-        restoreTypes: wordList(o.restoreTypes),
+        reactionGroups: wordList(o.reactionGroups),
         // character creation: the starting budget and the exchanges allowed at creation (new-game mode); null = none
         creation: normalizeCreation(o.creation),
+        equipFlag: equipFlagOf(o.equipFlag),
         hands: {
             primary: str(o.hands?.primary) || 'Primary hand',
             off: str(o.hands?.off) || 'Off-hand',
@@ -236,7 +251,7 @@ export const rules = () => active;
 /** True when the user has filled in anything at all. */
 export function rulesConfigured(r = active) {
     return r.attributes.length > 0 || r.attrBase !== null || r.secondary.length > 0 || !!r.basicLift
-        || r.damageTable.length > 0 || r.encumbrance.length > 0 || !!r.dodge || !!r.armorClass || r.sheetXml.stats.length > 0;
+        || r.damageTable.length > 0 || r.encumbrance.length > 0 || r.defenses.length > 0 || r.sheetXml.stats.length > 0;
 }
 
 export const attrBase = () => active.attrBase ?? FALLBACK_ATTR;
@@ -264,3 +279,11 @@ export const diffBase = (name) => active.skillDifficulties.find(d => d.name.toLo
 
 /** The ability kinds the rules allow (an ability's Kind is picked from these). */
 export const abilityKinds = () => active.abilityKinds;
+/** The rules' per-item carry state ({ label, on, off, default }), or null when the rules define none. */
+export const equipFlag = () => active.equipFlag;
+/** The groups a reaction modifier can name (suggestions on the sheet). */
+export const reactionGroups = () => active.reactionGroups;
+/** The rules' defenses, all of them or those from one source (self / weapon / shield / passive). */
+export const defenseList = (from = '') => active.defenses.filter(d => !from || d.from === from);
+/** The passive defense (a fixed number attacks must reach), or null. */
+export const passiveDefense = () => active.defenses.find(d => d.from === 'passive') || null;

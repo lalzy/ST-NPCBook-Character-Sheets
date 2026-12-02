@@ -7,8 +7,8 @@ import { putLibraryEntry, resetLibraries, library } from '../src/library/store.j
 
 test('trait stats: attributes, secondary stats, defenses and skills by name', () => {
     setRules(CORE_RULES);
-    assert.deepEqual(parseTraitStats('Body +3; Limb Health -1; AC +2; Sword +10').map(m => [m.target, m.amount]),
-        [['attr:Body', 3], ['sec:LimbHealth', -1], ['armorClass', 2], ['skill:Sword', 10]]);
+    assert.deepEqual(parseTraitStats('Body +3; Limb Health -1; Defense +2; Sword +10').map(m => [m.target, m.amount]),
+        [['attr:Body', 3], ['sec:LimbHealth', -1], ['defense', 2], ['skill:Sword', 10]]);
     assert.deepEqual(parseTraitStats('strong'), []);
 });
 

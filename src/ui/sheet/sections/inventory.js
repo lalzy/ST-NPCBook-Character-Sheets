@@ -1,12 +1,13 @@
-// Inventory: each item is a card. Name, qty, weight, value, category (a label only), equipped, story notes, and any
+// Inventory: each item is a card. Name, qty, weight, value, category (a label only), the rules' carry state (only when
+// the rules define an equipFlag), story notes, and any
 // number of optional blocks (Attack, Defense, Modifier, Ability, Uses/charges, Consumes), each added and removed freely.
 // Every field has a label above it and a hint below it. Lists come from the active rules and the sheet.
 import { CATEGORIES } from '../../../core/constants.js';
 import { esc } from '../../../utils/html.js';
 import { rollDice } from '../../../integrations/rollDice/index.js';
 import {
-    skillAttrs, statLabel, itemBlocks, modTargets, modTargetLabel, SLOT_SUGGESTIONS, MOD_WHEN, ammoCandidates, chargesOf,
-    ammoOf, combatActions, resourceNames, consumablePools, rules, ABILITY_FX, ABILITY_AIMS, USES_SHOWN, HITS, hitsOf, ABILITY_STATS, SAVE_RESULTS, DICE_FX, resistAttrs, damageTypes, isWeapon, isSlotted, wornOf, armorSlots,
+    skillAttrs, statLabel, itemBlocks, modTargets, modTargetLabel, MOD_WHEN, ammoCandidates, chargesOf,
+    ammoOf, ammoTypes, ammoTypesUsed, ammoItemsOf, loadedAmmo, combatActions, resourceNames, consumablePools, rules, ABILITY_AIMS, USES_SHOWN, HITS, hitsOf, SAVE_RESULTS, resistAttrs, damageTypes, isWeapon, isHoldable, isSlotted, wornOf, armorSlots, equipFlag, equipFlagOn,
 } from '../../../engine/index.js';
 import { emptyRow } from '../widgets.js';
 import { effectsDatalist } from '../effectsPicker.js';
@@ -31,7 +32,7 @@ const BLOCK_HINT = {
     modifier: 'A bonus or penalty to anything your rules define.',
     ability: 'An ability stored on the item. The wielder does not need to know it.',
     charges: 'A count that item abilities can spend. Empty = unlimited.',
-    consumes: 'Another item used up on each attack (arrows, bolts, shells…).',
+    consumes: 'Ammo used up on each attack: an ammo type (arrow, bolt…: any carried item of that type), one item, or a pool.',
 };
 
 /** Add-block buttons: an attack is made melee or ranged here (that decides how it reaches; no Delivery field). */
@@ -45,7 +46,7 @@ export const ITEM_PRESETS = {
     armor: { label: 'Armor', category: 'armor', blocks: [{ type: 'defense', kind: 'armor' }] },
     shield: { label: 'Shield', category: 'shield', blocks: [{ type: 'defense', kind: 'block' }] },
     magic: { label: 'Magic item', category: '', blocks: [{ type: 'ability' }, { type: 'charges' }] },
-    ammo: { label: 'Ammo', category: 'ammo', qty: 20, blocks: [] },
+    ammo: { label: 'Ammo', category: 'ammo', qty: 20, ammoType: '', blocks: [] },
 };
 
 const opts = (list, selected, label = (x) => x) => list.map(x => `<option value="${esc(x)}" ${String(x) === String(selected ?? '') ? 'selected' : ''}>${esc(label(x))}</option>`).join('');
@@ -87,11 +88,8 @@ function skillNames(data) {
 }
 const skillDatalist = (data) => `<datalist id="gs-skilllist">${skillNames(data).map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
 
-/** An attack's skill and attribute: older sheets kept an attribute under Skill used (it is the Attribute). */
-function skillAttrOf(b) {
-    const legacy = skillAttrs().includes(String(b.skill || '').trim());
-    return { skill: legacy ? '' : String(b.skill || ''), attr: String(b.attr || '') || (legacy ? String(b.skill) : '') };
-}
+/** An attack's skill and attribute. */
+const skillAttrOf = (b) => ({ skill: String(b.skill || ''), attr: String(b.attr || '') });
 
 /** An attack's roll: rolled against a skill / attribute ([+] Skill, [+] Attribute), or a fixed number. */
 function attackRoll(data, b) {
@@ -125,15 +123,25 @@ function attackChargesFields(b) {
     ${rech ? field(`Rechargeable${optRm('recharge')}`, subSel('charges.recharge', opts(['after-combat', 'story'], rech, x => RECHARGE_LABEL[x])), rech === 'story' ? `<button type="button" class="menu_button gs-recharge" title="The story allowed it: back to full">Recharge</button>` : 'Combat uses them; the next fight starts full.') : ''}`;
 }
 
-/** An attack's [+] Consumes: an item (ammo) or a pool, per use. */
+const FROM_LABEL = { type: 'An ammo type', item: 'One item', pool: 'A resource pool' };
+const fromOf = (x) => (['type', 'item', 'pool'].includes(x?.from) ? x.from : 'item');
+const AMMO_TYPE_HINT = 'Any carried item of this type can be loaded (Arrows, Fire arrows…). Pick which one on the weapon.';
+
+/** An attack's [+] Consumes: an ammo type, one item, or a pool, per use. */
 function attackConsumesFields(data, e, b) {
     const x = b.consumes || {};
-    const pool = x.from === 'pool';
-    const names = pool ? consumablePools() : ammoCandidates(data.equipment, e);
-    const cur = pool ? x.pool : x.item;
+    const from = fromOf(x);
+    const pick = from === 'type'
+        ? field('Ammo type', subIn('consumes.ammo', x.ammo ?? '', 'list="gs-ammotypes"', 'arrow'), AMMO_TYPE_HINT, 'gs-fwide')
+        : (() => {
+            const pool = from === 'pool';
+            const names = pool ? consumablePools() : ammoCandidates(data.equipment, e);
+            const cur = pool ? x.pool : x.item;
+            return field(pool ? 'Pool' : 'Item', subSel(pool ? 'consumes.pool' : 'consumes.item', `<option value="">—</option>${opts(names, cur)}${!cur || names.includes(cur) ? '' : `<option selected>${esc(cur)}</option>`}`), '', 'gs-fwide');
+        })();
     return `
-    ${field(`Consumes${optRm('consumes')}`, subSel('consumes.from', opts(['item', 'pool'], pool ? 'pool' : 'item', v => (v === 'pool' ? 'A resource pool' : 'An item'))), 'Used up by this attack only.')}
-    ${field(pool ? 'Pool' : 'Item', subSel(pool ? 'consumes.pool' : 'consumes.item', `<option value="">—</option>${opts(names, cur)}${!cur || names.includes(cur) ? '' : `<option selected>${esc(cur)}</option>`}`), '', 'gs-fwide')}
+    ${field(`Consumes${optRm('consumes')}`, subSel('consumes.from', opts(['type', 'item', 'pool'], from, v => FROM_LABEL[v])), 'Used up by this attack only.')}
+    ${pick}
     ${field('Per use', subIn('consumes.per', x.per ?? 1, 'type="number" min="0"'), '', 'gs-fnum')}`;
 }
 
@@ -180,13 +188,38 @@ function defenseBlock(data, b) {
            ${field('Bonus', bIn(b, 'value', 'type="number"', '0'), 'Added to the block roll.', 'gs-fnum')}`}`;
 }
 
+/** What a modifier's "Active when" choices are called (stored as equipped / carried / always). */
+export const MOD_WHEN_LABEL = { equipped: 'In use', carried: 'Carried', always: 'Always' };
+
+/** What "In use" means with these rules. */
+export function inUseHint() {
+    const f = equipFlag();
+    const slots = armorSlots().length ? ' Armor that goes in a paperdoll slot: while worn.' : '';
+    return `When the bonus counts. In use: while carried${f ? ` and ${esc(f.on.toLowerCase())}` : ''}.${slots}`;
+}
+
+/** The rules' carry state of a carried item ("Sheathed" / "In the pack"), or '' (no equipFlag, or armor worn on the paperdoll). */
+export function equipStateLabel(data, e) {
+    const f = equipFlag();
+    if (!f || (isSlotted(e) && !isLibraryDraft(data))) return '';
+    return equipFlagOn(e) ? f.on : f.off;
+}
+
+/** The carry-state toggle of an item card, only when the rules define an equipFlag. */
+function equipField(data, e) {
+    const f = equipFlag();
+    if (!f || isSlotted(e)) return '';
+    return field(esc(f.label), `<span class="gs-equipbox"><input type="checkbox" class="gs-equip" ${equipFlagOn(e) ? 'checked' : ''}> ${esc(equipFlagOn(e) ? f.on : f.off)}</span>`,
+        `${esc(f.on)} or ${esc(f.off.toLowerCase())}. Off: its "in use" bonuses, armor and abilities don't count${isHoldable(e) ? ', and it leaves your hands' : ''}.`, 'gs-fnum');
+}
+
 function modifierBlock(data, b) {
     const targets = modTargets(data.skills);
     const known = targets.includes(b.target);
     return `
     ${field('Amount', bIn(b, 'amount', 'type="number"', '+1'), 'Negative for a penalty.', 'gs-fnum')}
     ${field('Applies to', bSel('target', `${opts(targets, b.target, t => modTargetLabel(t, statLabel))}${known || !b.target ? '' : `<option selected value="${esc(b.target)}">${esc(b.target)}</option>`}`), 'Anything your rules or this sheet define.', 'gs-fwide')}
-    ${field('Active when', bSel('when', opts(MOD_WHEN, b.when || 'equipped', x => ({ equipped: 'Equipped', carried: 'Carried', always: 'Always' })[x])), 'When the bonus counts.')}`;
+    ${field('Active when', bSel('when', opts(MOD_WHEN, b.when || 'equipped', x => MOD_WHEN_LABEL[x])), inUseHint())}`;
 }
 
 function abilityBlock(data, b, e) {
@@ -201,21 +234,45 @@ const chargesBlock = (b) => `
     ${field('Max', bIn(b, 'max', 'type="number" min="0"', '—'), 'Optional.', 'gs-fnum')}`;
 
 function consumesBlock(data, b, e) {
-    const pool = b.from === 'pool';
+    const from = fromOf(b);
+    const pool = from === 'pool';
+    if (from === 'type') {
+        return `
+    ${field('Uses up', bSel('from', opts(['type', 'item', 'pool'], from, x => FROM_LABEL[x])), 'Ammo of a type, one item, or FP / mana / health…')}
+    ${field('Ammo type', bIn(b, 'ammo', 'list="gs-ammotypes"', 'arrow'), AMMO_TYPE_HINT, 'gs-fwide')}
+    ${field('Per attack', bIn(b, 'per', 'type="number" min="0"', '1'), 'Subtracted from the loaded item\'s qty.', 'gs-fnum')}`;
+    }
     const names = pool ? consumablePools() : ammoCandidates(data.equipment, e);
     const cur = pool ? b.pool : b.item;
     const known = !cur || names.includes(cur);
     return `
-    ${field('Uses up', bSel('from', opts(['item', 'pool'], pool ? 'pool' : 'item', x => (x === 'pool' ? 'A resource pool' : 'An item'))), 'Ammo from the inventory, or FP / mana / health…')}
+    ${field('Uses up', bSel('from', opts(['type', 'item', 'pool'], from, x => FROM_LABEL[x])), 'Ammo of a type, one item, or FP / mana / health…')}
     ${field(pool ? 'Pool' : 'Item', bSel(pool ? 'pool' : 'item', `<option value="">—</option>${opts(names, cur)}${known ? '' : `<option selected>${esc(cur)}</option>`}`), pool ? 'Pools from your rules (resources, health, stamina).' : 'Another item in this inventory.', 'gs-fwide')}
     ${field('Per attack', bIn(b, 'per', 'type="number" min="0"', '1'), pool ? 'Spent from that pool on each attack.' : 'Subtracted from that item\'s qty.', 'gs-fnum')}`;
+}
+
+/**
+ * "Loaded with": one list per ammo type a weapon shoots, of the carried items of that type (none: an empty list, and
+ * Combat Mode starts it unloaded). The pick is kept on the weapon (loadedWith) and shown selected next time.
+ */
+export function loadedWithFields(data, e, i) {
+    if (isLibraryDraft(data)) return '';
+    return ammoTypesUsed(e).map(type => {
+        const list = ammoItemsOf(data.equipment, type);
+        const cur = loadedAmmo(data.equipment, e, type);
+        const sel = list.length
+            ? list.map(a => `<option value="${esc(a.name)}"${a === cur ? ' selected' : ''}>${esc(a.name)} (${esc(Math.max(0, Number(a.qty ?? 1) || 0))})</option>`).join('')
+            : '';
+        return `<label class="gs-loadwith-fld" title="${esc(list.length ? `What ${e.name || 'it'} shoots (${type})` : `No ${type} in the inventory: it starts a fight unloaded`)}"><span class="gs-dim">Loaded with</span>
+            <select class="text_pole gs-loadwith" data-i="${i}" data-type="${esc(type)}"${list.length ? '' : ' disabled'}>${sel}</select>${list.length ? '' : ` <span class="gs-dim">no ${esc(type)}</span>`}</label>`;
+    }).join('');
 }
 
 const BLOCK_BODY = { attack: (d, b, e) => attackBlock(d, b, e), defense: defenseBlock, modifier: modifierBlock, ability: abilityBlock, charges: (d, b) => chargesBlock(b), consumes: consumesBlock };
 
 const blockHtml = (data, e) => (b, bi) => `
               <div class="gs-block gs-block-${b.type}" data-bi="${bi}">
-                <div class="gs-bhead"><span>${BLOCK_LABEL[b.type]}${b.type === 'attack' ? ` (${b.use === 'ranged' || b.use === 'utility' ? 'ranged' : 'melee'})` : ''}</span><span class="gs-dim">${BLOCK_HINT[b.type]}</span><button class="menu_button gs-delblock" title="Remove this block">✕</button></div>
+                <div class="gs-bhead"><span>${BLOCK_LABEL[b.type]}${b.type === 'attack' ? ` (${b.use === 'ranged' ? 'ranged' : 'melee'})` : ''}</span><span class="gs-dim">${BLOCK_HINT[b.type]}</span><button class="menu_button gs-delblock" title="Remove this block">✕</button></div>
                 <div class="gs-fields">${BLOCK_BODY[b.type](data, b, e)}</div>
               </div>`;
 
@@ -250,21 +307,31 @@ export function summary(data, e) {
     if (String(e.category || '').trim()) parts.push(esc(e.category));
     const worn = isSlotted(e) && !isLibraryDraft(data) ? wornSlots(data, e) : null;
     if (worn) parts.push(worn.length ? `worn: ${esc(worn.join(', '))}` : 'not worn');
-    else if (e.equipped === false) parts.push('not equipped');
+    else if (equipStateLabel(data, e)) parts.push(esc(equipStateLabel(data, e).toLowerCase()));
     for (const b of itemBlocks(e)) {
-        if (b.type === 'attack') parts.push(`${esc(b.damage || 'attack')}${b.dmgType ? ` ${esc(b.dmgType)}` : ''} ${b.use === 'ranged' || b.use === 'utility' ? 'ranged' : 'melee'}${hitsOf(b) !== 'roll' ? ` (${HITS_LABEL[hitsOf(b)]})` : ''}`);
+        if (b.type === 'attack') parts.push(`${esc(b.damage || 'attack')}${b.dmgType ? ` ${esc(b.dmgType)}` : ''} ${b.use === 'ranged' ? 'ranged' : 'melee'}${hitsOf(b) !== 'roll' ? ` (${HITS_LABEL[hitsOf(b)]})` : ''}`);
         if (b.type === 'defense') parts.push(b.kind === 'block' ? 'block' : `armor ${esc(b.value || 0)}${b.slots ? ` (${esc(b.slots)})` : ''}`);
         if (b.type === 'modifier' && Number(b.amount)) parts.push(`${Number(b.amount) > 0 ? '+' : ''}${esc(b.amount)} ${esc(modTargetLabel(b.target, statLabel))}`);
         if (b.type === 'ability' && b.name) parts.push(esc(b.name));
         if (b.type === 'charges') parts.push(`${esc(b.name || 'Charges')} ${String(b.left ?? '') === '' ? '∞' : esc(b.left)}`);
     }
     const ammo = ammoOf(data.equipment, e);
-    for (const a of ammo) parts.push(`${esc(a.item)} ${a.left}${a.left < a.per ? ' — out of ammo' : ''}`);
+    for (const a of ammo) parts.push(a.type ? (a.item ? `${esc(a.item)} ${a.left}` : `no ${esc(a.type)} — unloaded`) : `${esc(a.item)} ${a.left}${a.left < a.per ? ' — out of ammo' : ''}`);
+    if (String(e.ammoType || '').trim()) parts.push(`ammo: ${esc(String(e.ammoType).trim())}`);
     for (const b of itemBlocks(e).filter(x => x.type === 'consumes' && x.from === 'pool' && x.pool)) parts.push(`${esc(b.per ?? 1)} ${esc(b.pool)} per attack`);
     return parts.join(' · ');
 }
 
-export const itemCard = (data, acts) => (e, i) => {
+/**
+ * How many of an item this character carries: − n +. It belongs to the inventory, not to the item (the library has
+ * none). 0 = not carried (it stays listed).
+ */
+export const qtyControl = (e, i) => `<span class="gs-qtyctl" data-i="${i}" title="How many you carry">
+    <button type="button" class="menu_button gs-qty-step" data-dir="-1" aria-label="One less">−</button>
+    <input class="text_pole gs-qty" type="number" min="0" step="1" value="${esc(Math.max(0, Number(e.qty ?? 1) || 0))}" aria-label="Quantity">
+    <button type="button" class="menu_button gs-qty-step" data-dir="1" aria-label="One more">+</button></span>`;
+
+export const itemCard = (data, acts, { qty = true } = {}) => (e, i) => {
     const open = openItems.has(e);
     return `
               <div class="gs-card${open ? ' gs-open' : ''}" data-i="${i}">
@@ -272,33 +339,37 @@ export const itemCard = (data, acts) => (e, i) => {
                   <button class="menu_button gs-toggle" title="${open ? 'Collapse' : 'Expand'}">${open ? '▾' : '▸'}</button>
                   <b class="gs-cname">${esc(e.name || '(unnamed item)')}</b>
                   <span class="gs-dim gs-csum">${summary(data, e)}</span>
-                  <span class="gs-itembtns">${itemButtons(data, e, i, acts)}<button class="menu_button gs-del" data-list="equipment" title="Remove item">✕</button></span>
+                  <span class="gs-itembtns">${qty && !isLibraryDraft(data) ? qtyControl(e, i) : ''}${itemButtons(data, e, i, acts)}<button class="menu_button gs-del" data-list="equipment" title="Remove item">✕</button></span>
                 </div>
                 ${open ? `
                 <div class="gs-fields">
                   ${field('Name', `<input class="text_pole gs-f" data-list="equipment" data-field="name" value="${esc(e.name)}" placeholder="e.g. Longbow">`, 'What it is called in the story.', 'gs-fwide')}
                   ${field('Category', `<input class="text_pole gs-f" data-list="equipment" data-field="category" value="${esc(e.category)}" list="gs-cats">`, 'A label for sorting and the AI. Blocks decide what it does.')}
-                  ${field('Qty', `<input class="text_pole gs-f" type="number" min="0" data-list="equipment" data-field="qty" value="${esc(e.qty ?? 1)}">`, 'How many you carry.', 'gs-fnum')}
                   ${field('Weight', `<input class="text_pole gs-f" type="number" min="0" step="0.1" data-list="equipment" data-field="weight" value="${esc(e.weight)}">`, 'Each. Counts toward encumbrance.', 'gs-fnum')}
                   ${field('Value', `<input class="text_pole gs-f" type="number" min="0" data-list="equipment" data-field="value" value="${esc(e.value)}">`, 'Each.', 'gs-fnum')}
-                  ${isSlotted(e) ? '' : field('Equipped', `<input type="checkbox" class="gs-equip" ${e.equipped === false ? '' : 'checked'}>`, 'Its bonuses and abilities count.', 'gs-fnum')}
-                  ${isWeapon(e) ? field('Hands', `<select class="text_pole gs-f" data-list="equipment" data-field="hands">${[['', '1 (not set)'], ['1', '1'], ['2', '2']].map(([v, l]) => `<option value="${v}"${String(e.hands ?? '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`, 'How many hands it takes to hold (Inventory tab). Only weapons are held. Two-handed fills both hands.', 'gs-fnum') : ''}
+                  ${isLibraryDraft(data) ? '' : equipField(data, e)}
+                  ${shownOpt(e, 'ammoType') || /ammo/i.test(String(e.category || '')) ? field(`Ammo type${optRm('ammoType')}`, `<input class="text_pole gs-f" data-list="equipment" data-field="ammoType" value="${esc(e.ammoType ?? '')}" list="gs-ammotypes" placeholder="arrow">`, 'This item is ammo of this type: weapons that consume the type can load it. Its modifiers and effects go on the shot, not on you. Duplicate it for new kinds (Fire arrows).') : ''}
+                  ${ammoTypesUsed(e).length && !isLibraryDraft(data) ? `<div class="gs-ffull">${loadedWithFields(data, e, i)}</div>` : ''}
+                  ${isHoldable(e) ? field('Hands', `<select class="text_pole gs-f" data-list="equipment" data-field="hands">${[['', '1 (not set)'], ['1', '1'], ['2', '2']].map(([v, l]) => `<option value="${v}"${String(e.hands ?? '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`, 'How many hands it takes to hold (Inventory tab). Weapons and shields are held; a shield only blocks while held. Two-handed fills both hands.', 'gs-fnum') : ''}
                   <div class="gs-ffull" title="Effects of the item: on every attack of it, and on whoever carries it">${effectBlocks(e, { data, withAdd: false })}</div>
                   ${shownOpt(e, 'effect') ? field(`Story notes${optRm('effect')}`, `<input class="text_pole gs-f" data-list="equipment" data-field="effect" value="${esc(e.effect)}" placeholder="Looks, history… (sent to the AI)">`, 'For the AI only. Combat reads the blocks.', 'gs-ffull') : ''}
-                  ${optAdds(e, [['effect', 'Story notes', 'For the AI only']], {}, effectAddButton())}
+                  ${optAdds(e, [['effect', 'Story notes', 'For the AI only'], ...(/ammo/i.test(String(e.category || '')) ? [] : [['ammoType', 'Ammo type', 'Make this item ammo of a type (arrow, bolt…)']])], {}, effectAddButton())}
                 </div>
                 ${(Array.isArray(e.blocks) ? e.blocks : []).map(blockHtml(data, e)).join('')}
                 <div class="gs-addblocks"><span class="gs-dim">Add block:</span>${ADD_BUTTONS.map(([t, use, label]) => `<button class="menu_button gs-addblock" data-type="${t}"${use ? ` data-use="${use}"` : ''} title="${esc(BLOCK_HINT[use || t])}">+ ${label}</button>`).join('')}</div>` : ''}
               </div>`;
 };
 
+const libraryItems = () => { try { return library('items'); } catch { return []; } };
+
 /** The lists the item fields offer (effects, damage types, skills, categories, slots). */
 export const inventoryDatalists = (data) => `
             ${effectsDatalist()}
             ${dmgTypesDatalist()}
             ${skillDatalist(data)}
+            <datalist id="gs-ammotypes">${ammoTypes(data.equipment, libraryItems()).map(x => `<option>${esc(x)}</option>`).join('')}</datalist>
             <datalist id="gs-cats">${CATEGORIES.map(x => `<option>${x}</option>`).join('')}</datalist>
-            <datalist id="gs-slots">${(armorSlots().length ? armorSlots().map(x => x.label) : SLOT_SUGGESTIONS).map(x => `<option>${esc(x)}</option>`).join('')}</datalist>`;
+            <datalist id="gs-slots">${armorSlots().map(x => x.label).map(x => `<option>${esc(x)}</option>`).join('')}</datalist>`;
 
 export const inventory = (data, c) => {
     const acts = combatActions(data);
@@ -307,9 +378,8 @@ export const inventory = (data, c) => {
             <h5>Inventory <span class="gs-dim" data-calc="inv">${inventoryLabel(c)}</span></h5>
             ${data.equipment.map(itemCard(data, acts)).join('') || emptyRow('Empty.')}
             ${inventoryDatalists(data)}
-            ${rules().itemPresets.length ? `<div class="gs-addblocks"><span class="gs-dim">${esc(rules().name || 'Rules')} items:</span>${rules().itemPresets.map((p, k) => `<button class="menu_button gs-additem" data-rulepreset="${k}" title="Preset from your rules">+ ${esc(p.name)}</button>`).join('')}</div>` : ''}
-            ${isLibraryDraft(data) ? '' : '<div class="gs-addblocks"><button class="menu_button gs-libadd" data-kind="items" title="Search the items library"><i class="fa-solid fa-magnifying-glass"></i> Add item</button><span class="gs-dim">from the items library</span></div>'}
-            <div class="gs-addblocks"><span class="gs-dim">Create item:</span>${Object.entries(ITEM_PRESETS).map(([k, p]) => `<button class="menu_button gs-additem" data-preset="${k}">+ ${p.label}</button>`).join('')}</div>
+            <div class="gs-addblocks"><span class="gs-dim">Create item:</span>${rules().itemPresets.map((p, k) => `<button class="menu_button gs-additem" data-rulepreset="${k}" title="Preset from your rules (${esc(rules().name || 'Rules')})">+ ${esc(p.name)}</button>`).join('')}${Object.entries(ITEM_PRESETS).map(([k, p]) => `<button class="menu_button gs-additem" data-preset="${k}">+ ${p.label}</button>`).join('')}</div>
+            ${isLibraryDraft(data) ? '' : '<div class="gs-addblocks"><button class="menu_button gs-libadd" data-kind="items" title="Pick from the items library">+ Item</button></div>'}
             <div class="gs-dim gs-encline" data-calc="encline">${encumbranceLine(c)}</div>
           </section>`;
 };

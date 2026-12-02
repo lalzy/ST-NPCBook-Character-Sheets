@@ -1,7 +1,7 @@
 // Build a sheet from the "sheet" object the LLM writes for new NPCs.
 // The LLM is asked for numbers and free-text names only (no book data).
 import { TRAIT_KINDS } from './traits.js';
-import { ABILITY_FX, ABILITY_AIMS, ABILITY_STATS, resistAttrs } from './rules.js';
+import { ABILITY_AIMS, resistAttrs } from './rules.js';
 import { attrKeys, defaultAttr, skillAttrs } from '../rules/ruleset.js';
 import { defaultSheet } from './sheet.js';
 import { setHeld } from './held.js';
@@ -82,7 +82,6 @@ function equipmentItem(it) {
         const fx = typeof it === 'object' ? effectsText(it.effects) : '';
         if (fx) item.effects = [item.effects, fx].filter(Boolean).join('; ');
         if (typeof it === 'object' && it.effect) item.effect = [item.effect, String(it.effect)].filter(Boolean).join(' ');
-        item.equipped = true;
         return { item, fromLibrary: true };
     }
     if (typeof it === 'string') return { item: { name: it, qty: 1, weight: 0, value: 0, category: '', effect: '', blocks: [] }, fromLibrary: false };
@@ -135,22 +134,19 @@ function addAbilities(sh, g) {
         }
         const use = String(row.use ?? row.delivery ?? '').toLowerCase();
         const hitsSaid = String(row.hits ?? row.always_hits ?? '').toLowerCase();
-        const fxRaw = String(row.fx ?? row.does ?? '').toLowerCase();
-        const fx = ABILITY_FX.includes(fxRaw) ? fxRaw : (row.damage ? 'damage' : 'none');
         const aim = String(row.on ?? row.aim ?? row.target ?? '').toLowerCase();
-        const stat = String(row.stat ?? '').toLowerCase();
         const resist = resistAttrs().find(r => r && r.toLowerCase() === String(row.resist ?? '').toLowerCase()) || '';
         sh.abilities.push({
             name: String(row.name), kind: String(row.kind ?? ''),
             use: use === 'melee' ? 'melee' : 'ranged',
-            fx, aim: ABILITY_AIMS.includes(aim) ? aim : '',
-            skill: String(row.skill ?? ''), damage: String(row.damage ?? row.amount ?? ''), dmgType: String(row.damage_type ?? row.damageType ?? '').trim().toLowerCase(),
-            stat: ABILITY_STATS.includes(stat) ? stat : '', mod: num(row.mod), duration: digits(row.turns ?? row.duration), resist,
+            aim: ABILITY_AIMS.includes(aim) ? aim : '',
+            skill: String(row.skill ?? ''), damage: String(row.damage ?? ''), dmgType: String(row.damage_type ?? row.damageType ?? '').trim().toLowerCase(),
+            resist,
             range: digits(row.range ?? row.reach), cost: digits(row.fp ?? row.cost), effect: String(row.effect ?? row.notes ?? ''), effects: effectsText(row.effects),
             dc: row.dc === undefined || row.dc === null ? '' : String(row.dc), save: String(row.save ?? '').toLowerCase() === 'half' ? 'half' : 'none',
             resource: String(row.resource ?? ''), defendWith: String(row.defendWith ?? row.defended_by ?? ''),
-            castTime: digits(row.castTime ?? row.cast_time), // hits: auto (always) · direct (rolled, no defense; an older "utility" delivery, or a non-attack ability) · roll
-            hits: /^(auto|yes|true|always)/.test(hitsSaid) ? 'auto' : hitsSaid === 'direct' || use === 'utility' || use === 'direct' || (!use && !['damage', 'stun', 'disarm'].includes(fx)) ? 'direct' : 'roll',
+            castTime: digits(row.castTime ?? row.cast_time), // hits: auto (always) · direct (rolled, no defense; or an ability with no damage and no delivery) · roll
+            hits: /^(auto|yes|true|always)/.test(hitsSaid) ? 'auto' : hitsSaid === 'direct' || use === 'direct' || (!use && !row.damage) ? 'direct' : 'roll',
         });
     }
 }
@@ -158,7 +154,7 @@ function addAbilities(sh, g) {
 /**
  * entry.sheet = { [attribute key]: value…, skills: [[name, attr, level], ...] | {name: level},
  *     traits: [[name, effect], ...] | [name], equipment: [name | {name, category, damage, armor, weight, value}],
- *     abilities: [{name, kind, use, fx, on, skill, damage, stat, mod, turns, resist, dc, save, resource, range, fp, effect}] }
+ *     abilities: [{name, kind, use, on, skill, damage, damage_type, effects, resist, dc, save, resource, range, fp, effect}] }
  */
 export function sheetFromLLM(g) {
     const sh = defaultSheet();

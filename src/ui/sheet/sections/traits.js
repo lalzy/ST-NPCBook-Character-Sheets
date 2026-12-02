@@ -32,6 +32,6 @@ export const traits = (data) => `
             <h5>Traits <span class="gs-dim">positive unless set as negative</span></h5>
             ${data.traits.map(traitRow(data, isLibraryDraft(data))).join('') || emptyRow('—')}
             ${effectsDatalist()}
-            ${isLibraryDraft(data) ? '' : '<button class="menu_button gs-libadd" data-kind="traits" title="Search the traits library"><i class="fa-solid fa-magnifying-glass"></i> + From library</button>'}
-            <button class="menu_button gs-add" data-list="traits">+ New trait</button>
+            <button class="menu_button gs-add" data-list="traits" title="A new trait, made here">+ Create trait</button>
+            ${isLibraryDraft(data) ? '' : '<button class="menu_button gs-libadd" data-kind="traits" title="Pick from the traits library">+ Trait</button>'}
           </section>`;
