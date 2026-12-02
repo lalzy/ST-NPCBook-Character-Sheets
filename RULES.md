@@ -19,6 +19,10 @@ Only the active template's name (an internal id made from it) is kept in the set
 
 Every key is optional. With no rules at all the sheet still works as a plain record: it stores what you type and rolls against any number.
 
+**With NPC Book - Progression on**, the extension's settings have **Allow changing character sheets** (off by default; the setting isn't there while Progression is off). Off: character sheets are **view only**: fields are read-only and edit buttons are off; rolls, opening cards, the Enable switch and *New character sheet* still work. The sheet then changes by level-ups (Sheet API). Library editors and the New character window are never view only.
+
+**Only what can be taken is offered**: + Skill / + Trait / + Ability on a sheet (and in the New character window) list only the library entries whose requirements the character meets now (its traits, skills and attributes), with "N of M available with your traits, skills and attributes". No Magic Capacity: no schools and no spells; Magic Capacity but no school: no spells. Library editors list everything.
+
 ---
 
 ## Names (keys)
@@ -221,15 +225,17 @@ Without one, the rules say which hand is the off-hand:
 ```
 
 ### `creation` (`{ pools, newSkillCost, skillStep, reactionStep, exchanges }`)
-Character creation: what a new (level 1) character starts with, and the exchanges allowed at creation only. Used by **New-game mode** (setting): a sheet edited by hand must fit it, unless the sheet's **Override mode** is on. Left out (or no pools): no budget, and new-game mode checks nothing.
+Character creation: what a new (level 1) character starts with, and the exchanges allowed at creation only. Used by the **New character** window: a sheet that is switched off (your own, and an NPC's: an ally without a sheet is made the same way) shows **New character sheet** (instead of *Enable sheet*). It opens the sheet's editor on a blank character with the budget at the top (*Available: …* per pool) and **Exchange…**; an edit that goes over the budget is undone, and **Create character** only closes once everything fits. Non-earnable traits (a creature's nature: Flame-born, Undead…) are not offered and are refused, typed by hand too; for a unique character, add one on the sheet afterwards. The new character then replaces the sheet, switches it on and marks it made (`created`): switched off later, it shows the *Enable sheet* switch, not *New character sheet*. A sheet the AI makes is marked made too. The sheet itself is never checked against the budget afterwards (level-ups take it past it). Left out (or no pools): no budget, and *New character sheet* just switches the sheet on.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `pools` | `[]` | `[{ key, label, start }]`: what there is to spend. `key` is one of `attributes` (points above `attrBase`, over all attributes; lowering one gives its point back), `skills` (skill points), `traits` (positive traits; negative ones are free), `abilities`, `reaction` (the reaction modifier, in steps of `reactionStep`; a negative one gives steps back). A kind of thing whose pool is left out can't be on a new character. |
+| `pools` | `[]` | `[{ key, label, start, refundMax? }]`: what there is to spend. `key` is one of `attributes` (points above `attrBase`, over all attributes; lowering one gives its point back), `skills` (skill points), `traits` (positive traits; each negative one gives `negativeTraitGain` back), `abilities`, `reaction` (the reaction modifier, in steps of `reactionStep`; a negative one gives steps back). A kind of thing whose pool is left out can't be on a new character. `refundMax` (optional): at most this much is given back by spending a pool below 0 (Core: a negative reaction modifier gives back at most 2 steps). |
 | `newSkillCost` | `1` | Skill points a new skill costs (it starts at `skillBase`). |
-| `skillStep` | `5` | Skill levels above `skillBase` that 1 more skill point buys (part of a step costs a whole point). With `skillCosts`, the points typed on the sheet are used instead. |
+| `skillStep` | `1` | Skill levels above `skillBase` that 1 more skill point buys (part of a step costs a whole point). With `skillCosts`, the points typed on the sheet are used instead. |
 | `reactionStep` | `1` | Reaction modifier per step (Core: 2). |
-| `lockSecondary` | `false` | `true`: secondary stats can't be adjusted by hand in new-game mode (they come from the attributes only). Core: `true`. |
+| `negativeTraitGain` | `0` | Trait points each negative trait gives back (0: negative traits are free and give nothing). Core: `1`. |
+| `maxNegativeTraits` | none | The most negative traits a new character can take (left out: no limit). Core: `2`. |
+| `lockSecondary` | `false` | `true`: secondary stats can't be adjusted by hand in the New character window (they come from the attributes only). Core: `true`. |
 | `exchanges` | `[]` | `[{ from, to, cost, gain }]`: `cost` of pool `from` becomes `gain` of pool `to`, as often as needed. The sheet's **Exchange…** button makes them by hand (stored on the sheet as `creationTrades`); nothing is exchanged on its own. Every pool must stay at 0 or more by itself. Leave out what isn't allowed (N/A); no exchanges at all = no Exchange button. |
 
 The Core rules:
@@ -241,9 +247,9 @@ The Core rules:
     { "key": "skills", "label": "Skill points", "start": 12 },
     { "key": "traits", "label": "Traits", "start": 2 },
     { "key": "abilities", "label": "Abilities", "start": 0 },
-    { "key": "reaction", "label": "Reaction modifier (+2 steps)", "start": 0 }
+    { "key": "reaction", "label": "Reaction modifier (+2 steps)", "start": 0, "refundMax": 2 }
   ],
-  "newSkillCost": 1, "skillStep": 5, "reactionStep": 2, "lockSecondary": true,
+  "newSkillCost": 1, "skillStep": 1, "reactionStep": 2, "lockSecondary": true,
   "exchanges": [
     { "from": "attributes", "to": "skills", "cost": 1, "gain": 5 },
     { "from": "attributes", "to": "traits", "cost": 2, "gain": 1 },
@@ -254,7 +260,7 @@ The Core rules:
     { "from": "reaction", "to": "skills", "cost": 1, "gain": 5 },
     { "from": "traits", "to": "attributes", "cost": 1, "gain": 2 },
     { "from": "traits", "to": "abilities", "cost": 1, "gain": 1 },
-    { "from": "abilities", "to": "skills", "cost": 1, "gain": 5 },
+    { "from": "abilities", "to": "skills", "cost": 1, "gain": 10 },
     { "from": "abilities", "to": "attributes", "cost": 1, "gain": 2 },
     { "from": "abilities", "to": "traits", "cost": 1, "gain": 1 }
   ]
@@ -347,6 +353,11 @@ A trait row is **name | notes**, then optional blocks added with the buttons und
 - **+ Non-earnable**: a level-up can never give it (`noEarn: true`; Sheet API `canAcquire` refuses it). It can still be put on a sheet by hand, or by the AI (a character who becomes a skeleton gets Undead). The Core library's Summoned, Short-lived, Undead, Construct, Frost-born and Flame-born are non-earnable.
 - **Requirements** (traits, skills and abilities, on the sheet and in the library editors): **+ Required skill** (a skill, and the lowest level; empty = any level), **+ Required attribute** (an attribute or secondary stat, and the lowest value), **+ Required ability**, **+ Required trait** (skills offer attribute, trait and skill). Any number of each; all must be met. Every choice is picked from a list: the rules' attributes, and the skills / traits / abilities on the sheet and in the libraries. Stored as `requires`, one condition per `;`: *Expert Climber* = `Body >= 3; skill: Climbing >= 40; skill: Juggling >= 30`. **+ Either / or** is a group of alternatives, any one of which is enough (each a skill, attribute, trait or ability; **+ or …** adds one more): stored as one condition with its parts separated by `|`. *Fast Reload* = `skill: Bows >= 60 | skill: Crossbows >= 60` (Bows 60 or Crossbows 60). A condition written by hand that is none of these (`Level >= 3`, `not trait: Undead`) is kept and shown as written.
 
+- **Penalties** (shown when set, e.g. by the Core library's *Armored Veteran*; ✕ removes it): `penalties`, `Athletics x0.5; Stealth x0.5`. The negative modifiers items give those stats are multiplied by that (rounded toward 0); several multiply. Bonuses are untouched.
+
+- Positive traits have a green outline, negative ones a red one, on the sheet and in every list they are picked from (the library window, + Trait, the level-up lists).
+- **+ Color** (skills, and abilities in their editor; also in the libraries): an outline in that color around the card, and around its entry in every list it is picked from (`color`, `#rrggbb`). None: no outline. The Core library colors every magic school and its spells (Fire red, Cold soft cyan, Shock purple, Primal green, Arcane blue, Necrotic grey-green, Holy gold).
+
 A skill row has the same notes, **Effect** and **Stat increase / decrease** blocks (no Set as negative, no Non-earnable). A skill's stat blocks and effects count for the whole character, like a trait's.
 - **Stat blocks** are always-on stat changes: an attribute or a secondary stat, `Dodge` / `Parry` / `Block` / `Defense`, or a skill on the sheet. They count everywhere, like an item's Modifier block: *Might* (Stat increase Body +3) raises Health and everything worked out from Body.
 - **Effects** (with Combat Mode) are what the trait does in a fight: `bloodless` (can't bleed), `no-condition: Blinded`, `berserk` (a state that starts on a trigger and ends on its own), or any effect of your own in Combat Mode's effects library.
@@ -367,30 +378,33 @@ Where an effect is written decides what it applies to (Combat Mode): on a **trai
 ```
 → Immune to cold; the longsword's swing does +1d6 fire (keyword `fire-damage`); Fireball has the keyword `fire` and a 5 yd area; Wish does nothing by rule and is narrated.
 
-## Items, abilities, traits and skills libraries
-Items, abilities, traits and skills you define once and add to any sheet (Extensions → TTRPG Rules → Character Sheet, under the rules templates). Each library opens in the same window as Combat Mode's effects library: search, **New**, **Import**, **Export**, **Restore defaults**, and a row per entry with **Edit**, **Export** and **Delete**.
-- **Edit** (and **New**) opens the sheet's own editor (Inventory, Abilities, Traits or Skills) on that one entry, so a library item has blocks exactly like one on a sheet. Renaming an entry replaces it under the new name. **Import / Export** read and write JSON: `{ "format": "npcbook-sheet-items", "version": 1, "items": [ … ] }` (abilities: `npcbook-sheet-abilities`, `abilities`; traits: `npcbook-sheet-traits`, `traits`; skills: `npcbook-sheet-skills`, `skills`); a bare list, or a sheet with `equipment` / `abilities`, imports too.
-- On a sheet, each section has **+ Create skill** / **+ Create trait** / **+ Create ability** (a new row, made on the sheet) and, under it at the bottom, **+ Skill** / **+ Trait** / **+ Ability** (search the library and add a copy). The Inventory section: **Create item:** (Blank, Melee weapon, Ranged weapon…, and the rules' presets), then **+ Item** (from the library). The Inventory tab's **+** opens **Create new item** (it expands to the same presets) and, under it, **+ Add item (from library)**. The bookmark button on a sheet row saves it to its library.
+## Items, abilities, traits, skills and reaction modifiers libraries
+Items, abilities, traits, skills and reaction modifiers you define once and add to any sheet (Extensions → TTRPG Rules → Character Sheet, under the rules templates). Each library opens in the same window as Combat Mode's effects library: search, **New**, **Import**, **Export**, **Restore defaults**, and a row per entry with **Edit**, **Export** and **Delete**.
+- **Edit** (and **New**) opens the sheet's own editor (Inventory, Abilities, Traits or Skills) on that one entry, so a library item has blocks exactly like one on a sheet. Renaming an entry replaces it under the new name. **Import / Export** read and write JSON: `{ "format": "npcbook-sheet-items", "version": 1, "items": [ … ] }` (abilities: `npcbook-sheet-abilities`, `abilities`; traits: `npcbook-sheet-traits`, `traits`; skills: `npcbook-sheet-skills`, `skills`; reaction modifiers: `npcbook-sheet-reactions`, `reactions`); a bare list, or a sheet with `equipment` / `abilities`, imports too.
+- On a sheet, each section has **+ Create skill** / **+ Create trait** / **+ Create ability** / **+ Create reaction modifier** (a new row, made on the sheet) and, under it at the bottom, **+ Skill** / **+ Trait** / **+ Ability** / **+ Reaction modifier** (search the library and add a copy). A reaction modifier is a name, notes (sent to the AI) and its groups (`who` and the modifier). The Inventory section: **Create item:** (Blank, Melee weapon, Ranged weapon…, and the rules' presets), then **+ Item** (from the library). The Inventory tab's **+** opens **Create new item** (it expands to the same presets) and, under it, **+ Add item (from library)**. The bookmark button on a sheet row saves it to its library.
 - **New characters from the LLM**: the LLM is told the library names. Each item it writes is matched to the items library by name: a library name matches when all of its words are in the LLM's name (whole words, plurals ignored, "short sword" = "shortsword"), and the longest match wins. "Shortsword +1 of the north" uses your *Shortsword* (not *Sword*): its blocks and numbers, with the LLM's name, qty and effects. Abilities and traits match their libraries the same way and keep the library's name (a library trait brings its kind, stats and effects; the LLM's note is kept when the library's has none; a library skill brings its attribute, difficulty, notes, stats and effects, and keeps the LLM's level). An item that matches nothing is built from what the LLM wrote and, when **Add new items the AI makes** is on, added to the items library (marked AI), like a new NPC to NPC Book's library.
 
 ### Items: [+] Effects and Story notes
 An item's own **Effects** (on every attack of it and on whoever carries it) and **Story notes** are **[+]** options too: shown only when added or filled in. An item's effect is not an attack's effect: put an effect that only one attack has on that attack.
 
 ### Libraries belong to the rules template
-**Each rules template has its own items, abilities, traits and skills libraries.** Picking another template switches to its libraries: its default entries and the ones you made while it was in use. Your own entries stay with the template they were made under.
+**Each rules template has its own items, abilities, traits, skills and reaction modifiers libraries.** Picking another template switches to its libraries: its default entries and the ones you made while it was in use. Your own entries stay with the template they were made under.
 
 A template brings its default entries in its rules, under `library`:
 ```json
-"library": { "items": [ … ], "abilities": [ … ], "traits": [ … ], "skills": [ … ] }
+"library": { "items": [ … ], "abilities": [ … ], "traits": [ … ], "skills": [ … ], "reactions": [ … ] }
 ```
 Each entry has the shape of a sheet row. They go in that template's libraries once (one you delete stays deleted); **Restore defaults** makes the library exactly those entries again. A duplicated template copies its `library` with it, so a new *Core-fantasy* or *Core-sci-fi* template can carry its own skills, spells and gear.
 
 ### Core library entries (put in once)
 The libraries start with core entries (src/library/core.js), each added once: edit or delete them like your own, and a deleted one doesn't come back on its own. **Restore defaults** replaces the whole library with the template's defaults: every entry you made, and every change you made to a default, is deleted. It warns first, and its **Yes** only works after a 3-second countdown. Export the library first to keep a copy.
-- **Items** (default-ruleset/CORE-ITEMS.md, src/library/items.js): fantasy melee weapons, ranged weapons (bows reload with the minor action, crossbows with the primary: the `reload` effect on their attacks; slings and thrown weapons never reload) and ammunition (ammo types: bows consume `arrow`, crossbows `bolt`, slings `sling stone`; Bodkin, Broadhead and Fire arrows and Bodkin bolts are ammo items of those types with their effect: `armor-pierce 5`, `bleed 1`, `burn`), armor by paperdoll slot (full sets: Defense 10, 15, 20; heavier pieces lower Stealth, Athletics or Perception), shields (held; `block <uses> <fatigue>`) and consumables (an Ability block that spends the item's Uses: bandages, potions, weapon coatings, thrown flasks). No item has the `tourniquet` effect or revives: those are for magic.
-- **Skills** (passive: their level is what combat rolls use): combat (Blades, Axes and Maces, Polearms, Bows, Crossbows, Throwing, Brawling, Shield, Athletics: dodging uses it), general (Stealth, Perception, First Aid, Survival, Lore, Persuasion, Intimidation, Deception), and seven **magic schools**, one per magical damage type: Fire, Cold, Shock, Poison, Arcane, Necrotic and Holy Magic.
-- **Abilities: spells only.** Each spell rolls its school, costs Fatigue (raises it: low 1-2, mid 3-5, high 6-9; some high spells take 2 turns to cast) and says its tier first in its notes. Every school has low, mid and high spells, for combat and utility. Summon spells (Summon Fire Spirit, Summon Ice Wraith, Summon Arcane Construct, Raise Dead, Summon Guardian Spirit) bring in a Bestiary creature of that name for a number of rounds; add the creature to Combat Mode's Bestiary.
+- **Items** (default-ruleset/CORE-ITEMS.md, src/library/items.js): fantasy melee weapons, ranged weapons (bows reload with the minor action, crossbows with the primary: the `reload` effect on their attacks; slings and thrown weapons never reload) and ammunition (ammo types: bows consume `arrow`, crossbows `bolt`, slings `sling stone`; Bodkin, Broadhead and Fire arrows and bolts are ammo items of those types with their effect: `armor-pierce 5`, `bleed 1`, `burn`; Silver arrows add `damage 1d4 damage-arcane`), armor by paperdoll slot (full sets: Defense 10, 15, 20; heavier pieces lower Stealth, Athletics or Perception; Mage robes: +2 Max Fatigue), shields (held; `block <uses> <fatigue>`, blocked with a Shield roll, and a Bash attack with the Shield skill: `push 1; knockdown`), magic items (the Arcane staff: +2 Max Fatigue; wands: an Ability block rolled with its school that spends the wand's 5 Uses, no Fatigue), scrolls (one use, a spell at no Fatigue) and consumables (an Ability block that spends the item's Uses: bandages, potions, weapon coatings such as Silver oil, thrown flasks, caltrops). No item has the `tourniquet` effect or revives: those are for magic.
+- **Skills** (passive: their level is what combat rolls use): combat (Blades, Axes and Maces, Polearms, Bows, Crossbows, Throwing, Brawling, Shield, Athletics: dodging uses it), general (Stealth, Perception, First Aid, Survival, Lore, Persuasion, Intimidation, Deception), and seven **magic schools**, one per magical damage type: Fire, Cold, Shock, Primal (nature: venom and spores, beasts, shapeshifting; its damage is poison), Arcane, Necrotic and Holy Magic.
+- **Abilities: spells only.** Each spell rolls its school, costs Fatigue (raises it: low 1-2, mid 3-5, high 6-9; high spells that take 2 turns to cast cost 4-5) and says its tier first in its notes. Every school has low, mid and high spells, for combat and utility. Summon spells (Summon Fire Spirit, Summon Ice Wraith, Summon Arcane Construct, Raise Dead, Summon Guardian Spirit) bring in a Bestiary creature of that name for a number of rounds; add the creature to Combat Mode's Bestiary. Primal Magic summons a Wolf or a Giant Spider (Bestiary creatures), turns the caster into a crow (*Crow Form*: +10 Move, +20 Defense, −20 to attacks, no spells) or a bear (*Bear Form*: 10 temporary health, +10 to attacks, +3 damage, +5 Defense, no spells), and *Mushroom Cloud* blinds everyone in 3 yards. *Animate Corpse* raises a corpse as a Zombie (fresh) or Skeleton (decayed) Bestiary creature until it is killed. Only *Seal Wound* and *Cauterize* stop a severed limb (`tourniquet`).
 - **Traits** for summons: *Summoned* (`temporary 5 vanish`: desummoned after 5 rounds) and *Short-lived* (`temporary 3 die`). Put one on the summoned creature's sheet.
+- **Traits** for characters, among them: *Guardian* (`guardian`), *Duelist* (`duelist 5`), *Armored Veteran* (`penalties: Athletics x0.5; Stealth x0.5`), *Quick Draw* (`quick-draw`), *Deadeye* (`marksman 10`), *Hardy* (`second-wind 1`), *Field Medic* / *Shadow* / *Scholar* (+15 First Aid / Stealth / Lore), *Pathfinder* (+15 Survival, +1 Move), one *Focused Caster* per school (`focus: <School> Magic`; needs Magic Capacity and that school), and one *Executioner* per cutting weapon skill (Blades, Axes and Maces, Polearms: `dismember: <skill>`, a cutting strike with it severs a limb at half the usual injury; needs Body 11+ and that skill 61+).
+- Every earnable positive trait needs an attribute (5 is average; 6-8 is a specialization): martial ones Body, learned ones Mind, social ones Personality, a *Focused Caster* its school's attribute (7). *Magic Capacity*: Mind or Personality 6. Flaws and creature natures need none.
+- **Reaction modifiers**: *Ugly* (−2), *Beautiful* (+2), *Life of the crowd* (+2), *Socially awkward* (−2), each for `everyone`.
 
 ### `sheetXml` (`{ stats, level, cost }`)
 - `stats`: lines of `{ tag, of }`. `tag` is the XML name the LLM sees and must be key-like. `of` is an attribute key, a secondary key or `lift`. Secondary stats you don't list go on one extra line. If there are no lines and no secondary stats, no `<stats>` block is sent.

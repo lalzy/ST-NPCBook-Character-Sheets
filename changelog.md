@@ -1,3 +1,9 @@
+# 0.8.4
+- massive core changes for better balancing and bug-fixing.
+- Changed Poison school to primal school. More naturalistic with summons and transformations.
+- Changed new-game mode to a default of "new-character" creation. This effectively repalce the "toggle character sheet on" to allow creating a valid-character instead.
+- Colored outline on negative/positive traits, and abilities (optional/configurable for different rulesets)
+
 # 0.8.3
 - Added the changelog file.
 - Fixed obscure swiping bug.

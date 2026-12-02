@@ -4,12 +4,13 @@ import { abilities } from './sections/abilities.js';
 import { inventory } from './sections/inventory.js';
 import { traits } from './sections/traits.js';
 import { skills } from './sections/skills.js';
+import { reactions } from './sections/reactions.js';
 import { bindSheetEvents } from './events.js';
 import { refreshComputed } from './refresh.js';
 
-const SECTION = { abilities, items: inventory, traits, skills };
+const SECTION = { abilities, items: inventory, traits, skills, reactions };
 
-/** `(host, draft)` → draws and binds the section of `kind` ('items' | 'abilities' | 'traits' | 'skills'). */
+/** `(host, draft)` → draws and binds the section of `kind` ('items' | 'abilities' | 'traits' | 'skills' | 'reactions'). */
 export const librarySection = (kind) => (host, draft) => {
     const draw = () => host.html(SECTION[kind](draft, compute(draft)));
     const refresh = () => refreshComputed(host, draft);

@@ -1,4 +1,4 @@
-// The items, abilities, traits and skills libraries: rows you define once (Settings → Character sheet), then
+// The items, abilities, traits, skills and reaction modifiers libraries: rows you define once (Settings → Character sheet), then
 // add to any sheet by search. Stored in this extension's settings; imported and exported as JSON like the rules.
 // An entry has exactly the shape of a sheet row (an inventory item with its blocks, or an ability).
 import { MODULE } from '../core/constants.js';
@@ -9,6 +9,7 @@ export const LIBRARY_KINDS = {
     abilities: { key: 'abilityLibrary', list: 'abilities', label: 'Abilities library', one: 'ability', format: 'npcbook-sheet-abilities' },
     traits: { key: 'traitLibrary', list: 'traits', label: 'Traits library', one: 'trait', format: 'npcbook-sheet-traits' },
     skills: { key: 'skillLibrary', list: 'skills', label: 'Skills library', one: 'skill', format: 'npcbook-sheet-skills' },
+    reactions: { key: 'reactionLibrary', list: 'reactions', label: 'Reaction modifiers library', one: 'reaction modifier', format: 'npcbook-sheet-reactions' },
 };
 
 const lc = (s) => String(s ?? '').trim().toLowerCase();

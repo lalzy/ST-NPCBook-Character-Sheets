@@ -9,8 +9,6 @@
 .gs-head label { display: flex; align-items: center; gap: 4px; }
 .gs-head input { width: 60px; margin: 0; }
 /* new-game mode: Override switch at the top right, and the starting-budget line */
-.gs-head .gs-override { margin-left: auto; }
-.gs-head .gs-override input { width: auto; }
 .gs-budget { font-size: 0.9em; opacity: 0.85; padding: 2px; }
 .gs-budget-over { color: var(--warning, #e0a030); opacity: 1; }
 .gs-guardmsg { text-align: left; }
@@ -147,15 +145,21 @@
 
 /* Items and abilities libraries */
 .gs-libraries { display: flex; flex-direction: column; gap: 8px; }
-.gs-libpick, .gs-libedit { text-align: left; }
+.gs-libpick, .gs-libedit, .gs-create { text-align: left; }
+.gs-newchar-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 4px 2px; }
+.gs-newchar-row .gs-newchar { width: auto; }
+.gs-create .gs-budget { position: sticky; top: 0; z-index: 1; background: var(--SmartThemeBlurTintColor, inherit); padding: 4px; }
 .gs-libpick .gs-libq { width: 100%; margin: 6px 0; }
 .gs-liblist { display: flex; flex-direction: column; gap: 4px; max-height: 55vh; overflow-y: auto; }
 .gs-librow { display: flex; gap: 6px; align-items: center; padding: 4px 6px; border: 1px solid var(--SmartThemeBorderColor, #444); border-radius: 6px; }
 .gs-librow .gs-libmain { flex: 1; min-width: 0; }
 
 /* traits: positive / negative */
-.gs-trait-positive { border-left: 3px solid #4caf50; padding-left: 4px; }
-.gs-trait-negative { border-left: 3px solid #e57373; padding-left: 4px; }
+/* outlines: positive traits green, negative red; skills and abilities their own [+] Color */
+.gs-card.gs-trait-positive { border-color: #4caf50; box-shadow: 0 0 4px rgba(76, 175, 80, .45); }
+.gs-card.gs-trait-negative { border-color: #e53935; box-shadow: 0 0 4px rgba(229, 57, 53, .45); }
+.gs-card.gs-outlined, .gs-librow.gs-outlined { border-color: var(--gs-outline); box-shadow: 0 0 4px var(--gs-outline); }
+.gs-color { width: 42px; height: 24px; padding: 0 2px; border: none; background: none; cursor: pointer; }
 /* trait / skill blocks: Set as negative · Effect · Stat increase · Stat decrease */
 .gs-rblocks { display: flex; flex-direction: column; gap: 2px; margin: 0 0 6px 1.2em; }
 .gs-rblock { display: flex; align-items: center; gap: 4px; padding: 1px 4px; border-left: 2px solid var(--SmartThemeBorderColor, #666); }
@@ -279,3 +283,5 @@
 .gs-abmat input:not(.gs-num) { width: 9em; }
 .gs-abmat .gs-num { width: 4em; }
 .gs-ab-multi .gs-num { width: 7em; }
+.gs-viewonly-note { padding: 4px 2px; }
+.gs-libcount { display: block; margin: 2px 0 4px; }

@@ -7,6 +7,7 @@ export function defaultSheet() {
     return {
         version: 1,
         enabled: false, // per character: only enabled sheets are sent / used
+        created: false, // made (the New character window, or by the AI): switched off it shows Enable sheet, not New character sheet
         attrs: Object.fromEntries(attrKeys().map(k => [k, base])),
         sec: {},        // { [secondary key]: steps above / below its base }
         traits: [],     // { name, kind: positive|negative|'', stats: "Body +3; Dodge -1", effect (notes), effects } (see traits.js)
@@ -14,7 +15,7 @@ export function defaultSheet() {
         equipment: [],  // { name, qty, weight (each), value (each), category (label only), equipped, effect, blocks: [...] } (see items.js)
         abilities: [],  // { name, kind, use: ranged|melee, skill, damage, dmgType, range, cost, resource, dc, save, defendWith, castTime, hits: roll|direct|auto, effect }
         hpRolls: [],    // HP dice rolled so far (rules hpRoll), one per level
-        reactions: [],  // { name, groups: [{ who, mod }] }
+        reactions: [],  // { name, effect, groups: [{ who, mod }] } (effect: notes for the AI)
         notes: '',
         held: { primary: '', off: '' }, // what it holds now (item names; the Equipment tab). See held.js
         // worn: { [armor slot key]: item name }: what it wears (the Equipment tab's paperdoll; see worn.js). Left out

@@ -14,7 +14,7 @@ export { disabledSheet };
 
 export const sheetHtml = (data, c, opts = {}) => `
         <div class="gs-sheet">
-          ${enableToggle(data)}
+          ${opts.creation ? '' : enableToggle(data)}
           ${header(data, c)}
 
           <div class="gs-grid2">

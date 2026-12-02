@@ -10,7 +10,7 @@
 // The extension keeps its own data; it hands in what the window needs (o):
 //   title       'Effects library'          one, many   'effect', 'effects'
 //   intro       HTML under the heading     icon        Font Awesome icon of the launcher button
-//   list()      [{ name, meta, aliases, text }] the entries, sorted
+//   list()      [{ name, meta, aliases, text, color? }] the entries, sorted (color: an outline, #rrggbb)
 //   edit(name)  opens the extension's editor for one entry (null: a new one); resolves when it closes
 //   remove(name), exportAll() → { obj, file }, exportOne(name) → { obj, file }
 //   import(json, mode)  mode 'merge' | 'keep' | 'replace' → { added, replaced, kept, bad: [] }
@@ -117,7 +117,7 @@ export function mountLibraryLauncher(host, o) {
 }
 
 const rowHtml = (s) => `
-      <div class="lbw-item" data-name="${esc(s.name)}">
+      <div class="lbw-item" data-name="${esc(s.name)}"${/^#[0-9a-f]{6}$/i.test(String(s.color || '')) ? ` style="border-color:${s.color};box-shadow:0 0 4px ${s.color}"` : ''}>
         <div class="lbw-main">
           <b>${esc(s.name)}</b>${s.meta ? ` <span class="lbw-muted">${esc(s.meta)}</span>` : ''}
           ${s.aliases?.length ? `<span class="lbw-muted lbw-small"> · also ${esc(s.aliases.join(', '))}</span>` : ''}

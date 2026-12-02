@@ -7,7 +7,7 @@ import { emptyRow } from '../widgets.js';
 import { effectsDatalist } from '../effectsPicker.js';
 import { isLibraryDraft } from '../../library.js';
 import { abilityLevelLabel } from '../labels.js';
-import { isOpen, cardToggle, cardLine, libSaveBtn } from '../cards.js';
+import { isOpen, cardToggle, cardLine, libSaveBtn, outline } from '../cards.js';
 import { abilityEditor, USE_LABEL, HITS_LABEL, SAVE_LABEL, AIM_LABEL } from '../abilityEditor.js';
 
 export { USE_LABEL, HITS_LABEL, SAVE_LABEL, AIM_LABEL };
@@ -30,13 +30,13 @@ const abilityRow = (data) => (a, i) => {
         const sum = [raw.kind, raw.effects || (raw.fx && raw.fx !== 'none' ? raw.fx : ''), Number(raw.cost) ? `${raw.cost} ${raw.resource || ''}`.trim() : '', Number(raw.castTime) > 1 ? `${raw.castTime} turns` : '']
             .map(x => String(x || '').trim()).filter(Boolean).join(' · ');
         return `
-              <div class="gs-ability gs-card gs-closed" data-i="${i}">
+              <div class="gs-ability gs-card gs-closed${outline(raw).cls}" data-i="${i}"${outline(raw).style}>
                 ${cardLine({ name: raw.name, placeholder: 'New ability', summary: esc(sum), right: `<span class="gs-level">${abilityLevelLabel(a)}</span>`, buttons: `${rollAbilityBtn(a, lib)}${libSaveBtn('abilities', raw)}${del}` })}
               </div>`;
     }
     const buttons = `${lib ? '' : cardToggle(true)}${rollAbilityBtn(a, lib)}${lib ? '' : libSaveBtn('abilities', raw)}${del}`;
     return `
-              <div class="gs-ability gs-card" data-i="${i}">
+              <div class="gs-ability gs-card${outline(raw).cls}" data-i="${i}"${outline(raw).style}>
                 ${abilityEditor(raw, bindRow, { mode: 'row', i, level: abilityLevelLabel(a), buttons, pools, poolAuto: '', data, list: 'abilities' })}
               </div>`;
 };

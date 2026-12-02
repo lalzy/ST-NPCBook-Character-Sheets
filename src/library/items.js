@@ -11,6 +11,8 @@
 //   Shields: held in a hand, they block (the block effect, uses a round and Fatigue each) only while held.
 //   Consumables: an Ability block that spends the item's own Uses (charges); using one is a primary action.
 // No item stops a severed limb's bleeding (the tourniquet effect): that is for magic only.
+//   Shields bash too: an Attack block rolled with Shield (push 1; knockdown).
+//   Wands: an Ability block that spends the wand's own Uses, no Fatigue; scrolls: a one-use consumable casting a spell.
 
 const attack = (o) => ({ type: 'attack', label: o.label || '', roll: 'skill', skill: o.skill, attr: '', level: '', damage: o.damage, dmgType: o.type || '',
     use: o.range ? 'ranged' : 'melee', range: o.range || o.reach || 0, hits: 'roll',
@@ -45,9 +47,11 @@ const armor = (name, slots, value, wt, cost, pen = {}, notes = '') => ({
 });
 
 /** A shield: held in a hand (one), it blocks `uses` times a round at `fatigue` each, only while held. */
-const shield = (name, uses, fatigue, wt, cost, pen = {}, notes = '') => ({
+const shield = (name, uses, fatigue, bash, wt, cost, pen = {}, notes = '') => ({
     name, category: 'shield', qty: 1, hands: 1, weight: wt, value: cost, effect: notes, effects: `block ${uses} ${fatigue}`,
-    blocks: [{ type: 'defense', kind: 'block', value: 0, slots: '', skill: 'Shield' }, ...Object.entries(pen).map(([k, v]) => penalty(k, v))],
+    blocks: [{ type: 'defense', kind: 'block', value: 0, slots: '', skill: 'Shield' },
+        attack({ label: 'Bash', skill: 'Shield', damage: bash, type: 'blunt', reach: 1, effects: 'push 1; knockdown' }),
+        ...Object.entries(pen).map(([k, v]) => penalty(k, v))],
 });
 
 /**
@@ -55,14 +59,22 @@ const shield = (name, uses, fatigue, wt, cost, pen = {}, notes = '') => ({
  * aim (ally / enemy / self / any), range, hits, effects.
  */
 const consumable = (name, use, uses, wt, cost, o = {}) => ({
-    name, category: 'consumable', qty: 1, weight: wt, value: cost, effect: o.notes || '',
+    name, category: o.category || 'consumable', qty: 1, weight: wt, value: cost, effect: o.notes || '',
     blocks: [
         { type: 'ability', name: use, kind: '', roll: o.roll ? 'skill' : 'fixed', level: '', skill: o.roll || '', use: o.melee ? 'melee' : 'ranged',
             aim: o.aim || 'ally', damage: '', dmgType: '', stat: '', mod: 0, duration: 0, resist: '', dc: '', save: 'none', defendWith: '', castTime: 0,
-            hits: o.hits || (o.roll ? 'direct' : 'auto'), range: o.range ?? 1, cost: 1, resource: 'charges:Uses', effect: o.notes || '', effects: o.effects || '' },
+            hits: o.hits || (o.roll ? 'direct' : 'auto'), range: o.range ?? 1, cost: 1, resource: 'charges:Uses', effect: o.notes || '', effects: o.effects || '',
+            ...(o.anywhere ? { anywhere: true } : {}) },
         { type: 'charges', name: 'Uses', left: uses, max: uses },
+        ...(o.mods || []),
     ],
 });
+/** A wand: an ability rolled with its school that spends the wand's Uses (no Fatigue). */
+const wand = (name, use, school, damage, range, cost, o = {}) => consumable(name, use, 5, 0.5, cost, { category: 'magic item', roll: `${school} Magic`, aim: 'enemy', range, hits: o.hits || 'roll', effects: `damage ${damage} damage-${school.toLowerCase()}`, notes: `${o.notes || ''} 5 uses, no Fatigue.`.trim() });
+/** A spell scroll: one use, the spell at no Fatigue, rolled with its school. */
+const scroll = (spell, school, o = {}) => consumable(`Scroll of ${spell}`, spell, 1, 0.1, o.value || 40, { category: 'scroll', roll: o.hits === 'auto' ? '' : `${school} Magic`, ...o, notes: `${o.notes || ''} One use, no Fatigue.`.trim() });
+/** An item that adds to a stat while equipped (a Modifier block). */
+const bonus = (target, amount) => ({ type: 'modifier', amount, target, when: 'equipped' });
 
 const story = (name, wt, cost, notes) => ({ name, category: 'gear', qty: 1, weight: wt, value: cost, effect: notes, blocks: [] });
 
@@ -83,7 +95,11 @@ export const CORE_ITEMS = [
     melee('Maul', 'Axes and Maces', 2, '2d6+1', 'blunt', { wt: 10, value: 40, effects: 'knockdown' }),
     melee('Quarterstaff', 'Polearms', 2, '1d6+1', 'blunt', { wt: 4, value: 1 }),
     melee('Spear', 'Polearms', 1, '1d6+1', 'pierce', { wt: 3, value: 8, reach: 2, thrown: 15 }),
-    melee('Halberd', 'Polearms', 2, '2d6', 'cut', { wt: 8, value: 45, reach: 2 }),
+    melee('Halberd', 'Polearms', 2, '2d6', 'cut', { wt: 8, value: 45, reach: 2, effects: 'armor-pierce 5' }),
+    melee('Flail', 'Axes and Maces', 1, '1d6+2', 'blunt', { wt: 4, value: 25, effects: 'sunder', notes: 'Batters armor: -5 Defense on the one hit for the rest of the fight.' }),
+    melee('Rapier', 'Blades', 1, '1d6', 'pierce', { wt: 2, value: 30, effects: 'armor-pierce 5', notes: 'Finds the gaps in armor.' }),
+    melee('Whip', 'Blades', 1, '1d3', 'cut', { wt: 1, value: 10, reach: 2, effects: 'disarm', notes: 'Reaches 2 yards; the one hit drops the weapon in its hand.' }),
+    { ...melee('Arcane staff', 'Polearms', 2, '1d6+1', 'blunt', { wt: 4, value: 80, notes: 'A quarterstaff bound with magic: +2 Max Fatigue while equipped.' }), blocks: [...melee('Arcane staff', 'Polearms', 2, '1d6+1', 'blunt').blocks, bonus('sec:Fatigue', 2)] },
     melee('Knuckle-dusters', 'Brawling', 1, '1d3+1', 'blunt', { wt: 0.5, value: 3 }),
 
     // ── ranged weapons ── (bows reload with the minor action, crossbows with the primary)
@@ -105,6 +121,9 @@ export const CORE_ITEMS = [
     ammo('Fire arrows', 'arrow', 5, 0.5, 4, 'Oil-soaked: sets the one hit Burning.', 'burn'),
     ammo('Bolts', 'bolt', 20, 1.5, 2, 'For all crossbows.'),
     ammo('Bodkin bolts', 'bolt', 10, 1, 4, 'Armor-piercing heads.', 'armor-pierce 5'),
+    ammo('Broadhead bolts', 'bolt', 10, 1, 4, 'Wide cutting heads: the one hit bleeds.', 'bleed 1'),
+    ammo('Fire bolts', 'bolt', 5, 1, 5, 'Oil-soaked: sets the one hit Burning.', 'burn'),
+    ammo('Silver arrows', 'arrow', 10, 0.5, 6, 'Silver heads: +1d4 arcane, so they harm the Immaterial.', 'damage 1d4 damage-arcane'),
     ammo('Sling stones', 'sling stone', 20, 2, 0, 'For slings.'),
 
     // ── armor: light (leather, full set Defense 10) ──
@@ -114,6 +133,7 @@ export const CORE_ITEMS = [
     armor('Leather gloves', 'hands', 1, 0.5, 2),
     armor('Leather leggings', 'legs', 1, 2, 5),
     armor('Leather boots', 'feet', 1, 2, 4),
+    { ...armor('Mage robes', 'torso, legs', 2, 2, 40, {}, 'Warded cloth: +2 Max Fatigue while worn, no skill penalties.'), blocks: [...armor('Mage robes', 'torso, legs', 2, 2, 40).blocks, bonus('sec:Fatigue', 2)] },
     armor('Padded gambeson', 'torso, arms', 4, 6, 10, {}, 'Quilted cloth: cheap cover for torso and arms, but less Defense than jerkin and bracers (6).'),
     // ── armor: medium (mail, full set Defense 15) ──
     armor('Mail coif', 'head', 2, 3, 15),
@@ -132,10 +152,10 @@ export const CORE_ITEMS = [
     armor('Sabatons', 'feet', 1, 3, 30),
 
     // ── shields (held in a hand; block only while held) ──
-    shield('Buckler', 2, 1, 2, 10, {}, 'Small and quick: blocks twice a round at 1 Fatigue each.'),
-    shield('Round shield', 3, 2, 6, 20, {}, 'Blocks three times a round at 2 Fatigue each.'),
-    shield('Heater shield', 3, 1, 8, 35, { Athletics: -5 }, 'Blocks three times a round at 1 Fatigue each.'),
-    shield('Tower shield', 4, 2, 15, 50, { Athletics: -10, Stealth: -10 }, 'Blocks four times a round at 2 Fatigue each.'),
+    shield('Buckler', 2, 1, '1d3', 2, 10, {}, 'Small and quick: blocks twice a round at 1 Fatigue each (a Shield roll). Bash: 1d3, pushes 1 yard and knocks down.'),
+    shield('Round shield', 3, 2, '1d4', 6, 20, {}, 'Blocks three times a round at 2 Fatigue each (a Shield roll). Bash: 1d4, pushes 1 yard and knocks down.'),
+    shield('Heater shield', 3, 1, '1d4', 8, 35, { Athletics: -5 }, 'Blocks three times a round at 1 Fatigue each (a Shield roll). Bash: 1d4, pushes 1 yard and knocks down.'),
+    shield('Tower shield', 4, 2, '1d6', 15, 50, { Athletics: -10, Stealth: -10 }, 'Blocks four times a round at 2 Fatigue each (a Shield roll). Bash: 1d6, pushes 1 yard and knocks down.'),
 
     // ── consumables: medical (First Aid roll) ──
     consumable('Bandages', 'Bandage', 5, 0.5, 2, { roll: 'First Aid', effects: 'first-aid', notes: 'Stops bleeding (not a severed limb).' }),
@@ -149,12 +169,25 @@ export const CORE_ITEMS = [
     // ── consumables: weapon coatings (put on the weapon in hand) ──
     consumable('Blade venom', 'Coat weapon', 1, 0.2, 30, { aim: 'self', range: 0, effects: 'venom-coat', notes: 'The next hit of the weapon in hand Poisons (lasts the fight).' }),
     consumable('Fire oil', 'Coat weapon', 1, 0.5, 25, { aim: 'self', range: 0, effects: 'fire-oil', notes: 'The weapon in hand burns for 3 turns: +1d4 fire and Burning on its melee hits.' }),
+    consumable('Silver oil', 'Coat weapon', 1, 0.5, 35, { aim: 'self', range: 0, effects: 'silver-oil', notes: 'The weapon in hand does +1d4 arcane for 3 turns: it harms the Immaterial.' }),
     consumable('Holy oil', 'Coat weapon', 1, 0.5, 30, { aim: 'self', range: 0, effects: 'holy-oil', notes: 'The weapon in hand does +1d4 holy for 3 turns (Undead take double).' }),
     // ── consumables: thrown (Throwing roll; the target defends) ──
     consumable('Firepot', 'Throw', 1, 1, 15, { roll: 'Throwing', aim: 'enemy', range: 15, hits: 'roll', effects: 'damage 1d4 damage-fire; blast 1; burn' }),
     consumable('Holy water', 'Throw', 1, 0.5, 25, { roll: 'Throwing', aim: 'enemy', range: 10, hits: 'roll', effects: 'damage 1d4 damage-holy; smite', notes: 'Undead take double holy damage.' }),
     consumable('Smoke bomb', 'Throw', 1, 0.5, 15, { roll: 'Throwing', aim: 'any', range: 10, hits: 'auto', effects: 'darkness 3', notes: 'Everyone within 3 yards is In darkness (-20), 2 turns.' }),
+    consumable('Acid flask', 'Throw', 1, 1, 20, { roll: 'Throwing', aim: 'enemy', range: 10, hits: 'roll', effects: 'damage 1d4 damage-poison; sunder', notes: 'Eats armor: -5 Defense on the one hit for the rest of the fight.' }),
+    consumable('Caltrops', 'Scatter', 1, 1, 5, { roll: 'Throwing', aim: 'enemy', range: 5, hits: 'auto', effects: 'blast 2; slow', notes: 'Everyone within 2 yards of where they land is Slowed.' }),
     consumable('Blinding powder', 'Throw', 1, 0.2, 15, { roll: 'Throwing', aim: 'enemy', range: 5, hits: 'roll', effects: 'dazzle', notes: 'Dazzled: blinded (-40) for 2 turns.' }),
+    // ── wands (5 uses, no Fatigue; rolled with their school) ──
+    wand('Wand of Firebolts', 'Firebolt', 'Fire', '1d6', 20, 60),
+    wand('Wand of Frost Shards', 'Frost Shard', 'Cold', '1d6', 20, 60),
+    wand('Wand of Sparks', 'Spark', 'Shock', '1d6', 15, 60),
+    wand('Wand of Arcane Missiles', 'Arcane Missile', 'Arcane', '1d6', 25, 70, { hits: 'direct', notes: "Can't be dodged or blocked." }),
+    // ── spell scrolls (one use, no Fatigue) ──
+    scroll('Fireball', 'Fire', { aim: 'enemy', range: 25, hits: 'roll', anywhere: true, effects: 'damage 2d6 damage-fire; blast 2; burn', value: 60 }),
+    scroll('Mend', 'Holy', { aim: 'ally', range: 1, hits: 'auto', effects: 'heal 1d6', value: 30 }),
+    scroll('Dispel Magic', 'Arcane', { aim: 'any', range: 20, hits: 'direct', effects: 'dispel', value: 60 }),
+    scroll('Arcane Shield', 'Arcane', { aim: 'ally', range: 10, hits: 'auto', effects: 'shield', notes: 'Blocks the next 1 incoming hit, then dissipates (up to 3 turns).', value: 40 }),
     // ── travel (story only: no rule effect) ──
     story('Torch', 1, 0.1, 'Burns about an hour; light in the dark.'),
     story('Rations', 1, 0.5, 'One day of food.'),

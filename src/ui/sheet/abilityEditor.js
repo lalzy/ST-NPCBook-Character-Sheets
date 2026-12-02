@@ -43,6 +43,8 @@ const BLOCKS = [
     { k: 'save', label: 'On save', hint: 'What a made save leaves (with Resisted by and a DC)', shown: (r) => r.save === 'half', del: (r) => { r.save = 'none'; } },
     { k: 'anywhere', label: 'Can target anywhere', hint: 'It can be aimed at a spot on the field (a number of yards away) instead of at someone: to set up the battlefield in front of foes', offer: () => targetAnywhere(), shown: (r) => r.anywhere === true, add: (r) => { r.anywhere = true; }, del: (r) => { delete r.anywhere; } },
     { k: 'multi', label: 'Charges per cast', hint: 'How many charges one cast makes, each aimed at its own target (a number, or a formula with {LEVEL} and {N})', shown: (r) => !!str(r.targets), del: (r) => { delete r.targets; } },
+    // a row's own outline (an ability on the sheet or in the library; an item's ability block has none)
+    { k: 'color', label: 'Color', hint: 'An outline in this color around its card, to tell it apart (a fire spell red…)', offer: (r) => r.type !== 'ability', shown: (r) => !!str(r.color), add: (r) => { r.color = '#888888'; }, del: (r) => { delete r.color; } },
     { k: 'notes', label: 'Story note', hint: 'What it does in the story, limits, special cases (sent to the AI)', shown: (r) => !!str(r.effect), del: (r) => { r.effect = ''; } },
 ];
 
@@ -89,6 +91,7 @@ export function abilityEditor(raw, bind, o) {
         anywhere: () => `<small class="gs-dim">${targetAnywhere() ? 'Aimed at a target, or at a spot a number of yards away (in range)' : 'Off: the rules don\'t allow targeting anywhere'}</small>`,
         multi: () => `<input class="text_pole gs-abx gs-num" data-x="targets" value="${esc(raw.targets ?? '')}" placeholder="e.g. 2+{LEVEL}" title="A number, or a formula with {LEVEL} and {N}">`,
         notes: () => inp('effect', '', 'What it does in the story, limits, special cases… (sent to the AI)'),
+        color: () => `<input type="color" class="gs-abx gs-color" data-x="color" value="${esc(/^#[0-9a-f]{6}$/i.test(str(raw.color)) ? raw.color : '#888888')}" title="The outline color">`,
     };
     // material items (rules' materialCosts): item name + quantity per use, picked from the sheet's inventory
     function materialsHtml() {
@@ -150,6 +153,7 @@ export function bindAbilityEditor(host, data, draw) {
         const v = String(e.target.value ?? '');
         const what = $(e.target).data('x');
         if (what === 'use') { r.use = v; if (v === 'melee') r.range = 1; else if (Number(r.range) === 1) r.range = 0; }
+        else if (what === 'color') r.color = v;
         else if (what === 'targets') { r.targets = v.trim(); setPending(r, 'multi', !r.targets); }
         else if (what.startsWith('mat.')) {
             const m = r.materials?.[Number($(e.target).data('mi'))];

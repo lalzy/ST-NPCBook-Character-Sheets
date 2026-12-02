@@ -172,6 +172,8 @@ function weaponActions(sh, c, skillLevel, defBonus) {
             if (!noAmmo && !(ch && ch.left <= 0)) {
                 actions.push({
                     group: 'Attack', kind: 'roll', name: atkName, target: (level ?? 0) + toHit, note: via, blockIndex: (w.blocks || []).indexOf(b),
+                    // the sheet skill it rolls (by name): what Combat's skill-bound effects match (dismember: Blades)
+                    ...(c.skills.some(s => String(s.name).trim().toLowerCase() === String(via || '').trim().toLowerCase()) ? { skillName: String(via).trim() } : {}),
                     ...(String(b.notes || '').trim() ? { effect: String(b.notes).trim() } : {}),
                     ...(ch ? { charges: { pool: `${atkName} charges`, left: ch.left, max: ch.max, recharge: ch.recharge } } : {}),
                     item: name, use: b.use === 'melee' || !b.use ? 'melee' : 'ranged', ranged: !!b.use && b.use !== 'melee', range: rangeOf(b), reach: reachOf(b), hits,
@@ -269,6 +271,8 @@ function abilityActions(sh, c) {
             range: a.use === 'ranged' ? (a.range > 0 ? a.range : a.hits === 'direct' ? 1000 : null) : null,
             reach: a.use === 'melee' ? (a.range > 0 ? a.range : 1) : null,
             cost: a.cost, resource: a.resource || '', dc: a.dc, save: a.save, effect: String(a.effect || ''),
+            // the skill it is rolled with, by name (Combat Mode effects can match it: a focus on one school)
+            ...(c.skills.some(s => String(s.name).trim().toLowerCase() === String(a.via || '').trim().toLowerCase()) ? { skillName: String(a.via).trim() } : {}),
             castTime: a.castTime || 0, hits: a.hits || 'roll',
             defendWith: String(a.defendWith || '').split(/[,;/]+/).map(x => x.trim().toLowerCase()).filter(Boolean),
             ...mats,

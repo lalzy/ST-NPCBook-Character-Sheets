@@ -47,9 +47,10 @@ export const EMPTY_RULES = Object.freeze({
     materialCosts: false,    // true: an ability's Cost may also use up inventory items ([+] Item: a material component)
     targetAnywhere: false,   // true: abilities offer [+] Can target anywhere (aimed at a spot, a number of yards away)
     reactionGroups: [],      // the groups a reaction modifier can name, offered on the sheet ("everyone", "same race"…)
-    creation: null,          // character creation (new-game mode): { pools: [{ key, label, start }], newSkillCost, skillStep,
+    creation: null,          // character creation (new-game mode): { pools: [{ key, label, start, refundMax? }], newSkillCost, skillStep,
                              // reactionStep, lockSecondary, exchanges: [{ from, to, cost, gain }] }. Pool keys: attributes, skills, traits,
-                             // abilities, reaction. null = no starting budget (new-game mode checks nothing)
+                             // abilities, reaction. refundMax: at most this much of a pool is given back by spending below 0
+                             // (e.g. a negative reaction modifier); unset = no limit. null = no starting budget (new-game mode checks nothing)
     hands: { primary: '', off: '', handedness: [] }, // the Equipment tab's hands: names of the primary hand and the off-hand
                              // ('' = "Primary hand" / "Off-hand"); handedness: [{ name, primary, off }] = a choice per character
                              // (e.g. right- / left-handed) that names its hands. Labels only: nothing is enforced
@@ -83,7 +84,7 @@ export const BLANK_TEMPLATE = {
     materialCosts: false,
     targetAnywhere: false,
     reactionGroups: [''],
-    creation: { pools: [], newSkillCost: null, skillStep: null, reactionStep: null, lockSecondary: false, exchanges: [] },
+    creation: { pools: [], newSkillCost: null, skillStep: null, reactionStep: null, negativeTraitGain: 0, maxNegativeTraits: null, lockSecondary: false, exchanges: [] },
 };
 
 const KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -137,7 +138,7 @@ export function normalizeCreation(o) {
     for (const p of Array.isArray(o.pools) ? o.pools : []) {
         const key = str(p?.key);
         if (!CREATION_POOLS.includes(key) || pools.some(x => x.key === key)) continue;
-        pools.push({ key, label: str(p.label) || CREATION_POOL_LABEL[key], start: finite(p.start) ? Number(p.start) : 0 });
+        pools.push({ key, label: str(p.label) || CREATION_POOL_LABEL[key], start: finite(p.start) ? Number(p.start) : 0, ...(finite(p.refundMax) && Number(p.refundMax) >= 0 ? { refundMax: Number(p.refundMax) } : {}) });
     }
     if (!pools.length) return null;
     const keys = pools.map(p => p.key);
@@ -147,8 +148,12 @@ export function normalizeCreation(o) {
     return {
         pools,
         newSkillCost: finite(o.newSkillCost) ? Math.max(0, Number(o.newSkillCost)) : 1,
-        skillStep: finite(o.skillStep) && Number(o.skillStep) > 0 ? Number(o.skillStep) : 5,
+        skillStep: finite(o.skillStep) && Number(o.skillStep) > 0 ? Number(o.skillStep) : 1,
         reactionStep: finite(o.reactionStep) && Number(o.reactionStep) > 0 ? Number(o.reactionStep) : 1,
+        // trait points a negative trait gives back (a flaw pays for a positive trait, or is exchanged)
+        negativeTraitGain: finite(o.negativeTraitGain) ? Math.max(0, Number(o.negativeTraitGain)) : 0,
+        // the most negative traits (flaws) a new character can take; null = no limit
+        maxNegativeTraits: finite(o.maxNegativeTraits) && Number(o.maxNegativeTraits) >= 0 ? Math.floor(Number(o.maxNegativeTraits)) : null,
         lockSecondary: o.lockSecondary === true,
         exchanges,
     };
@@ -228,8 +233,8 @@ export function normalizeRules(r) {
         skillBase: str(o.skillBase),
         // what a skill's attribute adds to its rolls (ATTR = its value); never to the skill's level
         skillRollBonus: str(o.skillRollBonus),
-        // the template's own library entries (items, abilities, traits, skills): put in this template's libraries once
-        library: Object.fromEntries(['items', 'abilities', 'traits', 'skills'].map(k => [k, arr(o.library?.[k]).filter(x => plainObj(x) && str(x.name)).map(x => JSON.parse(JSON.stringify(x)))])),
+        // the template's own library entries (items, abilities, traits, skills, reaction modifiers): put in this template's libraries once
+        library: Object.fromEntries(['items', 'abilities', 'traits', 'skills', 'reactions'].map(k => [k, arr(o.library?.[k]).filter(x => plainObj(x) && str(x.name)).map(x => JSON.parse(JSON.stringify(x)))])),
         armorSlots: armorSlotList(o.armorSlots),
         abilityKinds: wordList(o.abilityKinds),
         materialCosts: o.materialCosts === true,

@@ -5,7 +5,7 @@ import { reqBlocks } from '../requirements.js';
 import { effectsDatalist } from '../effectsPicker.js';
 import { isLibraryDraft } from '../../library.js';
 import { rowBlocks } from '../rowBlocks.js';
-import { isOpen, cardToggle, libSaveBtn } from '../cards.js';
+import { isOpen, cardToggle, libSaveBtn, outline } from '../cards.js';
 
 const options = (list, selected) => list.map(x => `<option ${x === selected ? 'selected' : ''}>${esc(x)}</option>`).join('');
 
@@ -23,7 +23,7 @@ const skillRow = (data, raw, lib) => (s, i) => {
               const open = lib || isOpen(raw[i]);
               const extra = [raw[i]?.effect, raw[i]?.effects, raw[i]?.stats, raw[i]?.requires].map(x => String(x || '').trim()).filter(Boolean).join(' · ');
               return `
-              <div class="gs-skillrow gs-card${open ? '' : ' gs-closed'}" data-i="${i}">
+              <div class="gs-skillrow gs-card${open ? '' : ' gs-closed'}${outline(raw[i]).cls}" data-i="${i}"${outline(raw[i]).style}>
               <div class="gs-row gs-skill${skillsUsePoints() ? ` gs-skill-pts${rules().skillDifficulties.length ? ' gs-skill-diff' : ''}` : ''}">
                 <span class="gs-skname">${lib ? '' : cardToggle(open)}<input class="text_pole gs-f" data-list="skills" data-field="name" value="${esc(s.name)}" placeholder="Skill"${!open && extra ? ` title="${esc(extra)}"` : ''}></span>
                 <select class="text_pole gs-f" data-list="skills" data-field="attr">${options(skillAttrs(), s.attr)}</select>${pointsCells(s, raw[i])}

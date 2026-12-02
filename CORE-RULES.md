@@ -19,7 +19,7 @@ To start with you have:
 | abilities | 0|
 
 ### Exchange
-Exchange rate (only allowed at character creation) for the above are as followes:
+Exchange rate (only allowed at character creation) for the above are as follows:
 
 | From-Value | To-Value | Cost | gain |
 | --- | --- | --- | --- |
@@ -35,6 +35,7 @@ Exchange rate (only allowed at character creation) for the above are as followes
 | reaction-modifier (negative) | skill | N/A | 5 |
 | trait | attribute | 1 | 2 |
 | trait | ability | 1 | 1 |
+| negative trait (picked) | Trait | 0 | 1 |
 | ability | skill | 1 | 5 |
 | ability | attribute | 1 | 2 |
 | ability | trait | 1 | 1 |

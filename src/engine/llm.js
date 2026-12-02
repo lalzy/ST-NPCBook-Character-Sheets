@@ -161,6 +161,7 @@ function addAbilities(sh, g) {
 export function sheetFromLLM(g) {
     const sh = defaultSheet();
     sh.enabled = true; // the LLM made it on request
+    sh.created = true;
     if (!g || typeof g !== 'object') return sh;
     for (const k of attrKeys()) if (Number.isFinite(Number(g[k]))) sh.attrs[k] = Math.max(1, Math.min(99, Math.round(Number(g[k]))));
     addSkills(sh, g);

@@ -9,6 +9,7 @@ import { settingsHtml } from './template.js';
 import { BUILT_INS } from '../../core/builtins.js';
 import { mountRulesTemplates } from '../rulesTemplates.js';
 import { mountLibrary } from '../library.js';
+import { progressionActive, onProgressionChange } from '../../integrations/progression.js';
 import { librarySection } from '../sheet/library.js';
 import { autoAddItems, setAutoAddItems } from '../../library/store.js';
 
@@ -70,7 +71,7 @@ function mountRules() {
     box.innerHTML = `<hr><small><b>Each rules template has its own libraries</b>: picking another template above switches to its items, abilities, traits and skills (its defaults and yours). Define them once and add them to any sheet by search.</small>
       <label class="checkbox_label"><input type="checkbox" id="gs_lib_auto"> Add new items the AI makes (not in the library) to the items library</label>`;
     pane.appendChild(box);
-    for (const kind of ['items', 'abilities', 'traits', 'skills']) mountLibrary(box, kind, librarySection(kind));
+    for (const kind of ['items', 'abilities', 'traits', 'skills', 'reactions']) mountLibrary(box, kind, librarySection(kind));
     const auto = box.querySelector('#gs_lib_auto');
     auto.checked = autoAddItems();
     auto.addEventListener('change', () => setAutoAddItems(auto.checked));
@@ -82,8 +83,12 @@ export function mountSettings() {
     bind(html, '#gs_enabled', 'enabled', 'checkbox');
     bind(html, '#gs_send', 'sendXml', 'checkbox');
     bind(html, '#gs_gen', 'generateForNew', 'checkbox');
-    bind(html, '#gs_newgame', 'newGameMode', 'checkbox');
-    html.find('#gs_newgame').on('change', () => window.NPCBook?.refreshScene());
+    bind(html, '#gs_allowedit', 'allowSheetEdits', 'checkbox');
+    html.find('#gs_allowedit').on('change', () => window.NPCBook?.refreshScene());
+    // the setting exists only while Progression is on
+    const showAllowEdit = () => html.find('#gs_alloweditrow').prop('hidden', !progressionActive());
+    showAllowEdit();
+    onProgressionChange(() => { showAllowEdit(); window.NPCBook?.refreshScene(); });
     html.find('#gs_gen').on('change', () => { window.NPCBook?.refreshScene(); renderChatState(); });
     html.find('#gs_chatreset').on('click', () => { setChatChoice(undefined); renderChatState(); });
     mountRules();

@@ -1,7 +1,7 @@
 // Trait and skill rows: name and notes, then optional blocks added with [+] buttons, any number of each:
 //   Set as negative (traits only; without it a trait is positive) · Non-earnable (traits only: a level-up can't give it) · Effect (one Combat Mode effect) ·
 //   Stat increase / Stat decrease (traits: a stat by name and an amount) · Roll bonus / Roll penalty (skills: rollMods,
-//   "Body +10": changes how likely that roll succeeds, not the stat).
+//   "Body +10": changes how likely that roll succeeds, not the stat) · Color (skills: an outline color, `color`).
 // Stored as before, so every reader keeps working: kind ('negative' | ''), noEarn (true | left out), effects ("a; b 2"), stats ("Body +3; Health -1").
 import { attrKeys, secondaryList, statLabel } from '../../engine/index.js';
 import { esc } from '../../utils/html.js';
@@ -39,6 +39,10 @@ export function rowBlocks(data, list, row, { negative = false } = {}) {
     if (negative && row.kind === 'negative') out.push(`<div class="gs-rblock gs-rb-neg"><span>Negative</span><button class="menu_button gs-rbdel" data-type="negative" title="Remove: the ${list === 'traits' ? 'trait' : 'row'} is positive again">✕</button></div>`);
     if (negative && row.noEarn === true) out.push(`<div class="gs-rblock gs-rb-noearn"><span>Non-earnable</span><small class="gs-dim">Not offered on a level-up. Add it by hand (or the AI does, e.g. becoming a skeleton).</small><button class="menu_button gs-rbdel" data-type="noearn" title="Remove: the trait can be earned again">✕</button></div>`);
     out.push(effectBlocks(row, { data, withAdd: false }));
+    // penalties from items it scales (an armored veteran: "Athletics x0.5; Stealth x0.5"), from the library
+    // skills: an outline in this color around the card ([+] Color)
+    if (list === 'skills' && String(row.color ?? '').trim()) out.push(`<div class="gs-rblock gs-rb-color"><span>Color</span><input type="color" class="gs-rbcolor gs-color" value="${esc(/^#[0-9a-f]{6}$/i.test(String(row.color)) ? row.color : '#888888')}" title="The outline color"><button class="menu_button gs-rbdel" data-type="color" title="Remove: no outline">✕</button></div>`);
+    if (String(row.penalties ?? '').trim()) out.push(`<div class="gs-rblock gs-rb-up"><span>Item penalties</span><small class="gs-dim">${esc(String(row.penalties).split(/[;\n]+/).map(x => x.trim()).filter(Boolean).join(', '))}</small><button class="menu_button gs-rbdel" data-type="penalties" title="Remove: item penalties count in full again">✕</button></div>`);
     const choices = statChoices(data);
     // skills: roll modifiers (how likely a roll succeeds) instead of stat changes
     if (list === 'skills') {
@@ -61,7 +65,7 @@ export function rowBlocks(data, list, row, { negative = false } = {}) {
     const add = (type, label, title) => `<button class="menu_button gs-rbadd" data-type="${type}" title="${esc(title)}">+ ${label}</button>`;
     return `<div class="gs-rblocks" data-list="${list}">${out.join('')}
         <div class="gs-addblocks">${negative && row.kind !== 'negative' ? add('negative', 'Set as negative', 'Without it the trait is positive') : ''}${negative && row.noEarn !== true ? add('noearn', 'Non-earnable', 'A level-up can never give it (e.g. Undead); it can still be added by hand') : ''}${effectAddButton()}${list === 'skills'
-            ? `${add('rollup', 'Roll bonus', 'A roll it makes more likely to succeed (Body, Climbing, Dodge…): the stat itself stays as it is')}${add('rolldown', 'Roll penalty', 'A roll it makes less likely to succeed')}`
+            ? `${row.color ? '' : add('color', 'Color', 'An outline in this color around its card, to tell it apart (Fire Magic red…)')}${add('rollup', 'Roll bonus', 'A roll it makes more likely to succeed (Body, Climbing, Dodge…): the stat itself stays as it is')}${add('rolldown', 'Roll penalty', 'A roll it makes less likely to succeed')}`
             : `${add('up', 'Stat increase', 'A stat it raises, always on')}${add('down', 'Stat decrease', 'A stat it lowers, always on')}`}</div></div>`;
 }
 
@@ -79,6 +83,7 @@ export function bindRowBlocks(host, data, draw) {
         const type = $(e.currentTarget).data('type');
         if (type === 'negative') row.kind = 'negative';
         if (type === 'noearn') row.noEarn = true;
+        if (type === 'color') row.color = '#888888';
         if (type === 'rollup' || type === 'rolldown') {
             const parts = statParts(row.rollMods);
             parts.push({ label: rollChoices(data)[0] || 'Roll', amount: type === 'rollup' ? 5 : -5 });
@@ -99,8 +104,16 @@ export function bindRowBlocks(host, data, draw) {
         const k = Number($(e.currentTarget).data('k'));
         if (type === 'negative') row.kind = '';
         if (type === 'noearn') delete row.noEarn;
+        if (type === 'penalties') delete row.penalties;
+        if (type === 'color') delete row.color;
         if (type === 'stat') { const p = statParts(row.stats); p.splice(k, 1); row.stats = statText(p); }
         if (type === 'roll') { const p = statParts(row.rollMods); p.splice(k, 1); row.rollMods = statText(p); }
+        draw();
+    });
+    host.on('change.gs', '.gs-rbcolor', (e) => {
+        const row = rowOf(e.target);
+        if (!row) return;
+        row.color = String(e.target.value);
         draw();
     });
     host.on('change.gs', '.gs-rbroll', (e) => {

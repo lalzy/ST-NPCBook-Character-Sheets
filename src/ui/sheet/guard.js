@@ -1,11 +1,11 @@
 // Checks on hand edits of a sheet:
 //   prerequisites (always): a skill, trait or ability whose `requires` the character doesn't meet can't be picked
-//   new-game mode (a setting): an edit that takes the character over the rules' starting budget is undone,
-//   unless the sheet's Override mode is on. Library drafts (editing a library) are never checked.
+//   character creation (the New character window's draft only): an edit that takes the character over the rules'
+//   starting budget is undone. A sheet itself is never checked against the budget (it can grow past it by level-ups).
 import { shieldPopup, shieldNewest, confirmShielded } from '../popupShield.js';
 import { unmetRequires, creationRules, creationAllows, checkCreation, trade, tradeId, sheetTrades, secondaryList } from '../../engine/index.js';
 import { num } from '../../utils/number.js';
-import { settings, ctx } from '../../core/context.js';
+import { ctx } from '../../core/context.js';
 import { libraryEntry } from '../../library/store.js';
 import { isLibraryDraft } from '../library.js';
 import { esc } from '../../utils/html.js';
@@ -16,10 +16,10 @@ const lc = (v) => str(v).toLowerCase();
 const KIND_WORD = { skills: 'skill', traits: 'trait', abilities: 'ability' };
 const BUDGET_KEYS = ['attrs', 'sec', 'skills', 'traits', 'abilities', 'reactions', 'creationTrades'];
 
-/** New-game mode applies to this sheet (the setting is on and the rules have a starting budget). */
-export const newGameOn = (data) => !!settings().newGameMode && !!creationRules() && !!data && !isLibraryDraft(data);
-/** New-game mode is enforced on this sheet now (on, and the sheet's Override mode is off). */
-export const enforcing = (data) => newGameOn(data) && !data.ruleOverride;
+/** The drafts of the New character window (ui/sheet/creation.js): the only sheets checked against the budget. */
+export const creationDrafts = new WeakSet();
+/** The starting budget is enforced on this draft (a creation draft, and the rules have a budget). */
+export const enforcing = (data) => !!data && creationDrafts.has(data) && !!creationRules();
 
 /** Show a message in a popup (a toast when popups aren't there). */
 export function tell(text) {
@@ -30,6 +30,9 @@ export function tell(text) {
 
 const joinAnd = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
+/** A trait a new character can't take: non-earnable itself or in its library entry (a creature's nature: Flame-born). */
+export const nonEarnable = (row) => row?.noEarn === true || libraryEntry('traits', str(row?.name))?.noEarn === true;
+
 /**
  * Prerequisites of `row` (a skill, trait or ability going onto `data`): its own `requires`, else its library entry's.
  * Met (or nothing to check): true. Not met: a popup ("You need the trait Magic Capacity to have this skill.") and false.
@@ -38,6 +41,11 @@ export function prereqOk(data, kind, row) {
     if (!KIND_WORD[kind] || !data || isLibraryDraft(data)) return true;
     const name = str(row?.name);
     if (!name) return true;
+    // a new character (the New character window) can't take a non-earnable trait
+    if (kind === 'traits' && enforcing(data) && nonEarnable(row)) {
+        tell(`${name} can't be taken by a new character (non-earnable). Add it on the sheet afterwards for a unique character.`);
+        return false;
+    }
     const lib = libraryEntry(kind, name);
     const req = str(row?.requires) || str(lib?.requires);
     if (!req) return true;
@@ -69,24 +77,24 @@ export function restoreSnapshot(data, snap) {
     }
 }
 
-/** Secondary stats are locked (new-game mode and the rules' creation.lockSecondary): a change away from the base is refused. */
+/** Secondary stats are locked (creation and the rules' creation.lockSecondary): a change away from the base is refused. */
 const secGrew = (data, snap) => !!creationRules()?.lockSecondary
     && secondaryList().some(x => Math.abs(num(data.sec?.[x.key])) > Math.abs(num(snap.sec?.[x.key])));
 
-/** In new-game mode: may the sheet go from `snap` (a budget snapshot) to how it is now? Not: a popup and false. */
-export function budgetOk(data, snap) {
-    if (!snap || !enforcing(data)) return true;
+/** At creation: may the draft go from `snap` (a budget snapshot) to how it is now? Not: a popup and false. */
+export function budgetOk(data, snap, on = enforcing(data)) {
+    if (!snap || !on) return true;
     if (secGrew(data, snap)) {
-        tell('New-game mode: these rules work out secondary stats from the attributes only; they can\'t be raised or lowered by hand. Use Override mode (top right of the sheet) to change them anyway.');
+        tell('Character creation: these rules work out secondary stats from the attributes only; they can\'t be raised or lowered by hand.');
         return false;
     }
     const r = creationAllows({ ...data, ...snap }, data);
     if (r.allowed) return true;
-    tell(`New-game mode: ${r.reason}${creationRules()?.exchanges?.length ? ' Free up points, or use Exchange to trade points from another pool.' : ''} Override mode (top right of the sheet) builds freely.`);
+    tell(`Character creation: ${r.reason}${creationRules()?.exchanges?.length ? ' Free up points, or use Exchange to trade points from another pool.' : ''}`);
     return false;
 }
 
-/** Run `fn` (an edit of `data`); in new-game mode, undo it when it goes over the budget. Returns false when undone. */
+/** Run `fn` (an edit of `data`); on a creation draft, undo it when it goes over the budget. Returns false when undone. */
 export function guarded(data, fn) {
     if (!enforcing(data)) { fn(); return true; }
     const snap = budgetSnapshot(data);
@@ -96,16 +104,16 @@ export function guarded(data, fn) {
     return false;
 }
 
-/** Can `row` be added to `data`'s list of `kind` (from a library)? Prerequisites, then the budget (new-game mode). */
+/** Can `row` be added to `data`'s list of `kind` (from a library)? Prerequisites, then the budget (creation draft). */
 export function canAddRow(data, kind, row) {
     if (!prereqOk(data, kind, row)) return false;
     const list = kind === 'items' ? null : kind;
     if (!list || !enforcing(data)) return true;
     const snap = budgetSnapshot(data);
-    return budgetOk({ ...data, [list]: [...(data[list] || []), row] }, snap);
+    return budgetOk({ ...data, [list]: [...(data[list] || []), row] }, snap, true);
 }
 
-/** The budget line under the sheet's header (new-game mode, Override off): points available / start, per pool. */
+/** The budget line under the sheet's header (creation draft only): points available / start, per pool. */
 export function budgetLine(data) {
     if (!enforcing(data)) return '<div class="gs-budget" hidden></div>';
     const cr = creationRules();
@@ -113,7 +121,7 @@ export function budgetLine(data) {
     const parts = r.pools.map(p => `<span class="${p.left < 0 ? 'gs-budget-neg' : ''}">${esc(p.label)} <b>${p.left}</b>/${p.start}</span>`).join(' · ');
     const ex = cr.exchanges.length ? ' <button type="button" class="menu_button gs-exchange" title="Re-allocate: trade points from one pool to another, as the rules allow at creation">Exchange…</button>' : '';
     return `<div class="gs-budget ${r.fits ? '' : 'gs-budget-over'}" title="Points available / points to start with, per pool.">
-              New-game mode: ${parts}${ex}
+              Available: ${parts}${ex}
             </div>`;
 }
 
@@ -176,7 +184,7 @@ export async function openExchange(data, onChange) {
 }
 
 /**
- * Disable the steppers that can't be used now (new-game mode): an attribute's + with no attribute points available,
+ * Disable the steppers that can't be used now (creation draft): an attribute's + with no attribute points available,
  * and a locked secondary stat's buttons away from its base. Called after each draw and refresh.
  */
 export function applyBudgetState(host, data) {
@@ -195,7 +203,7 @@ export function applyBudgetState(host, data) {
         if (inc) inc.disabled = !!lock && v >= 0;
         if (dec) dec.disabled = !!lock && v <= 0;
         if (inp) inp.readOnly = !!lock;
-        if (lock) box.title = 'These rules work out secondary stats from the attributes (new-game mode)';
+        if (lock) box.title = 'These rules work out secondary stats from the attributes';
         else box.removeAttribute('title');
     });
 }

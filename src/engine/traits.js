@@ -5,6 +5,7 @@
 //   stats    always-on stat modifiers, written "Body +3; Limb Health -1; Dodge +1" (attributes, secondary stats,
 //            skills or the defenses by name or key); they count everywhere on the sheet, like an item's Modifier block
 //   effects  Combat Mode effects (behaviour in a fight: immune to bleeding, a berserk state that starts on a trigger…)
+//   penalties  how much of the penalties items give it keeps: "Athletics x0.5; Stealth x0.5" (armor hinders less)
 import { attrKeys, secondaryList, statLabel, defenseList } from '../rules/ruleset.js';
 import { modTargetsAll } from './items.js';
 
@@ -40,6 +41,26 @@ export function parseTraitStats(text) {
     }
     return out;
 }
+
+/**
+ * How a trait (or skill) row scales the penalties items give (its `penalties`: "Athletics x0.5; Stealth x0.5"): an
+ * armored veteran's armor hinders less. { [target]: factor } over every trait and skill; several multiply.
+ */
+export function penaltyScales(traits, skills = []) {
+    const out = {};
+    for (const row of [...(traits || []), ...(skills || [])]) {
+        for (const part of String(row?.penalties ?? '').split(/[;\n]+/)) {
+            const m = part.trim().match(/^(.*?)\s*[x×*]\s*(\d+(?:\.\d+)?)$/i);
+            if (!m || !m[1].trim()) continue;
+            const t = statTarget(m[1]);
+            if (t) out[t] = (out[t] ?? 1) * Number(m[2]);
+        }
+    }
+    return out;
+}
+
+/** Item modifiers with the penalties scaled (penaltyScales): only negative ones, rounded toward 0. */
+export const scalePenalties = (mods, scales) => mods.map(m => (m.amount < 0 && scales[m.target] !== undefined ? { ...m, amount: Math.trunc(m.amount * scales[m.target]) } : m));
 
 /**
  * The always-on modifiers of every trait, and of every skill's stat blocks (as compute's item modifiers:

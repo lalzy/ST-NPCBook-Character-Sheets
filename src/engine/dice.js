@@ -1,5 +1,5 @@
 // Dice / weapon-stat / armor parsing.
-import { traitMods } from './traits.js';
+import { traitMods, penaltyScales, scalePenalties } from './traits.js';
 import { normalizeSheet } from './sheet.js';
 import { rules, defenseList } from '../rules/ruleset.js';
 import { num } from '../utils/number.js';
@@ -88,7 +88,7 @@ export function armorItem(e) {
  */
 export function gearBonuses(sheet) {
     const sh = normalizeSheet(sheet);
-    const mods = [...activeMods(sh.equipment), ...traitMods(sh.traits, sh.skills)]; // trait stats too ("Dodge +1")
+    const mods = [...scalePenalties(activeMods(sh.equipment), penaltyScales(sh.traits, sh.skills)), ...traitMods(sh.traits, sh.skills)]; // trait stats too ("Dodge +1")
     return Object.fromEntries(defenseList().map(d => [d.key, modSum(mods, d.key)]));
 }
 

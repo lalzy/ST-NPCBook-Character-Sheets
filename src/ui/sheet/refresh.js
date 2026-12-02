@@ -5,6 +5,7 @@ import { abilityLevelLabel, inventoryLabel, encumbranceLine } from './labels.js'
 import { rollBtn, skillRollCell } from './widgets.js';
 import { hpRollLine } from './sections/secondary.js';
 import { budgetLine, applyBudgetState } from './guard.js';
+import { applyViewOnly } from './viewOnly.js';
 
 const dash = (v) => (v === null || v === undefined ? '—' : v);
 
@@ -26,4 +27,5 @@ export function refreshComputed(host, data) {
     set('encline', encumbranceLine(c));
     host.find('.gs-budget').replaceWith(budgetLine(data));
     applyBudgetState(host, data);
+    applyViewOnly(host, data);
 }

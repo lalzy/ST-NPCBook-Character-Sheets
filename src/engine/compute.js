@@ -1,5 +1,5 @@
 // Derive every computed value of a sheet from the user's rules config (secondary stats, encumbrance, skills).
-import { traitMods } from './traits.js';
+import { traitMods, penaltyScales, scalePenalties } from './traits.js';
 import { attrKeys, role, defaultAttr, rules, attrBase, secondaryList, skillAttrs, skillsUsePoints, defenseList, statLabel as statLabelOf } from '../rules/ruleset.js';
 import { relativeLevel, skillRollBonus } from './skills.js';
 import { evalFormula } from '../rules/formula.js';
@@ -115,7 +115,8 @@ export function compute(sheet) {
     const sh = normalizeSheet(sheet);
     const base = attrBase();
     // item Modifier blocks and trait stats (attributes, secondary stats, skills, defenses…)
-    const mods = [...activeMods(sh.equipment), ...traitMods(sh.traits, sh.skills)];
+    // item penalties scaled by trait / skill `penalties` (an armored veteran)
+    const mods = [...scalePenalties(activeMods(sh.equipment), penaltyScales(sh.traits, sh.skills)), ...traitMods(sh.traits, sh.skills)];
     const a = Object.fromEntries(attrKeys().map(k => [k, num(sh.attrs[k], base) + modSum(mods, `attr:${k}`)]));
     const { v, bases, vars, lift } = secondaryValues(a, sh.sec, sh.hpRolls, mods);
     const dmg = damage(a[role('damage')]);

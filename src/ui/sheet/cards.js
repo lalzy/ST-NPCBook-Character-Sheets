@@ -38,6 +38,19 @@ function canon(v, drop = []) {
     return typeof v === 'string' ? v.trim() : v;
 }
 
+/** The outline color of a library entry or sheet row: a trait green (positive) or red (negative), a skill or ability its own [+] Color. '' = none. */
+export const entryColor = (kind, r) => {
+    if (kind === 'traits') return r?.kind === 'negative' ? '#e53935' : '#4caf50';
+    const c = String(r?.color ?? '').trim();
+    return ['skills', 'abilities'].includes(kind) && /^#[0-9a-f]{6}$/i.test(c) ? c : '';
+};
+
+/** A row's own outline color (skills and abilities: [+] Color, `#rrggbb`), as a class + style for its card ('' = none). */
+export const outline = (row) => {
+    const c = String(row?.color ?? '').trim();
+    return /^#[0-9a-f]{6}$/i.test(c) ? { cls: ' gs-outlined', style: ` style="--gs-outline:${c}"` } : { cls: '', style: '' };
+};
+
 /** Is this sheet row new to its library, or different from the library entry of that name? */
 export function differsFromLibrary(kind, row) {
     const name = String(row?.name ?? '').trim();
@@ -48,7 +61,7 @@ export function differsFromLibrary(kind, row) {
     return JSON.stringify(canon(libraryRow(kind, row), drop)) !== JSON.stringify(canon(libraryRow(kind, lib), drop));
 }
 
-const LABEL = { traits: 'traits', skills: 'skills', abilities: 'abilities', items: 'items' };
+const LABEL = { traits: 'traits', skills: 'skills', abilities: 'abilities', items: 'items', reactions: 'reaction modifiers' };
 /** The save-to-library button, only when saving would change the library. */
 export const libSaveBtn = (kind, row) => (differsFromLibrary(kind, row)
     ? `<button class="menu_button gs-libsave" data-kind="${kind}" title="${libraryEntry(kind, String(row?.name ?? '').trim()) ? `Differs from the ${LABEL[kind]} library: save this version there` : `Save to the ${LABEL[kind]} library`}"><i class="fa-solid fa-bookmark"></i></button>`

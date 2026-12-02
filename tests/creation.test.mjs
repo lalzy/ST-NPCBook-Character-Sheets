@@ -9,7 +9,7 @@ const sk = (name, attr, level) => ({ name, attr, level });
 const sheet = (o = {}) => ({ enabled: true, attrs: { Body: 5, Mind: 5, Personality: 5 }, skills: [], traits: [], abilities: [], reactions: [], ...o });
 
 const soldier = () => sheet({
-    attrs: { Body: 8, Mind: 4, Personality: 4 },
+    attrs: { Body: 7, Mind: 4, Personality: 4 },
     skills: [sk('Blades', 'Body', 25), sk('First Aid', 'Mind', 25)],
     traits: [{ name: 'Alert' }, { name: 'Combat Reflexes' }],
 });
@@ -26,7 +26,7 @@ test('Core rules: a level-1 character starts with Body/Mind/Personality 5, 12 sk
     assert.equal(rules().attrBase, 5);
     assert.deepEqual(c.pools.map(p => [p.key, p.start]), [['attributes', 0], ['skills', 12], ['traits', 2], ['abilities', 0], ['reaction', 0]]);
     assert.equal(c.newSkillCost, 1);
-    assert.equal(c.skillStep, 5);
+    assert.equal(c.skillStep, 1);
     assert.equal(c.reactionStep, 2);
     assert.equal(rules().skillBase, '20');
     // the exchange table (N/A rows left out)
@@ -36,18 +36,31 @@ test('Core rules: a level-1 character starts with Body/Mind/Personality 5, 12 sk
         'skills>attributes': '5:1', 'skills>abilities': '10:1', 'skills>reaction': '5:1',
         'reaction>skills': '1:5',
         'traits>attributes': '1:2', 'traits>abilities': '1:1',
-        'abilities>skills': '1:5', 'abilities>attributes': '1:2', 'abilities>traits': '1:1',
+        'abilities>skills': '1:10', 'abilities>attributes': '1:2', 'abilities>traits': '1:1',
     });
     assert.equal(c.exchanges.some(x => x.from === 'skills' && x.to === 'traits'), false, 'skill points → trait is N/A');
+    assert.equal(c.pools.find(p => p.key === 'reaction').refundMax, 2);
 });
 
-test('what a sheet spends: new skill 1 point at 20, +1 per 5 levels; attributes above 5; positive traits; abilities; reaction in +2 steps', () => {
+test('exchanges are arbitrage-free: every cycle of two exchanges and ability → attribute → skill agree', () => {
     setRules(CORE_RULES);
-    assert.deepEqual(creationNeeds(soldier()), { attributes: 1, skills: 4, traits: 2, abilities: 0, reaction: 0 });
-    assert.deepEqual(creationNeeds(fireMage()), { attributes: -1, skills: 4, traits: 1, abilities: 1, reaction: 0 });
-    assert.equal(creationNeeds(sheet({ skills: [sk('Blades', 'Body', 50)] })).skills, 7);
-    assert.equal(creationNeeds(sheet({ skills: [sk('Blades', 'Body', 21)] })).skills, 2, 'part of a step costs a whole point');
-    assert.equal(creationNeeds(sheet({ traits: [{ name: 'Frail', kind: 'negative' }, { name: 'Tough' }] })).traits, 1, 'negative traits are free');
+    const ex = Object.fromEntries(rules().creation.exchanges.map(x => [`${x.from}>${x.to}`, x.gain / x.cost]));
+    for (const [id, rate] of Object.entries(ex)) {
+        const [a, b] = id.split('>');
+        if (ex[`${b}>${a}`]) assert.equal(rate * ex[`${b}>${a}`], 1, `${id} and back`);
+    }
+    assert.equal(ex['abilities>skills'], ex['abilities>attributes'] * ex['attributes>skills']);
+    assert.equal(ex['traits>attributes'] * ex['attributes>skills'], ex['traits>abilities'] * ex['abilities>skills']);
+});
+
+test('what a sheet spends: new skill 1 point at 20, +1 per level; attributes above 5; positive traits less negatives; abilities; reaction in +2 steps', () => {
+    setRules(CORE_RULES);
+    assert.deepEqual(creationNeeds(soldier()), { attributes: 0, skills: 12, traits: 2, abilities: 0, reaction: 0 });
+    assert.deepEqual(creationNeeds(fireMage()), { attributes: -1, skills: 12, traits: 1, abilities: 1, reaction: 0 });
+    assert.equal(creationNeeds(sheet({ skills: [sk('Blades', 'Body', 50)] })).skills, 31);
+    assert.equal(creationNeeds(sheet({ skills: [sk('Blades', 'Body', 21)] })).skills, 2);
+    assert.equal(creationNeeds(sheet({ skills: [sk('Blades', 'Body', 25), sk('First Aid', 'Mind', 25)] })).skills, 12, 'Blades 25 + First Aid 25 = 12 skill points');
+    assert.equal(creationNeeds(sheet({ traits: [{ name: 'Frail', kind: 'negative' }, { name: 'Tough' }] })).traits, 0, 'a negative trait pays for a positive one (Core: negativeTraitGain 1)');
     assert.equal(creationNeeds(sheet({ reactions: [{ name: 'Charming', groups: [{ who: 'everyone', mod: 2 }, { who: 'attracted', mod: 2 }] }] })).reaction, 2);
     assert.equal(creationNeeds(sheet({ reactions: [{ name: 'Scarred', groups: [{ who: 'everyone', mod: -2 }] }] })).reaction, -1);
 });
@@ -56,13 +69,12 @@ test('strict: every pool on its own; the soldier and the fire-mage fit once thei
     setRules(CORE_RULES);
     const s = soldier();
     let r = checkCreation(s);
-    assert.equal(r.fits, false, 'Body 8 needs an attribute point: no exchange is made on its own');
-    assert.equal(r.left.attributes, -1);
-    assert.match(r.reason, /Attribute points -1/);
-    assert.deepEqual(trade(s, 'skills>attributes', 1), { ok: true });
-    r = checkCreation(s);
     assert.equal(r.fits, true, r.reason);
-    assert.deepEqual([r.left.attributes, r.left.skills], [0, 3]);
+    assert.deepEqual([r.left.attributes, r.left.skills], [0, 0], 'Body 7 / Mind 4 / Personality 4, Blades 25 + First Aid 25: nothing left');
+    s.attrs.Body = 8;
+    r = checkCreation(s);
+    assert.equal(r.fits, false, 'Body 8 needs an attribute point: no exchange is made on its own');
+    assert.match(r.reason, /Attribute points -1/);
     const m = fireMage();
     assert.equal(checkCreation(m).fits, false, 'Fireball needs an ability pick');
     assert.equal(trade(m, 'traits>abilities', 1).ok, true);
@@ -78,10 +90,10 @@ test('strict: 0 attribute points = no raise; lowering one gives a point to spend
     const lowered = sheet({ attrs: { Body: 5, Mind: 5, Personality: 4 } });
     assert.equal(checkCreation(lowered).left.attributes, 1, 'shows 1/0: one point gained');
     assert.equal(creationAllows(lowered, sheet({ attrs: { Body: 6, Mind: 5, Personality: 4 } })).allowed, true);
-    const twelve = sheet({ skills: [sk('Blades', 'Body', 70), sk('Lore', 'Mind', 20)] }); // 11 + 1
+    const twelve = sheet({ skills: [sk('Blades', 'Body', 30), sk('Lore', 'Mind', 20)] }); // 11 + 1
     assert.equal(checkCreation(twelve).fits, true);
     assert.equal(checkCreation(twelve).left.skills, 0);
-    const thirteen = sheet({ skills: [sk('Blades', 'Body', 70), sk('Lore', 'Mind', 25)] });
+    const thirteen = sheet({ skills: [sk('Blades', 'Body', 30), sk('Lore', 'Mind', 21)] });
     assert.equal(creationAllows(twelve, thirteen).allowed, false, 'unused traits are not turned into skill points by themselves');
     assert.match(creationAllows(twelve, thirteen).reason, /Skill points -1/);
     assert.equal(checkCreation(sheet({ traits: [{ name: 'A' }, { name: 'B' }, { name: 'C' }] })).fits, false, 'a third trait needs an exchange');
@@ -90,6 +102,19 @@ test('strict: 0 attribute points = no raise; lowering one gives a point to spend
     assert.equal(checkCreation(scarred).left.reaction, 1);
     assert.equal(trade(scarred, 'reaction>skills', 1).ok, true);
     assert.equal(checkCreation(scarred).left.skills, 17);
+    // a negative reaction gives back at most 2 steps (10 skill points), however low it goes
+    const hated = sheet({ reactions: [{ name: 'Hated', groups: [{ who: 'everyone', mod: -50 }] }] });
+    assert.equal(creationNeeds(hated).reaction, -25);
+    assert.equal(checkCreation(hated).left.reaction, 2);
+    assert.equal(trade(hated, 'reaction>skills', 1).ok, true);
+    assert.equal(trade(hated, 'reaction>skills', 1).ok, true);
+    assert.equal(trade(hated, 'reaction>skills', 1).ok, false, 'no third step');
+    assert.equal(checkCreation(hated).left.skills, 22);
+});
+
+test('no attribute maximum: Body 13 / Mind 1 / Personality 1 is a legal level-1 character', () => {
+    setRules(CORE_RULES);
+    assert.equal(checkCreation(sheet({ attrs: { Body: 13, Mind: 1, Personality: 1 } })).fits, true);
 });
 
 test('exchanges: made from what is available, undone only while their points are unspent', () => {
@@ -99,7 +124,7 @@ test('exchanges: made from what is available, undone only while their points are
     s.attrs.Mind = 4;
     assert.equal(trade(s, 'attributes>skills', 1).ok, true);
     assert.equal(checkCreation(s).left.skills, 17);
-    s.skills = [sk('Blades', 'Body', 85)]; // 1 + 13 = 14 points
+    s.skills = [sk('Blades', 'Body', 33)]; // 1 + 13 = 14 points
     assert.equal(checkCreation(s).fits, true);
     assert.match(trade(s, 'attributes>skills', -1).reason, /only 3 available/);
     s.skills = [];
@@ -156,4 +181,24 @@ test('picking on a sheet: a skill whose prerequisite is missing is refused with 
     assert.equal(prereqOk(data, 'skills', { ...fire }), true);
     assert.equal(prereqOk(data, 'skills', { name: 'Juggling' }), true, 'nothing to check');
     delete globalThis.SillyTavern;
+});
+
+test('a negative trait gives back a trait point (Core: negativeTraitGain 1)', () => {
+    setRules(CORE_RULES);
+    const left = (traits) => checkCreation({ enabled: true, traits }).left.traits;
+    assert.equal(left([]), 2);
+    assert.equal(left([{ name: 'Frail', kind: 'negative' }]), 3);
+    assert.equal(left([{ name: 'Frail', kind: 'negative' }, { name: 'Tough' }, { name: 'Alert' }, { name: 'Nimble' }]), 0, 'three positives paid by two plus one flaw');
+});
+
+test('at most 2 negative traits at creation (Core maxNegativeTraits 2)', () => {
+    setRules(CORE_RULES);
+    const flaw = (name) => ({ name, kind: 'negative' });
+    const two = { enabled: true, traits: [flaw('Frail'), flaw('Clumsy')] };
+    const three = { enabled: true, traits: [flaw('Frail'), flaw('Clumsy'), flaw('Hemophiliac')] };
+    assert.equal(checkCreation(two).fits, true);
+    const r = checkCreation(three);
+    assert.equal(r.fits, false);
+    assert.match(r.reason, /At most 2 negative traits \(3 taken\)/);
+    assert.equal(creationAllows(two, three).allowed, false);
 });

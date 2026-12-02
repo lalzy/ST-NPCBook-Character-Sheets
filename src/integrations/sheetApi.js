@@ -156,7 +156,7 @@ export const skillPointsFor = (diff, level) => pointsForRelative(diff, level);
 /** The level a newly learned skill starts at (rules.skillBase; ATTR = attribute `attr` of `attrs`), or null. */
 export const skillBaseFor = (attr, attrs = {}) => skillBaseLevel(attr, attrs);
 
-/** Copies of the active rules template's library: 'skills' | 'traits' | 'abilities' | 'items'. */
+/** Copies of the active rules template's library: 'skills' | 'traits' | 'abilities' | 'items' | 'reactions'. */
 export function getLibrary(kind) {
     return LIBRARY_KINDS[kind] ? copy(library(kind)) : [];
 }
@@ -207,7 +207,7 @@ export const addTrait = (key, traitOrName) => applyChanges(key, { traits: { add:
 export const addAbility = (key, abilityOrName) => applyChanges(key, { abilities: { add: [abilityOrName] } });
 
 /**
- * The sheet's own editor for a new library entry ('skills' | 'traits' | 'abilities' | 'items'). Resolves with the saved
+ * The sheet's own editor for a new library entry ('skills' | 'traits' | 'abilities' | 'items' | 'reactions'). Resolves with the saved
  * entry (a copy), or null when cancelled.
  */
 export function openCreator(kind) {

@@ -14,6 +14,7 @@ import { pendingOpt } from './sections/inventory.js';
 import { askRemoveItem } from './removeItem.js';
 import { pickFromLibrary, saveToLibrary } from '../library.js';
 import { prereqOk, budgetSnapshot, budgetOk, restoreSnapshot, guarded, canAddRow, enforcing, openExchange } from './guard.js';
+import { openCreation } from './creation.js';
 
 /** Edits that change which rows/options exist need a full redraw. */
 const REDRAW_ON_CHANGE = '.gs-fxval, select.gs-f, .gs-f[data-list="equipment"][data-field="name"], .gs-f[data-list="equipment"][data-field="qty"], select.gs-bf, .gs-bf[data-field="name"], .gs-bf[data-field="dc"], .gs-bf[data-field="left"], .gs-f[data-list="equipment"][data-field="category"], .gs-f[data-list="skills"][data-field="name"], .gs-f[data-list="skills"][data-field="points"], .gs-f[data-list="abilities"][data-field="name"], .gs-f[data-list="equipment"][data-field="ammoType"], .gs-bf[data-field="ammo"], .gs-subf[data-field="consumes.ammo"]';
@@ -62,9 +63,11 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
 
     // Top-level values
     host.on('change.gs', '.gs-enable-cb', (e) => { data.enabled = e.target.checked; draw(); });
+    // your own sheet, switched off: New character sheet (the creation window), or the kept sheet back on
+    host.on('click.gs', '.gs-newchar', async (e) => { e.preventDefault(); if (await openCreation(data, who)) draw(); });
     host.on('input.gs', '.gs-attr', (e) => { data.attrs[$(e.target).data('key')] = Math.round(num(e.target.value, attrBase())); refresh(); });
     host.on('change.gs', '.gs-sec', (e) => {
-        // new-game mode: secondary stats may be locked by the rules (they come from the attributes)
+        // creation: secondary stats may be locked by the rules (they come from the attributes)
         if (!guarded(data, () => setSecFromValue(data, $(e.target).data('key'), e.target.value))) { draw(); return; }
         refresh();
     });
@@ -73,15 +76,14 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         const cls = box.data('cls');
         const dir = $(e.currentTarget).hasClass('gs-inc') ? 1 : -1;
         let v;
-        // new-game mode: a step past the starting budget is undone
+        // creation: a step past the starting budget is undone
         if (!guarded(data, () => { v = stepValue(data, cls, box.data('key'), dir); })) { draw(); return; }
         if (cls === 'attr') box.find('input').val(v);
         refresh();
     });
 
-    // New-game mode: Override (this sheet is built freely), and edits checked against the starting budget.
+    // Character creation (the New character window's draft): edits checked against the starting budget.
     // A field's value when it got focus is the "before"; on change, an edit that goes over the budget is undone.
-    host.on('change.gs', '.gs-override-cb', (e) => { data.ruleOverride = e.target.checked; draw(); });
     host.on('click.gs', '.gs-exchange', (e) => { e.preventDefault(); openExchange(data, () => refresh()); });
     let snap = null;
     host.on('focusin.gs', '.gs-attr, .gs-f, .gs-g', () => { snap = budgetSnapshot(data); });
@@ -227,7 +229,7 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
             if (await askRemoveItem(data, item, e.currentTarget)) { openItems.delete(item); draw(); }
             return;
         }
-        // removing a negative reaction modifier spends again (new-game mode)
+        // removing a negative reaction modifier spends again (creation)
         guarded(data, () => removeRow(data, $(e.currentTarget).data('list'), Number(row.data('i'))));
         draw();
     });
@@ -264,7 +266,7 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         e.preventDefault();
         const kind = String($(e.currentTarget).data('kind'));
         const i = Number($(e.currentTarget).closest('[data-i]').data('i'));
-        const row = (kind === 'items' ? data.equipment : kind === 'traits' ? data.traits : kind === 'skills' ? data.skills : data.abilities)[i];
+        const row = (kind === 'items' ? data.equipment : kind === 'traits' ? data.traits : kind === 'skills' ? data.skills : kind === 'reactions' ? data.reactions : data.abilities)[i];
         if (row) Promise.resolve(saveToLibrary(kind, row)).then(() => draw());
     });
 

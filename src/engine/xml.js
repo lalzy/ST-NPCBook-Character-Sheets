@@ -165,7 +165,8 @@ function reactionsXml(sh) {
     return block('reaction_modifiers', reactions.map(r => {
         const g = (r.groups || []).filter(x => String(x.who || '').trim())
             .map(x => `${xmlName(x.who, 'others')}="${qa(signed(num(x.mod)))}"`).join(' ');
-        return `  <modifier name="${qa(r.name)}" ${g}/>`;
+        const note = String(r.effect || '').trim();
+        return `  <modifier name="${qa(r.name)}" ${g}${note ? ` note="${qa(note)}"` : ''}/>`;
     }));
 }
 

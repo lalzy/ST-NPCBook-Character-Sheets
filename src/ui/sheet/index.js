@@ -4,14 +4,18 @@ import { sheetHtml, disabledSheet } from './sections/index.js';
 import { refreshComputed } from './refresh.js';
 import { bindSheetEvents } from './events.js';
 import { applyBudgetState } from './guard.js';
+import { applyViewOnly } from './viewOnly.js';
 
-/** opts.inventory: false leaves the Inventory section out (a scene character: it is on the Inventory tab). */
+/**
+ * opts.inventory: false leaves the Inventory section out (a scene character: it is on the Inventory tab).
+ * opts.creation: the New character window's draft (no Enable switch).
+ */
 export function renderSheet(host, data, who = { prefix: '', key: 'user' }, opts = {}) {
     // Fill in missing structure in place.
     const norm = normalizeSheet(data);
     for (const k of Object.keys(norm)) data[k] = norm[k];
 
-    const draw = () => { host.html(data.enabled ? sheetHtml(data, compute(data), opts) : disabledSheet(data)); applyBudgetState(host, data); };
+    const draw = () => { host.html(data.enabled ? sheetHtml(data, compute(data), opts) : disabledSheet(data)); applyBudgetState(host, data); applyViewOnly(host, data); };
     const refresh = () => refreshComputed(host, data);
 
     bindSheetEvents(host, data, who, { draw, refresh });

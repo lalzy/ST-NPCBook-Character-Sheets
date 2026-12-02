@@ -115,5 +115,5 @@ test('either / or requirements: any one part is enough', () => {
 test('Fast Reload: the fast-reload effect, needs Bows 60 or Crossbows 60', () => {
     const t = CORE_TRAITS.find(x => x.name === 'Fast Reload');
     assert.equal(t.effects, 'fast-reload');
-    assert.equal(t.requires, 'skill: Bows >= 60 | skill: Crossbows >= 60');
+    assert.equal(t.requires, 'Body >= 6; skill: Bows >= 60 | skill: Crossbows >= 60');
 });

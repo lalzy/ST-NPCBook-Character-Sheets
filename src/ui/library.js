@@ -3,7 +3,7 @@
 // ui/libraryWindow.js, the same as Combat Mode's effects library): search, New, Edit (the sheet's own editor for one
 // entry), Delete, import / export and Restore defaults.
 import { shieldPopup, confirmShielded } from './popupShield.js';
-import { normalizeSheet, itemBlocks, defaultAttr, rules } from '../engine/index.js';
+import { normalizeSheet, itemBlocks, defaultAttr, rules, unmetRequires } from '../engine/index.js';
 import { esc } from '../utils/html.js';
 import { TITLE } from '../core/constants.js';
 import { linkAttackSkills } from '../engine/index.js';
@@ -12,6 +12,8 @@ import { openLibraryWindow, mountLibraryLauncher } from './libraryWindow.js';
 import { settings } from '../core/context.js';
 import { BUILT_INS } from '../core/builtins.js';
 import { nameWords } from '../library/match.js';
+import { enforcing } from './sheet/guard.js';
+import { entryColor } from './sheet/cards.js';
 
 const ctx = () => SillyTavern.getContext();
 const copy = (o) => JSON.parse(JSON.stringify(o ?? null));
@@ -24,6 +26,7 @@ export const isLibraryDraft = (data) => drafts.has(data);
 function entryLine(kind, r) {
     if (kind === 'traits') return [r.kind === 'negative' ? 'negative' : 'positive', r.stats, r.effects, r.effect].filter(Boolean).map(String).join(' · ');
     if (kind === 'skills') return [r.attr, r.diff, r.stats, r.effects, r.effect].filter(Boolean).map(String).join(' · ');
+    if (kind === 'reactions') return [(r.groups || []).map(g => `${Number(g.mod) > 0 ? '+' : ''}${Number(g.mod) || 0} ${g.who || ''}`.trim()).join(', '), r.effect].filter(Boolean).map(String).join(' · ');
     if (kind === 'abilities') return [r.kind, r.damage, r.use, r.cost ? `${r.cost} ${r.resource || ''}`.trim() : '', r.effects].filter(Boolean).map(String).join(' · ');
     const parts = [r.category];
     for (const b of itemBlocks(r)) {
@@ -50,6 +53,7 @@ export async function pickFromLibrary(kind, sheet, onAdd, onRemove, canAdd) {
       <div class="gs-libpick">
         <h3>${K.label}</h3>
         <input class="text_pole gs-libq" placeholder="Search ${K.label.toLowerCase()}…">
+        <small class="gs-dim gs-libcount"></small>
         <div class="gs-liblist"></div>
         <small class="gs-dim">${library(kind).length ? `Click to add a copy to this sheet. Edit the library in Extensions → TTRPG Rules → Character Sheet.` : `The ${K.label.toLowerCase()} is empty. Fill it in Extensions → TTRPG Rules → Character Sheet, or save a row from a sheet with its bookmark button.`}</small>
       </div>`;
@@ -60,16 +64,27 @@ export async function pickFromLibrary(kind, sheet, onAdd, onRemove, canAdd) {
     // traits, skills and abilities are on a sheet once (Add ↔ Remove, from what the sheet has); items can be added again
     const lcn = (s) => String(s ?? '').trim().toLowerCase();
     const onSheet = (r) => kind !== 'items' && (live()[K.list] || []).some(x => lcn(x?.name) === lcn(r?.name));
+    // only what the character can take now (its requires met by its traits, skills and attributes), and what it has
+    const gated = ['skills', 'traits', 'abilities'].includes(kind) && !isLibraryDraft(live());
+    const canTakeNow = (r) => {
+        if (!gated || onSheet(r)) return true;
+        // a new character (the New character window) can't take a non-earnable trait
+        if (kind === 'traits' && r?.noEarn === true && enforcing(live())) return false;
+        return !String(r?.requires ?? '').trim() || !unmetRequires(live(), r.requires).length;
+    };
     const render = () => {
         const words = nameWords(dlg.querySelector('.gs-libq').value);
-        const rows = library(kind).map((r, i) => ({ r, i, hay: `${nameWords(r.name).join(' ')} ${nameWords(entryLine(kind, r)).join(' ')}` }))
+        const all = library(kind).map((r, i) => ({ r, i, hay: `${nameWords(r.name).join(' ')} ${nameWords(entryLine(kind, r)).join(' ')}` }));
+        const open = all.filter(x => canTakeNow(x.r));
+        if (gated) dlg.querySelector('.gs-libcount').textContent = `${open.filter(x => !onSheet(x.r)).length} of ${all.filter(x => !onSheet(x.r)).length} available with your traits, skills and attributes`;
+        const rows = open
             .filter(x => words.every(w => x.hay.includes(w)))
             .sort((a, b) => String(a.r.name).localeCompare(String(b.r.name)));
         dlg.querySelector('.gs-liblist').innerHTML = rows.map(({ r, i }) => `
-            <div class="gs-librow" data-i="${i}">
+            <div class="gs-librow${entryColor(kind, r) ? ' gs-outlined' : ''}" data-i="${i}"${entryColor(kind, r) ? ` style="--gs-outline:${entryColor(kind, r)}"` : ''}>
               <div class="gs-libmain"><b>${esc(r.name)}</b>${r.auto ? ' <span class="gs-dim" title="Made by the AI">(AI)</span>' : ''}<div class="gs-dim">${esc(entryLine(kind, r))}</div></div>
               ${onSheet(r) ? '<button class="menu_button gs-libpick-rm" title="On this sheet: remove it"><i class="fa-solid fa-minus"></i> Remove</button>' : '<button class="menu_button gs-libpick-add"><i class="fa-solid fa-plus"></i> Add</button>'}
-            </div>`).join('') || (library(kind).length ? '<div class="gs-dim">Nothing matches.</div>' : '');
+            </div>`).join('') || (!library(kind).length ? '' : !open.length ? '<div class="gs-dim">None you can take yet: they need other traits, skills or attributes.</div>' : '<div class="gs-dim">Nothing matches.</div>');
     };
     dlg.querySelector('.gs-libq').addEventListener('input', render);
     dlg.addEventListener('click', (e) => {
@@ -122,6 +137,7 @@ const BLANK = {
     skills: () => ({ name: '', attr: defaultAttr(), level: '', points: '', diff: rules().skillDifficulties[0]?.name || '', effect: '', stats: '', effects: '', requires: '' }),
     abilities: () => ({ name: '', kind: '', use: '', aim: '', skill: '', damage: '', resist: '', dc: '', save: 'none', defendWith: '', castTime: 0, hits: 'roll', range: 0, cost: 0, resource: '', effect: '', requires: '' }),
     items: () => ({ name: '', qty: 1, weight: 0, value: 0, category: '', effect: '', blocks: [] }),
+    reactions: () => ({ name: '', effect: '', groups: [{ who: '', mod: 0 }] }),
 };
 
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -184,8 +200,9 @@ const ABOUT = {
     abilities: 'Abilities you add to any sheet with <b>+ Ability</b>.',
     traits: 'Traits you add to any sheet with <b>+ Trait</b>: their stats count on the sheet, their effects in a fight. Positive unless set as negative.',
     skills: 'Skills you add to any sheet with <b>+ Skill</b>, with their stat changes and effects.',
+    reactions: 'Reaction modifiers you add to any sheet with <b>+ Reaction modifier</b>: how others react to the character (Ugly −2, Beautiful +2…).',
 };
-const ICON = { items: 'fa-sack-dollar', abilities: 'fa-hat-wizard', traits: 'fa-dna', skills: 'fa-person-running' };
+const ICON = { items: 'fa-sack-dollar', abilities: 'fa-hat-wizard', traits: 'fa-dna', skills: 'fa-person-running', reactions: 'fa-face-smile' };
 
 /** What the shared library window needs for one library. */
 function libraryOptions(kind, renderSection) {
@@ -202,7 +219,7 @@ function libraryOptions(kind, renderSection) {
         toast: TITLE,
         event: LIBRARY_EVENT,
         shield: shieldPopup,
-        list: () => library(kind).map(r => ({ name: r.name, meta: [entryLine(kind, { ...r, effect: '' }), r.auto ? 'made by the AI' : ''].filter(Boolean).join(' · '), aliases: [], text: String(r.effect ?? '') }))
+        list: () => library(kind).map(r => ({ name: r.name, meta: [entryLine(kind, { ...r, effect: '' }), r.auto ? 'made by the AI' : ''].filter(Boolean).join(' · '), aliases: [], text: String(r.effect ?? ''), color: entryColor(kind, r) }))
             .sort((a, b) => a.name.localeCompare(b.name)),
         edit: (name) => editLibraryEntry(kind, name, renderSection),
         remove: (name) => removeLibraryEntry(kind, name),

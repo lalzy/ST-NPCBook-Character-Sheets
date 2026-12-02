@@ -40,6 +40,7 @@ src/
   integrations/
     rollDice/                 api.js (open), rollables.js, source.js (character source)
     npcBook/                  register.js (registerExtension, sheetOfKey / chat copy of your sheet, npcbooksheet:changed), sceneButton.js, prompt.js
+    progression.js            progressionActive() / onProgressionChange(): NPC Book - Progression's public API (window.NPCBookProgression.isEnabled, npcb-prog:enabled-changed)
     sheetApi.js               window.NPCBookSheet (v2; see RULES.md "What other extensions receive")
   ui/
     settings/                 template.js (markup, notice), panel.js (bindings, rules editor, chat state line)
@@ -54,6 +55,9 @@ src/
       abilityEditor.js        the ability editor (Name | Kind | Cast time, then [+] blocks), shared by the Abilities section and item Ability blocks
       requirements.js         requirement blocks (Required skill / attribute / trait / ability) of skills, traits and abilities
       rowBlocks.js            trait / skill blocks (Set as negative, Non-earnable, Effect, Stat increase / decrease)
+      guard.js                prerequisite checks, and the creation budget on New character drafts (creationDrafts)
+      creation.js             the New character window: the sheet's editor on a blank draft, budget + Exchange, Create character
+      viewOnly.js             view-only sheets (Progression on, allowSheetEdits off): applyViewOnly after each draw / refresh
       inventoryTab.js         the Inventory scene tab: Equipped (paperdoll) | Inventory (filter, sort, +), item pop-up
       pending.js              [+] blocks added but not filled in yet (UI state)
 ```
@@ -96,17 +100,18 @@ Stored by NPC Book under the extension id `EXT_ID` (card: `template.ext[EXT_ID]`
 {
   version: 1,
   enabled: false,          // only enabled sheets are sent / rollable
+  created: false,          // made (New character window, or the AI): switched off it shows Enable sheet, not New character sheet
   attrs: { [attribute key]: value },   // keys from rules.attributes
   sec: { [secondary key]: steps },   // each a number of steps from its base
   traits:    [{ name, effect }]
-  skills:    [{ name, attr, level }],          // level: the number typed in ('' = none); attr: an attribute or secondary key, a label only
+  skills:    [{ name, attr, level, color? }],  // color: an outline (#rrggbb; abilities too); level: the number typed in ('' = none); attr: an attribute or secondary key, a label only
   equipment: [{ name, qty, weight, value, category, stat, skill, effect }],  // weight and value per item
   abilities: [{ name, kind, use, fx, aim, skill, damage, stat, mod, duration, resist, range, cost, effect }],
                            // kind: free text; use: ranged | melee | utility (= direct, no defense);
                            // fx: damage | heal | fp | buff | debuff | stun | disarm | none;
                            // aim: enemy | ally | self | any ('' = ally for heal/fp/buff, any for none, else enemy);
                            // skill: a skill name or attribute, '' = skill named like the ability
-  reactions: [{ name, groups: [{ who, mod }] }],
+  reactions: [{ name, effect, groups: [{ who, mod }] }],   // effect: notes for the AI (the XML's note)
   notes: '',               // never sent
 }
 ```
@@ -123,7 +128,8 @@ Items count as weapons when `category` matches `weapon|shield|ranged|melee`.
 - Unarmed attacks from `unarmedAttacks`, at the best `unarmedSkills` level (else the default attribute), with the per-die damage bonus from that skill's `bonus` rows.
 - Dodge from `compute()` (with `gearBonuses`) plus `defenseTraits` bonuses, then every skill with a level under "Skills & spells".
 - Total armor: sum of `DR n` / `armor n` in `stat` over items whose category matches `armor`.
-- Abilities (group `Abilities`): every ability with a level gives a roll entry `{ name, target, ability: kind, attack: true, use, fx, aim, resist, stat, mod, duration, amount, ranged, range, reach, cost, effect }`; damage abilities also give a damage entry flagged `ability`.
+- Abilities (group `Abilities`): every ability with a level gives a roll entry `{ name, target, ability: kind, attack: true, use, fx, aim, resist, stat, mod, duration, amount, ranged, range, reach, cost, effect, skillName }` (`skillName`: the sheet skill it is rolled with, when it is one; Combat's `costSkill` matches it); damage abilities also give a damage entry flagged `ability`.
+- Item penalties: a trait or skill row's `penalties` (`"Athletics x0.5; Stealth x0.5"`, `penaltyScales()`) multiplies the negative item modifiers on those targets (`scalePenalties()`, rounded toward 0) in `compute()` and `gearBonuses()`.
 - The Roll Dice character entry also carries `hp`, `fp`, `move`, `speed`, `ac` (from the `armorClass` formula, else null) and `attrs` (attributes, secondary stats and lift, for resistance rolls).
 - Dice: `Nd` (six-sided), `NdS` (any die size, e.g. `1d8+2`), `sw` / `thr` from the damage table. Damage entries carry `n`, `sides`, `add`.
 
