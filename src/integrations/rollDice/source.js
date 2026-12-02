@@ -6,11 +6,27 @@ import { rollDice } from './api.js';
 import { rollablesFor } from './rollables.js';
 import { userSheetData } from '../npcBook/register.js';
 
+/** The sheet's reaction modifiers, one per group they apply to ("Attractive (everyone)" +2). */
+export function modifiersFor(sheet) {
+    const out = [];
+    for (const r of Array.isArray(sheet.reactions) ? sheet.reactions : []) {
+        const name = String(r?.name ?? '').trim();
+        if (!name) continue;
+        for (const g of Array.isArray(r.groups) ? r.groups : []) {
+            const who = String(g?.who ?? '').trim();
+            const mod = Math.trunc(Number(g?.mod) || 0);
+            out.push({ group: 'Reaction modifiers', name: who ? `${name} (${who})` : name, mod, note: who ? `with ${who}` : '' });
+        }
+    }
+    return out;
+}
+
 function entryFor(sheet, key, name, prefix, live = {}) {
     const c = compute(sheet);
     const h = heldOf(sheet);
     return {
         key, name, prefix, rollables: rollablesFor(sheet), combat: combatActions(sheet), dr: totalDR(sheet),
+        modifiers: modifiersFor(sheet), // [{ group, name, mod, note }]: reaction modifiers the roll window can switch on
         armor: armorList(sheet), // [{ name, dr, covers }]: worn armor and where ("DR 4 covers torso"), for armor by hit location
         hp: c.values[role('health')] ?? null, hpName: role('health') || '', fp: c.values[role('stamina')] ?? null, move: c.move, speed: c.values[role('speed')] ?? null,
         ac: c.ac ?? null, // armor class, when the rules define one (passive defense)

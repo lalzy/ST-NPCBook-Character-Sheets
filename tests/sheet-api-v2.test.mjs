@@ -148,3 +148,36 @@ test('API v2: reads, applyChanges to chat copies, changed event', async () => {
     assert.equal(api.applyChanges('nobody', { attrs: { Body: 1 } }).ok, false);
     assert.equal(JSON.stringify(nb.store), before);
 });
+
+test('API writes from a chat never touch the persona: held, worn and charges go to the chat copy (swipe-safe)', async () => {
+    const { EXT_ID } = await import('../src/core/constants.js');
+    const reg = await import('../src/integrations/npcBook/register.js');
+    const api = await import('../src/integrations/sheetApi.js');
+    setRules(CORE_RULES);
+    const nb = fakeNpcBook(EXT_ID);
+    nb.store.persona.equipment = [{ name: 'Wand', qty: 1, blocks: [{ type: 'attack', name: 'Zap', damage: '1d6', use: 'ranged', charges: { max: 3, left: 3 } }] }];
+    reg.register(nb);
+    const persona = JSON.stringify(nb.store.persona);
+    api.setHeld('user', { primary: 'Wand' });
+    assert.equal(JSON.stringify(nb.store.persona), persona, 'setHeld left the persona alone');
+    assert.ok(nb.store.user, 'setHeld wrote the chat copy');
+    nb.store.user = null;
+    api.setWorn('user', 'head', '');
+    assert.equal(JSON.stringify(nb.store.persona), persona, 'setWorn left the persona alone');
+    nb.store.user = null;
+    const zap = (await import('../src/engine/index.js')).combatActions(api.getSheet('user')).find(a => a.item === 'Wand' && a.group === 'Attack');
+    assert.ok(zap, "the wand has an attack");
+    {
+        assert.equal(api.setAttackCharges('user', 'Wand', zap.name, 1), true);
+        assert.equal(JSON.stringify(nb.store.persona), persona, 'setAttackCharges left the persona alone');
+        assert.equal(nb.store.user.equipment[0].blocks[0].charges.left, 1);
+    }
+});
+
+test('Roll Dice source: reaction modifiers, one per group they apply to', async () => {
+    const { modifiersFor } = await import('../src/integrations/rollDice/source.js');
+    assert.deepEqual(modifiersFor({ reactions: [{ name: 'Attractive', groups: [{ who: 'everyone', mod: 2 }, { who: 'nobles', mod: -1 }] }, { name: '', groups: [{ who: 'x', mod: 1 }] }] }), [
+        { group: 'Reaction modifiers', name: 'Attractive (everyone)', mod: 2, note: 'with everyone' },
+        { group: 'Reaction modifiers', name: 'Attractive (nobles)', mod: -1, note: 'with nobles' },
+    ]);
+});

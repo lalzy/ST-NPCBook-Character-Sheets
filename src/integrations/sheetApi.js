@@ -26,7 +26,7 @@ export function getHeld(key) {
  * Returns the new held state, or null when the character has no sheet.
  */
 export function setHeld(key, held = {}) {
-    const f = sheetOfKey(key);
+    const f = sheetOfKey(key, { chat: true });
     if (!f) return null;
     const data = normalizeSheet(f.data);
     const h = putHeld(data, held);
@@ -38,7 +38,7 @@ export function setHeld(key, held = {}) {
  * the sheet sends it ("Sword Thrust"), `left` the charges left. Stored on the item. Returns true when stored.
  */
 export function setAttackCharges(key, item, attack, left) {
-    const f = sheetOfKey(key);
+    const f = sheetOfKey(key, { chat: true });
     if (!f) return false;
     const data = normalizeSheet(f.data);
     const act = combatActions(data).find(a => a.group === 'Attack' && a.name === attack && a.item === item);
@@ -107,7 +107,7 @@ export function getWorn(key) {
 
 /** Put an armor item on in a slot ('' takes it off), as on the Inventory tab, and store it. Returns the new worn, or null. */
 export function setWorn(key, slot, item) {
-    const f = sheetOfKey(key);
+    const f = sheetOfKey(key, { chat: true });
     if (!f) return null;
     const data = normalizeSheet(f.data);
     const w = putWorn(data, slot, item);
