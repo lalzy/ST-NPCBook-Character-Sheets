@@ -18,10 +18,41 @@ export function stepValue(data, cls, key, dir) {
     return undefined;
 }
 
+/**
+ * Step skill i's level (or `points`) by ±1. A level never goes below the skill's baseline (rules skillBase: a newly
+ * learned skill), points never below 0. Returns the new value.
+ */
+export function stepSkill(data, i, field, dir) {
+    const sk = data.skills?.[i];
+    if (!sk) return undefined;
+    if (field === 'points') { sk.points = Math.max(0, num(sk.points) + dir); return sk.points; }
+    const b = skillBaseOn(data, sk);
+    const cur = String(sk.level ?? '').trim() === '' ? (b ?? 0) : num(sk.level);
+    sk.level = b === null ? cur + dir : Math.max(b, cur + dir);
+    return sk.level;
+}
+
+/** Can skill i step that way? (−: above its baseline / 0 points; +: always, the budget is checked apart) */
+export function canStepSkill(data, i, field, dir) {
+    const sk = data.skills?.[i];
+    if (!sk) return false;
+    if (dir > 0) return true;
+    if (field === 'points') return num(sk.points) > 0;
+    const b = skillBaseOn(data, sk);
+    return b === null || String(sk.level ?? '').trim() === '' ? b === null : num(sk.level) > b;
+}
+
 const NUMERIC_FIELDS = ['qty', 'weight', 'value', 'range', 'cost', 'mod', 'duration', 'castTime'];
 
 export function setListField(data, list, i, field, raw) {
-    if (list === 'skills' && (field === 'level' || field === 'points')) { data[list][i][field] = String(raw).trim() === '' ? '' : num(raw); return; }
+    if (list === 'skills' && (field === 'level' || field === 'points')) {
+        data[list][i][field] = String(raw).trim() === '' ? '' : num(raw);
+        // a race's skill never goes below its baseline (empty = the baseline)
+        const sk = data[list][i];
+        const b = field === 'level' && String(sk.race ?? '').trim() ? skillBaseOn(data, sk) : null;
+        if (b !== null && (sk.level === '' || sk.level < b)) sk.level = b;
+        return;
+    }
     // a skill still at its baseline follows its attribute: Brawling at Body x 5 moved to Mind is at Mind x 5
     if (list === 'skills' && field === 'attr') {
         const sk = data.skills[i];

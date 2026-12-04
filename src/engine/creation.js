@@ -6,10 +6,15 @@
 //   attributes  points above the rules' attrBase, summed over the attributes (lowering one gives points back)
 //   skills      skill points: a new skill costs `newSkillCost`, and every `skillStep` levels above its baseline 1 more
 //               (rules with a skillCosts table: the points typed on the sheet)
-//   traits      positive traits; each negative one gives `negativeTraitGain` back (0: they are free)
+//   traits      positive traits (each its `cost`, default 1); each negative one gives `negativeTraitGain` back (0: they are free)
+// A trait's `pools` ("Abilities +2") adds to a pool's start (a learned character starts with two more abilities).
+// A race's rows (race.js) are free: its traits (no point back for a negative one), abilities, and its skills' cost of
+// taking them (raising one still costs).
 //   abilities   abilities on the sheet
 //   reaction    reaction modifier, in steps of `reactionStep` (a negative modifier gives steps back, at most the pool's
-//               `refundMax` when the rules set one)
+//               `refundMax` when the rules set one). With `reactionCost: { pool, cost, gain }` reaction modifiers are paid
+//               from that pool instead, per modifier: a positive one costs `cost`, a negative one gives `gain` back
+//               (`maxNegativeReactions` caps how many negative ones a new character takes).
 // Exchanges: { from, to, cost, gain }: `cost` of `from` becomes `gain` of `to`. Strict: an exchange counts only once it
 // is made on the sheet (its Exchange button; stored as `creationTrades: { "from>to": times }`), never on its own.
 // lockSecondary: secondary stats can't be adjusted by hand (they come from the attributes).
@@ -17,7 +22,9 @@ import { attrKeys, attrBase, rules, skillsUsePoints, CREATION_POOLS, CREATION_PO
 import { normalizeSheet } from './sheet.js';
 import { compute } from './compute.js';
 import { skillBaseLevel } from './skills.js';
+import { isRaceRow } from './race.js';
 import { num } from '../utils/number.js';
+import { poolBonuses } from './traits.js';
 
 export { CREATION_POOLS };
 
@@ -27,6 +34,14 @@ const str = (v) => String(v ?? '').trim();
 export const creationRules = () => rules().creation || null;
 
 const named = (list) => (Array.isArray(list) ? list : []).filter(r => str(r?.name));
+/** The rows a character pays for: a race's rows (race.js) are free. */
+const bought = (list) => named(list).filter(r => !isRaceRow(r));
+
+/** A reaction modifier's groups added up (Ugly −10; above 0 positive, below 0 negative). */
+const reactionMod = (r) => (Array.isArray(r?.groups) ? r.groups : []).reduce((u, g) => u + num(g?.mod), 0);
+
+/** How many negative reaction modifiers a sheet has taken (a race's don't count). */
+const negativeReactions = (sheet) => bought(normalizeSheet(sheet).reactions).filter(r => reactionMod(r) < 0).length;
 
 /** What a sheet spends from each pool: { attributes, skills, traits, abilities, reaction }. */
 export function creationNeeds(sheet, cr = creationRules()) {
@@ -41,23 +56,35 @@ export function creationNeeds(sheet, cr = creationRules()) {
         for (const s of named(sh.skills)) {
             const b = skillBaseLevel(s.attr, attrVal) ?? 0;
             const lvl = str(s.level) === '' ? b : num(s.level, b);
-            skills += c.newSkillCost + Math.max(0, Math.ceil((lvl - b) / c.skillStep));
+            // a race's skill comes free: only raising it costs
+            skills += (isRaceRow(s) ? 0 : c.newSkillCost) + Math.max(0, Math.ceil((lvl - b) / c.skillStep));
         }
     }
-    const negative = named(sh.traits).filter(t => str(t.kind).toLowerCase() === 'negative').length;
-    const traits = named(sh.traits).length - negative - negative * (c.negativeTraitGain || 0);
-    const abilities = named(sh.abilities).length;
-    const mod = (Array.isArray(sh.reactions) ? sh.reactions : []).reduce((t, r) => t + (Array.isArray(r?.groups) ? r.groups : []).reduce((u, g) => u + num(g?.mod), 0), 0);
+    // a race's traits (its negative ones too: they give nothing back) and abilities are free
+    const negative = bought(sh.traits).filter(t => str(t.kind).toLowerCase() === 'negative').length;
+    const cost = (t) => (str(t.kind).toLowerCase() === 'negative' ? 0 : Math.max(0, num(t.cost, 1)));
+    const traits = bought(sh.traits).reduce((n, t) => n + cost(t), 0) - negative * (c.negativeTraitGain || 0);
+    const abilities = bought(sh.abilities).length;
+    const out = { attributes, skills, traits, abilities, reaction: 0 };
+    if (c.reactionCost) {
+        // per modifier, from another pool: a positive one costs, a negative one gives back
+        for (const r of bought(sh.reactions)) {
+            const m = reactionMod(r);
+            out[c.reactionCost.pool] += m > 0 ? c.reactionCost.cost : m < 0 ? -c.reactionCost.gain : 0;
+        }
+        return out;
+    }
+    const mod = (Array.isArray(sh.reactions) ? sh.reactions : []).reduce((t, r) => t + reactionMod(r), 0);
     const steps = mod / c.reactionStep;
-    const reaction = steps >= 0 ? Math.ceil(steps) : -Math.floor(-steps);
-    return { attributes, skills, traits, abilities, reaction };
+    out.reaction = steps >= 0 ? Math.ceil(steps) : -Math.floor(-steps);
+    return out;
 }
 
 /** An exchange's id on a sheet (`creationTrades`): "from>to". */
 export const tradeId = (x) => `${x.from}>${x.to}`;
 
-/** How many negative traits (flaws) a sheet has. */
-const flawCount = (sheet) => named(normalizeSheet(sheet).traits).filter(t => str(t.kind).toLowerCase() === 'negative').length;
+/** How many negative traits (flaws) a sheet has taken (a race's don't count). */
+const flawCount = (sheet) => bought(normalizeSheet(sheet).traits).filter(t => str(t.kind).toLowerCase() === 'negative').length;
 
 /** The exchanges made on a sheet: { "from>to": times }, only those the rules allow, times > 0. */
 export function sheetTrades(sheet, cr = creationRules()) {
@@ -74,7 +101,9 @@ export function sheetTrades(sheet, cr = creationRules()) {
 export function creationLeft(sheet, cr = creationRules()) {
     const used = creationNeeds(sheet, cr);
     // a pool spent below 0 gives back at most its refundMax
-    const left = Object.fromEntries(cr.pools.map(p => [p.key, p.start - (Number.isFinite(p.refundMax) ? Math.max(used[p.key], -p.refundMax) : used[p.key])]));
+    // a trait's pool bonus ("Abilities +2") adds to the pool's start
+    const bonus = poolBonuses(normalizeSheet(sheet).traits, cr.pools.map(p => p.key), Object.fromEntries(cr.pools.map(p => [p.key, p.label])));
+    const left = Object.fromEntries(cr.pools.map(p => [p.key, p.start + (bonus[p.key] || 0) - (Number.isFinite(p.refundMax) ? Math.max(used[p.key], -p.refundMax) : used[p.key])]));
     const trades = sheetTrades(sheet, cr);
     for (const x of cr.exchanges) {
         const n = trades[tradeId(x)] || 0;
@@ -101,8 +130,11 @@ export function checkCreation(sheet, cr = creationRules()) {
     // the rules' most flaws (maxNegativeTraits)
     const flaws = flawCount(sheet);
     const tooMany = Number.isFinite(cr.maxNegativeTraits) && flaws > cr.maxNegativeTraits ? `At most ${cr.maxNegativeTraits} negative traits (${flaws} taken).` : '';
-    if (!short.length && !none.length && !tooMany) return { budget: true, fits: true, pools, left };
-    return { budget: true, fits: false, pools, left, reason: [short.length || none.length ? `Not enough points: ${[...short, ...none].join(', ')}.` : '', tooMany].filter(Boolean).join(' ') };
+    // the rules' most negative reaction modifiers (maxNegativeReactions)
+    const negR = negativeReactions(sheet);
+    const tooManyR = Number.isFinite(cr.maxNegativeReactions) && negR > cr.maxNegativeReactions ? `At most ${cr.maxNegativeReactions} negative reaction modifiers (${negR} taken).` : '';
+    if (!short.length && !none.length && !tooMany && !tooManyR) return { budget: true, fits: true, pools, left };
+    return { budget: true, fits: false, pools, left, reason: [short.length || none.length ? `Not enough points: ${[...short, ...none].join(', ')}.` : '', tooMany, tooManyR].filter(Boolean).join(' ') };
 }
 
 /**
@@ -116,6 +148,7 @@ export function creationAllows(before, after, cr = creationRules()) {
     if (r.fits) return { allowed: true };
     const b = checkCreation(before, cr);
     const worse = (Number.isFinite(cr.maxNegativeTraits) && flawCount(after) > cr.maxNegativeTraits && flawCount(after) > flawCount(before))
+        || (Number.isFinite(cr.maxNegativeReactions) && negativeReactions(after) > cr.maxNegativeReactions && negativeReactions(after) > negativeReactions(before))
         || cr.pools.some(p => r.left[p.key] < b.left[p.key]) || CREATION_POOLS.some(k => !cr.pools.some(p => p.key === k) && creationNeeds(after, cr)[k] > creationNeeds(before, cr)[k]);
     return worse ? { allowed: false, reason: r.reason } : { allowed: true };
 }

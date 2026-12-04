@@ -6,15 +6,31 @@ import { normalizeSheet } from './sheet.js';
 import { compute } from './compute.js';
 import { relativeLevel, pointsForRelative, skillBaseLevel } from './skills.js';
 import { num } from '../utils/number.js';
+import { isRaceRow, setRace } from './race.js';
+import { libraryEntry } from '../library/store.js';
+import { countsAsOf } from './traits.js';
 
 const lc = (s) => String(s ?? '').trim().toLowerCase();
+const str = (s) => String(s ?? '').trim();
 const copy = (o) => JSON.parse(JSON.stringify(o ?? null));
 const given = (v) => v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v));
 
 /** The sheet list a library kind adds to. */
 export const LIST_OF = { skills: 'skills', traits: 'traits', abilities: 'abilities', items: 'equipment' };
 
-const has = (sheet, kind, name) => (sheet[LIST_OF[kind]] || []).find(r => lc(r?.name) === lc(name)) || null;
+// a trait also counts as the traits in its `countsAs` (a pact that brings Magic Capacity with it)
+const has = (sheet, kind, name) => (sheet[LIST_OF[kind]] || []).find(r => lc(r?.name) === lc(name) || (kind === 'traits' && countsAsOf(r).some(n => lc(n) === lc(name)))) || null;
+
+/**
+ * Can't take this trait because of another (a `locksTraits` trait: no other trait while it is on the sheet; a race's
+ * traits don't count, and neither does a race's own row being added)? The reason, or ''.
+ */
+export function traitLock(sheet, kind, entry) {
+    if (kind !== 'traits' || isRaceRow(entry)) return '';
+    const name = String(entry?.name ?? '').trim();
+    const lock = (normalizeSheet(sheet).traits || []).find(r => r?.locksTraits === true && !isRaceRow(r) && lc(r.name) !== lc(name));
+    return lock ? `${lock.name}: no other trait can be taken` : '';
+}
 
 const CMP = { '>=': (a, b) => a >= b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '<': (a, b) => a < b, '=': (a, b) => a === b, '==': (a, b) => a === b, '!=': (a, b) => a !== b };
 const CMP_RE = /^(.+?)\s*(>=|<=|!=|==|=|>|<)\s*(.+)$/;
@@ -25,7 +41,13 @@ const CMP_RE = /^(.+?)\s*(>=|<=|!=|==|=|>|<)\s*(.+)$/;
  *   "skill: Fire Magic", "skill: Fire Magic >= 12"                has the skill (at that computed level)
  *   "trait: Mage", "ability: Firebolt", "item: Spellbook"         has it on the sheet
  *   "not trait: Undead"                                           does not have it
- * `vars`: extra names for the formulas (e.g. { Level: 3 } from a progression extension).
+ *   "race: Human", "not race: Orc"                                 the sheet's race is (is not) that one
+ *   "card: gender = female", "card: sexual experience != virgin"   a field of the character's NPC Book card (vars.card,
+ *                                                                  given by the caller: { field squashed: value }), = / != ignoring case
+ *   "3 of: skill: Fire Magic >= 99 | skill: Cold Magic >= 99 | …"  at least that many of its parts
+ *   "no gain: Health"                                              no trait (its race's too) or ability whose stats add to it
+ *   "no effect: heal"                                              no trait (its race's too) or ability with that Combat effect
+ * `vars`: extra names for the formulas, over the sheet's own (its Level; a level-up checks the next one: { Level: 4 }).
  * Returns { allowed: true } or { allowed: false, reason }.
  */
 export function checkRequires(sheet, requires, vars = {}) {
@@ -33,27 +55,90 @@ export function checkRequires(sheet, requires, vars = {}) {
     return miss.length ? { allowed: false, reason: miss[0].reason } : { allowed: true };
 }
 
+const squashName = (v) => lc(v).replace(/[^a-z0-9]+/g, '');
+
+/** Does a row's stats raise `stat` ("Health +3", "Health +1 per Level"; a set value "Health = 1" is no gain)? */
+function statGains(row, stat) {
+    const want = squashName(stat);
+    return String(row?.stats ?? '').split(/[;\n]+/).some(part => {
+        const m = /^(.+?)\s*\+\s*\d/.exec(part.trim());
+        return !!m && squashName(m[1]) === want;
+    });
+}
+
+/** The Combat effect names on a row (its effects text: "regeneration 2; weak fire" → ['regeneration', 'weak']). */
+const effectNames = (row) => String(row?.effects ?? '').split(/[;\n]+/).map(x => lc(x.trim().split(/\s+/)[0])).filter(Boolean);
+
 const minText = (op, v) => (op === '>=' ? `at ${v} or more` : `${op} ${v}`);
 
 /**
  * Every requirement a sheet doesn't meet: [{ cond, reason, need }]. `need` is what the character still needs, in
  * words ("the trait Magic Capacity", "the skill Fire Magic at 20 or more"). `first`: stop at the first one.
  */
-export function unmetRequires(sheet, requires, vars = {}, first = false) {
+export function unmetRequires(sheet, requires, vars = {}, first = false, computed = null) {
     const list = (Array.isArray(requires) ? requires : String(requires ?? '').split(/[;\n]+/)).map(x => String(x ?? '').trim()).filter(Boolean);
     const out = [];
     if (!list.length) return out;
     const sh = normalizeSheet(sheet);
-    const c = compute(sh);
-    const fvars = { ...c.attrVal, ...(vars || {}) };
+    // `computed`: what compute() already worked out ({ attrVal, skills, level }), when called from inside it
+    const c = computed || compute(sh);
+    // the character's level (Level, LEVEL) and the attributes / secondary stats; `vars` over them (vars.card: the
+    // character's card fields, for "card:" conditions, not a formula name)
+    const { card = null, ...fv } = vars || {};
+    const fvars = { ...c.attrVal, Level: c.level, LEVEL: c.level, ...fv };
     for (const cond of list) {
         if (first && out.length) break;
+        // "N of: a | b | c" (Archmage: 3 of the magic schools at 99): met when at least N of its parts are
+        const nOf = /^(\d+)\s+of\s*:\s*(.+)$/i.exec(cond);
+        if (nOf) {
+            const need = Number(nOf[1]);
+            const parts = nOf[2].split('|').map(x => x.trim()).filter(Boolean);
+            const misses = parts.map(a => unmetRequires(sh, [a], vars, true, c)[0] || null);
+            const met = misses.filter(x => !x).length;
+            if (met < need) out.push({ cond, reason: `Requires ${need} of: ${parts.join(', ')} (has ${met})`, need: `${need - met} more of: ${misses.filter(Boolean).map(x => x.need).join(', ')}` });
+            continue;
+        }
         // either / or ("skill: Bows >= 60 | skill: Crossbows >= 60"): met when any one of its parts is
         const alts = cond.split('|').map(x => x.trim()).filter(Boolean);
         if (alts.length > 1) {
-            const misses = alts.map(a => unmetRequires(sh, [a], vars, true)[0] || null);
+            const misses = alts.map(a => unmetRequires(sh, [a], vars, true, c)[0] || null);
             if (misses.some(x => !x)) continue;
             out.push({ cond, reason: `Requires one of: ${alts.join(' or ')}`, need: `one of: ${misses.map(x => x.need).join(', or ')}` });
+            continue;
+        }
+        // the race ("race: Human", "not race: Orc")
+        const rc = /^(not\s+|!\s*)?race\s*:\s*(.+)$/i.exec(cond);
+        if (rc) {
+            const want = rc[2].trim(), is = lc(sh.race) === lc(want);
+            if (rc[1] && is) out.push({ cond, reason: `Not for the race ${want}`, need: `another race than ${want}` });
+            if (!rc[1] && !is) out.push({ cond, reason: `Requires the race ${want}`, need: `the race ${want}${str(sh.race) ? ` (now ${str(sh.race)})` : ''}` });
+            continue;
+        }
+        // a field of the character's NPC Book card ("card: gender = female")
+        const cd = /^(not\s+|!\s*)?card\s*:\s*(.+?)\s*(!=|==|=)\s*(.+)$/i.exec(cond);
+        if (cd) {
+            const field = cd[2].trim(), want = cd[4].trim();
+            const have = card ? card[lc(field).replace(/[^a-z0-9]+/g, '')] : undefined;
+            const eq = lc(have) === lc(want);
+            const ok = (cd[3] === '!=') !== !!cd[1] ? !eq : eq;
+            if (have === undefined) out.push({ cond, reason: `Can't check ${field} (not on the character's card)`, need: `${field} ${cd[3] === '!=' || cd[1] ? 'not ' : ''}${want} on the character's card` });
+            else if (!ok) out.push({ cond, reason: `Requires ${field} ${cd[3] === '!=' || cd[1] ? 'not ' : ''}${want}`, need: `${field} ${cd[3] === '!=' || cd[1] ? 'not ' : ''}${want} (now ${have || 'none'})` });
+            continue;
+        }
+        // nothing on the sheet raises a stat ("no gain: Health"): no trait (its race's too) or ability whose stats add to it
+        const ng = /^no\s+gain\s*:\s*(.+)$/i.exec(cond);
+        if (ng) {
+            const want = ng[1].trim();
+            const rows = [...(sh.traits || []), ...(sh.abilities || [])].filter(r => statGains(r, want));
+            if (rows.length) out.push({ cond, reason: `Must have nothing that adds ${want} (${rows.map(r => r.name).join(', ')})`, need: `nothing that adds ${want} (now: ${rows.map(r => r.name).join(', ')})` });
+            continue;
+        }
+        // nothing on the sheet has a Combat effect ("no effect: heal"): no trait (its race's too) or ability with it
+        const ne = /^no\s+effect\s*:\s*(.+)$/i.exec(cond);
+        if (ne) {
+            const want = lc(ne[1]);
+            const rows = [...(sh.traits || []), ...(sh.abilities || [])].filter(r => effectNames(r).includes(want));
+            if (rows.length) out.push({ cond, reason: `Must have nothing with the effect ${want} (${rows.map(r => r.name).join(', ')})`, need: `nothing with the effect ${want} (now: ${rows.map(r => r.name).join(', ')})` });
             continue;
         }
         const m = /^(not\s+|!\s*)?(skill|trait|ability|item)\s*:\s*(.+)$/i.exec(cond);
@@ -96,6 +181,10 @@ export function canTake(sheet, kind, entry, vars = {}) {
     if (!name) return { allowed: false, reason: 'No such entry' };
     if ((kind === 'traits' || kind === 'abilities') && has(sh, kind, name)) return { allowed: false, reason: `Already has ${name}` };
     if (kind === 'traits' && entry?.noEarn === true) return { allowed: false, reason: `${name} can't be earned (non-earnable trait)` };
+    // a creation-only trait (creationOnly: a gift of birth) is taken when the character is made, never on a level-up
+    if (kind === 'traits' && entry?.creationOnly === true) return { allowed: false, reason: `${name} can only be taken when the character is made` };
+    const locked = traitLock(sh, kind, entry);
+    if (locked) return { allowed: false, reason: locked };
     return checkRequires(sh, entry?.requires, vars);
 }
 
@@ -123,7 +212,7 @@ function changeSkill(sh, ch, lookup) {
         sh.skills.push(sk);
     }
     if (ch.attr !== undefined) { if (!skillAttrs().includes(ch.attr)) throw new Error(`Unknown attribute "${ch.attr}" for skill ${name}`); sk.attr = ch.attr; }
-    // a newly learned skill starts at the rules' baseline (skillBase: Core rules 20); raises add to that
+    // a newly learned skill starts at the rules' baseline (skillBase: Core rules 5); raises add to that
     if (isNew && !pts) { const base = skillBaseLevel(sk.attr, compute(sh).attrVal); if (base !== null) sk.level = base; }
     if (ch.diff !== undefined) sk.diff = String(ch.diff);
     if (given(ch.setPoints)) sk.points = Math.max(0, Number(ch.setPoints));
@@ -152,11 +241,14 @@ function changeList(sh, kind, ch, lookup) {
     const list = sh[LIST_OF[kind]];
     for (const n of ch?.remove || []) {
         const i = list.findIndex(r => lc(r?.name) === lc(n));
+        if (i >= 0 && isRaceRow(list[i])) throw new Error(`"${list[i].name}" comes from the race ${list[i].race}: it can't be removed`);
         if (i >= 0) list.splice(i, 1);
     }
     for (const x of ch?.add || []) {
         const row = typeof x === 'string' ? lookup(kind, x) : x;
         if (!row || !String(row.name ?? '').trim()) throw new Error(typeof x === 'string' ? `"${x}" is not in the ${kind} library` : `A ${kind} row needs a name`);
+        const locked = traitLock(sh, kind, row);
+        if (locked && !has(sh, kind, row.name)) throw new Error(locked);
         const r = sheetRow(kind, row);
         const at = list.findIndex(e => lc(e?.name) === lc(r.name));
         if (at >= 0 && kind !== 'items') continue; // already there
@@ -169,7 +261,8 @@ function changeList(sh, kind, ch, lookup) {
  * Apply a batch of changes to a copy of `sheet`. `lookup(kind, name)`: a library entry (a copy) or null.
  * patch = { attrs: { ST: 1 }, mode: 'delta' | 'set' (attrs), sec: { HP: 2 }, secMode: 'delta' | 'set',
  *           skills: [{ name, attr?, diff?, levelDelta?, pointsDelta?, setLevel?, setPoints? }],
- *           traits: { add, remove }, abilities: { add, remove }, items: { add, remove }, hpRolls: [n…] }
+ *           traits: { add, remove }, abilities: { add, remove }, items: { add, remove }, hpRolls: [n…], race: name,
+ *           level: n (the character's level, set) }
  * Returns { ok: true, sheet } or { ok: false, error } (nothing applied).
  */
 export function applyPatch(sheet, patch = {}, lookup = () => null) {
@@ -189,7 +282,16 @@ export function applyPatch(sheet, patch = {}, lookup = () => null) {
             if (!given(v)) throw new Error(`Secondary ${k}: not a number`);
             sh.sec[k] = Math.round(p.secMode === 'set' ? Number(v) : num(sh.sec[k]) + Number(v));
         }
+        if (p.level !== undefined) {
+            if (!given(p.level) || Number(p.level) < 0) throw new Error('level: a number, 0 or more');
+            sh.level = Math.floor(Number(p.level));
+        }
         for (const ch of Array.isArray(p.skills) ? p.skills : []) changeSkill(sh, ch, lookup);
+        // race: a race of the races library (a transformation for good, from Combat Mode); its rows replace the old race's
+        if (typeof p.race === 'string') {
+            if (p.race.trim() && !libraryEntry('races', p.race)) throw new Error(`Unknown race "${p.race}"`);
+            setRace(sh, p.race);
+        }
         for (const kind of ['traits', 'abilities', 'items']) if (p[kind]) changeList(sh, kind, p[kind], lookup);
         if (p.hpRolls !== undefined) {
             const add = Array.isArray(p.hpRolls) ? p.hpRolls : [p.hpRolls];

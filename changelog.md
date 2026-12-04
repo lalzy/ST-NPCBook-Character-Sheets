@@ -1,3 +1,9 @@
+# 0.8.5
+- Balancing for Core rules
+- Fixed core ruleset bugs
+- Added race system.
+- Vast changes to core-set
+
 # 0.8.4
 - massive core changes for better balancing and bug-fixing.
 - Changed Poison school to primal school. More naturalistic with summons and transformations.

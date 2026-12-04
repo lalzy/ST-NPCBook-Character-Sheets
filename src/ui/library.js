@@ -3,7 +3,7 @@
 // ui/libraryWindow.js, the same as Combat Mode's effects library): search, New, Edit (the sheet's own editor for one
 // entry), Delete, import / export and Restore defaults.
 import { shieldPopup, confirmShielded } from './popupShield.js';
-import { normalizeSheet, itemBlocks, defaultAttr, rules, unmetRequires } from '../engine/index.js';
+import { normalizeSheet, itemBlocks, defaultAttr, rules, unmetRequires, traitLock, traitSections, abilitySections } from '../engine/index.js';
 import { esc } from '../utils/html.js';
 import { TITLE } from '../core/constants.js';
 import { linkAttackSkills } from '../engine/index.js';
@@ -12,8 +12,11 @@ import { openLibraryWindow, mountLibraryLauncher } from './libraryWindow.js';
 import { settings } from '../core/context.js';
 import { BUILT_INS } from '../core/builtins.js';
 import { nameWords } from '../library/match.js';
-import { enforcing } from './sheet/guard.js';
 import { entryColor } from './sheet/cards.js';
+import { playmode, playmodeBlock } from './sheet/viewOnly.js';
+import { cardVars } from '../integrations/npcBook/owner.js';
+import { descLine } from './sheet/description.js';
+import { isHiddenRow } from '../engine/traits.js';
 
 const ctx = () => SillyTavern.getContext();
 const copy = (o) => JSON.parse(JSON.stringify(o ?? null));
@@ -21,12 +24,16 @@ const copy = (o) => JSON.parse(JSON.stringify(o ?? null));
 /** Sheet drafts that are a library being edited (their sections leave out the library buttons). */
 const drafts = new WeakSet();
 export const isLibraryDraft = (data) => drafts.has(data);
+/** Mark a sheet draft as a library being edited (a race's traits, skills and abilities: ui/sheet/raceEditor.js). */
+export const markLibraryDraft = (data) => { drafts.add(data); return data; };
 
-/** One line about an entry, for the search list. */
-function entryLine(kind, r) {
+/** One line about an entry, for the search list. `reveal` false: a hidden trait (The Ritual) shows only its notes. */
+function entryLine(kind, r, reveal = true) {
+    if (kind === 'traits' && !reveal && isHiddenRow(r)) return [r.kind === 'negative' ? 'negative' : 'positive', r.effect].filter(Boolean).map(String).join(' · ');
     if (kind === 'traits') return [r.kind === 'negative' ? 'negative' : 'positive', r.stats, r.effects, r.effect].filter(Boolean).map(String).join(' · ');
     if (kind === 'skills') return [r.attr, r.diff, r.stats, r.effects, r.effect].filter(Boolean).map(String).join(' · ');
     if (kind === 'reactions') return [(r.groups || []).map(g => `${Number(g.mod) > 0 ? '+' : ''}${Number(g.mod) || 0} ${g.who || ''}`.trim()).join(', '), r.effect].filter(Boolean).map(String).join(' · ');
+    if (kind === 'races') return [r.playable ? 'playable' : 'creature', r.stats, r.effects, ...['traits', 'skills', 'abilities'].flatMap(k => (r[k] || []).map(x => (typeof x === 'string' ? x : x?.name)))].filter(Boolean).map(String).join(' · ');
     if (kind === 'abilities') return [r.kind, r.damage, r.use, r.cost ? `${r.cost} ${r.resource || ''}`.trim() : '', r.effects].filter(Boolean).map(String).join(' · ');
     const parts = [r.category];
     for (const b of itemBlocks(r)) {
@@ -37,6 +44,32 @@ function entryLine(kind, r) {
     }
     if (r.effects) parts.push(r.effects);
     return parts.filter(Boolean).map(String).join(' · ');
+}
+
+/** A library's sections ([{ name, rows }]): traits and abilities by the rules' categories; other kinds none. */
+const sectionsFor = (kind, rows) => (kind === 'traits' ? traitSections(rows) : kind === 'abilities' ? abilitySections(rows) : [{ name: '', rows }]);
+
+/**
+ * Rows sorted into collapsible sections (traits: the rules' traitCategories; abilities: abilityCategories), closed
+ * unless `open` has the section or a search is on. `row(x)` draws one. No sections (the rules have none): one list.
+ */
+export function sectionedRows(kind, list, row, { open = new Set(), searching = false } = {}) {
+    const secs = sectionsFor(kind, list.map(x => x.r ?? x)).map(s => ({ ...s, items: list.filter(x => s.rows.includes(x.r ?? x)) }));
+    if (secs.length === 1 && !secs[0].name) return list.map(row).join('');
+    return secs.map(s => `
+            <details class="gs-libsec" data-sec="${esc(s.name)}"${searching || open.has(s.name) ? ' open' : ''}>
+              <summary><b>${esc(s.name)}</b> <span class="gs-dim">${s.items.length}</span></summary>
+              <div class="gs-libsec-rows">${s.items.map(row).join('')}</div>
+            </details>`).join('');
+}
+
+/** Keep track of which sections are open (a redraw keeps them so). */
+export function watchSections(dlg, open) {
+    dlg.addEventListener('toggle', (e) => {
+        const d = e.target;
+        if (!d?.classList?.contains('gs-libsec')) return;
+        if (d.open) open.add(d.dataset.sec); else open.delete(d.dataset.sec);
+    }, true);
 }
 
 /**
@@ -55,7 +88,7 @@ export async function pickFromLibrary(kind, sheet, onAdd, onRemove, canAdd) {
         <input class="text_pole gs-libq" placeholder="Search ${K.label.toLowerCase()}…">
         <small class="gs-dim gs-libcount"></small>
         <div class="gs-liblist"></div>
-        <small class="gs-dim">${library(kind).length ? `Click to add a copy to this sheet. Edit the library in Extensions → TTRPG Rules → Character Sheet.` : `The ${K.label.toLowerCase()} is empty. Fill it in Extensions → TTRPG Rules → Character Sheet, or save a row from a sheet with its bookmark button.`}</small>
+        <small class="gs-dim">${library(kind).length ? `Click to add a copy to this sheet. Edit the library in Extensions → TTRPG Rules → Libraries.` : `The ${K.label.toLowerCase()} is empty. Fill it in Extensions → TTRPG Rules → Libraries, or save a row from a sheet with its bookmark button.`}</small>
       </div>`;
     const popup = new c.Popup(html, c.POPUP_TYPE.TEXT, '', { okButton: 'Done', wide: true, allowVerticalScrolling: true });
     shieldPopup(popup.dlg);
@@ -64,27 +97,39 @@ export async function pickFromLibrary(kind, sheet, onAdd, onRemove, canAdd) {
     // traits, skills and abilities are on a sheet once (Add ↔ Remove, from what the sheet has); items can be added again
     const lcn = (s) => String(s ?? '').trim().toLowerCase();
     const onSheet = (r) => kind !== 'items' && (live()[K.list] || []).some(x => lcn(x?.name) === lcn(r?.name));
-    // only what the character can take now (its requires met by its traits, skills and attributes), and what it has
+    // a row the character's race put on the sheet (engine/race.js) can't be removed here
+    const fromRace = (r) => kind !== 'items' && (live()[K.list] || []).some(x => lcn(x?.name) === lcn(r?.name) && String(x?.race ?? '').trim());
+    // everything earnable is listed; what the character can't take now (its requires, a lock) is faded, with what it
+    // still needs, so a build can be planned. A non-earnable trait (noEarn: a race's, Undead…) isn't listed at all
+    // (only on the sheet already, to remove it); the library window (Extensions → TTRPG Rules) still has them.
     const gated = ['skills', 'traits', 'abilities'].includes(kind) && !isLibraryDraft(live());
-    const canTakeNow = (r) => {
-        if (!gated || onSheet(r)) return true;
-        // a new character (the New character window) can't take a non-earnable trait
-        if (kind === 'traits' && r?.noEarn === true && enforcing(live())) return false;
-        return !String(r?.requires ?? '').trim() || !unmetRequires(live(), r.requires).length;
+    const whyNot = (r) => {
+        if (!gated || onSheet(r)) return '';
+        // another trait shuts the rest out (locksTraits: a sold soul)
+        const lock = traitLock(live(), kind, r);
+        if (lock) return lock;
+        if (!String(r?.requires ?? '').trim()) return '';
+        const miss = unmetRequires(live(), r.requires, cardVars(live()));
+        return miss.length ? `Needs ${miss.map(m => m.need).join('; ')}` : '';
     };
+    // sections (the rules' trait / ability categories): closed until opened, open while searching
+    const openSecs = new Set();
+    watchSections(dlg, openSecs);
     const render = () => {
         const words = nameWords(dlg.querySelector('.gs-libq').value);
-        const all = library(kind).map((r, i) => ({ r, i, hay: `${nameWords(r.name).join(' ')} ${nameWords(entryLine(kind, r)).join(' ')}` }));
-        const open = all.filter(x => canTakeNow(x.r));
-        if (gated) dlg.querySelector('.gs-libcount').textContent = `${open.filter(x => !onSheet(x.r)).length} of ${all.filter(x => !onSheet(x.r)).length} available with your traits, skills and attributes`;
-        const rows = open
+        const all = library(kind).map((r, i) => ({ r, i, why: whyNot(r), hay: `${nameWords(r.name).join(' ')} ${nameWords(entryLine(kind, r, !gated)).join(' ')} ${nameWords(r.description).join(' ')}` }))
+            .filter(x => !(gated && kind === 'traits' && x.r?.noEarn === true && !onSheet(x.r)));
+        if (gated) dlg.querySelector('.gs-libcount').textContent = `${all.filter(x => !x.why && !onSheet(x.r)).length} of ${all.filter(x => !onSheet(x.r)).length} available with your traits, skills and attributes (the rest are faded)`;
+        // what can be added first, then what is on the sheet, then the faded rest; each by name
+        const rank = (x) => (onSheet(x.r) ? 1 : x.why ? 2 : 0);
+        const rows = all
             .filter(x => words.every(w => x.hay.includes(w)))
-            .sort((a, b) => String(a.r.name).localeCompare(String(b.r.name)));
-        dlg.querySelector('.gs-liblist').innerHTML = rows.map(({ r, i }) => `
-            <div class="gs-librow${entryColor(kind, r) ? ' gs-outlined' : ''}" data-i="${i}"${entryColor(kind, r) ? ` style="--gs-outline:${entryColor(kind, r)}"` : ''}>
-              <div class="gs-libmain"><b>${esc(r.name)}</b>${r.auto ? ' <span class="gs-dim" title="Made by the AI">(AI)</span>' : ''}<div class="gs-dim">${esc(entryLine(kind, r))}</div></div>
-              ${onSheet(r) ? '<button class="menu_button gs-libpick-rm" title="On this sheet: remove it"><i class="fa-solid fa-minus"></i> Remove</button>' : '<button class="menu_button gs-libpick-add"><i class="fa-solid fa-plus"></i> Add</button>'}
-            </div>`).join('') || (!library(kind).length ? '' : !open.length ? '<div class="gs-dim">None you can take yet: they need other traits, skills or attributes.</div>' : '<div class="gs-dim">Nothing matches.</div>');
+            .sort((a, b) => (gated ? rank(a) - rank(b) : 0) || String(a.r.name).localeCompare(String(b.r.name)));
+        dlg.querySelector('.gs-liblist').innerHTML = sectionedRows(kind, rows, ({ r, i, why }) => `
+            <div class="gs-librow${why ? ' gs-libunmet' : ''}${entryColor(kind, r) ? ' gs-outlined' : ''}" data-i="${i}"${entryColor(kind, r) ? ` style="--gs-outline:${entryColor(kind, r)}"` : ''}${why ? ` title="${esc(why)}"` : ''}>
+              <div class="gs-libmain"><b>${esc(r.name)}</b>${r.auto ? ' <span class="gs-dim" title="Made by the AI">(AI)</span>' : ''}${descLine(r, 'gs-libdesc')}<div class="gs-dim">${esc(entryLine(kind, r, !gated))}</div>${why ? `<div class="gs-libwhy">${esc(why)}</div>` : ''}</div>
+              ${fromRace(r) ? '<span class="gs-racelock" title="From the race: can\'t be removed"><i class="fa-solid fa-lock"></i> Race</span>' : onSheet(r) ? '<button class="menu_button gs-libpick-rm" title="On this sheet: remove it"><i class="fa-solid fa-minus"></i> Remove</button>' : why ? '<span class="gs-libno" title="Can\'t be taken yet"><i class="fa-solid fa-lock"></i></span>' : '<button class="menu_button gs-libpick-add"><i class="fa-solid fa-plus"></i> Add</button>'}
+            </div>`, { open: openSecs, searching: words.length > 0 }) || (!library(kind).length ? '' : '<div class="gs-dim">Nothing matches.</div>');
     };
     dlg.querySelector('.gs-libq').addEventListener('input', render);
     dlg.addEventListener('click', (e) => {
@@ -138,6 +183,7 @@ const BLANK = {
     abilities: () => ({ name: '', kind: '', use: '', aim: '', skill: '', damage: '', resist: '', dc: '', save: 'none', defendWith: '', castTime: 0, hits: 'roll', range: 0, cost: 0, resource: '', effect: '', requires: '' }),
     items: () => ({ name: '', qty: 1, weight: 0, value: 0, category: '', effect: '', blocks: [] }),
     reactions: () => ({ name: '', effect: '', groups: [{ who: '', mod: 0 }] }),
+    races: () => ({ name: '', playable: true, effect: '', stats: '', effects: '', traits: [], skills: [], abilities: [] }),
 };
 
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -150,6 +196,8 @@ const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 export async function editLibraryEntry(kind, name, renderSection) {
     const K = LIBRARY_KINDS[kind];
     if (!K) return null;
+    // Playmode: no new library entries by hand (existing ones can still be edited)
+    if (name === null && playmodeBlock()) { toastr.warning(playmodeBlock(`a new ${K.one}`), TITLE); return null; }
     const c = ctx();
     const was = name === null ? null : libraryEntry(kind, name);
     if (name !== null && !was) return null;
@@ -200,9 +248,10 @@ const ABOUT = {
     abilities: 'Abilities you add to any sheet with <b>+ Ability</b>.',
     traits: 'Traits you add to any sheet with <b>+ Trait</b>: their stats count on the sheet, their effects in a fight. Positive unless set as negative.',
     skills: 'Skills you add to any sheet with <b>+ Skill</b>, with their stat changes and effects.',
-    reactions: 'Reaction modifiers you add to any sheet with <b>+ Reaction modifier</b>: how others react to the character (Ugly −2, Beautiful +2…).',
+    reactions: 'Reaction modifiers you add to any sheet with <b>+ Reaction modifier</b>: how others react to the character (Ugly −10, Beautiful +10…).',
+    races: 'Races a new character is picked from in the New character window: stat changes, effects, and the traits, skills and abilities it is born with (free and locked). Playable ones are offered for your own character; creatures only for NPCs.',
 };
-const ICON = { items: 'fa-sack-dollar', abilities: 'fa-hat-wizard', traits: 'fa-dna', skills: 'fa-person-running', reactions: 'fa-face-smile' };
+const ICON = { items: 'fa-sack-dollar', abilities: 'fa-hat-wizard', traits: 'fa-dna', skills: 'fa-person-running', reactions: 'fa-face-smile', races: 'fa-paw' };
 
 /** What the shared library window needs for one library. */
 function libraryOptions(kind, renderSection) {
@@ -219,8 +268,16 @@ function libraryOptions(kind, renderSection) {
         toast: TITLE,
         event: LIBRARY_EVENT,
         shield: shieldPopup,
-        list: () => library(kind).map(r => ({ name: r.name, meta: [entryLine(kind, { ...r, effect: '' }), r.auto ? 'made by the AI' : ''].filter(Boolean).join(' · '), aliases: [], text: String(r.effect ?? ''), color: entryColor(kind, r) }))
-            .sort((a, b) => a.name.localeCompare(b.name)),
+        list: () => {
+            const one = (r, section = '') => ({ name: r.name, meta: [entryLine(kind, { ...r, effect: '' }), r.auto ? 'made by the AI' : ''].filter(Boolean).join(' · '), aliases: [], text: String(r.description ?? '').trim() || String(r.effect ?? ''), color: entryColor(kind, r), ...(section ? { section } : {}) });
+            const byName = (a, b) => a.name.localeCompare(b.name);
+            // traits and abilities: in the rules' sections (traitCategories / abilityCategories), each sorted by name
+            if (kind === 'traits' || kind === 'abilities') {
+                const secs = sectionsFor(kind, library(kind));
+                if (!(secs.length === 1 && !secs[0].name)) return secs.flatMap(s => s.rows.map(r => one(r, s.name)).sort(byName));
+            }
+            return library(kind).map(r => one(r)).sort(byName);
+        },
         edit: (name) => editLibraryEntry(kind, name, renderSection),
         remove: (name) => removeLibraryEntry(kind, name),
         exportOne: (name) => ({ obj: { ...exportLibrary(kind), [kind]: library(kind).filter(r => lcn(r.name) === lcn(name)).map(copy) }, file: `${String(name).replace(/[^\w-]+/g, '-')}.${kind}.json` }),
@@ -229,6 +286,8 @@ function libraryOptions(kind, renderSection) {
         hasDefaults: () => hasCoreDefaults(kind),
         restore: () => restoreCoreLibrary(kind),
         templateName,
+        // Playmode: no new entries by hand, so the window has no New
+        canCreate: () => !playmode(),
     };
 }
 

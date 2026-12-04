@@ -62,3 +62,34 @@ export function addSheetToExample(text) {
     });
     return out.slice(0, at) + lines.join('\n');
 }
+
+/**
+ * The LLM-Assist request of the New character window: a whole sheet for this character as JSON (the same "sheet"
+ * object new NPCs get, plus "race": one of `races`, creatures too). who: { name, about (what is known of the
+ * character), idea (the user's own words) }. { systemPrompt, prompt }.
+ */
+export function assistPrompt({ name = '', about = '', idea = '' } = {}, races = []) {
+    const rule = newNpcRule().replace(/^-\s*For a NEW character also add "sheet":\s*/, '');
+    const raceHint = races.length ? ` "race": one of ${races.map(r => `"${r.name}"${r.playable ? '' : ' (creature)'}`).join(', ')} (the one that fits the character best; a creature race only when the character is one).` : '';
+    return {
+        systemPrompt: 'You build tabletop RPG character sheets. Answer with one JSON object only: no prose, no code fences.',
+        prompt: [
+            `Character: ${name || 'a new character'}.`,
+            about ? `What is known about them:\n${about}` : '',
+            idea ? `The player's idea: ${idea}` : '',
+            `Write their sheet as one JSON object:${raceHint} The rest of the object: ${rule}`,
+        ].filter(Boolean).join('\n\n'),
+    };
+}
+
+/** The JSON object in an LLM answer (its "sheet" when it wrapped it), or null. */
+export function assistAnswer(text) {
+    const s = String(text ?? '');
+    const a = s.indexOf('{'), b = s.lastIndexOf('}');
+    if (a < 0 || b <= a) return null;
+    try {
+        const o = JSON.parse(s.slice(a, b + 1));
+        const g = o?.sheet && typeof o.sheet === 'object' ? { ...o.sheet, race: o.sheet.race ?? o.race } : o;
+        return g && typeof g === 'object' ? g : null;
+    } catch { return null; }
+}

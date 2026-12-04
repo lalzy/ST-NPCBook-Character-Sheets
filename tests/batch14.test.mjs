@@ -1,0 +1,125 @@
+// Batch 14: All Life Must End (renamed), The Ritual and Divinity (hidden traits), Lichdom / Ascended, and a character
+// becoming a lich or a celestial with all of its own rows kept (the milestone's patch; formCharacter keepOwn).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { setRules, canTake, applyPatch, sheetMacros, setRace } from '../src/engine/index.js';
+import { CORE_RULES } from '../src/core/core.js';
+import { CORE_ABILITIES, CORE_TRAITS } from '../src/library/core.js';
+import { resetLibraries, seedCoreLibraries, libraryEntry, libraryRow } from '../src/library/store.js';
+import { isHiddenRow } from '../src/engine/traits.js';
+
+const look = (kind, name) => { const e = libraryEntry(kind, name); return e ? libraryRow(kind, e) : null; };
+const setup = () => { setRules(CORE_RULES); resetLibraries(); seedCoreLibraries(); };
+const necro = (o = {}) => {
+    const s = { enabled: true, created: true, level: 10, attrs: { Body: 5, Mind: 12, Personality: 5 }, skills: [{ name: 'Necrotic Magic', attr: 'Mind', level: 99 }],
+        traits: [libraryRow('traits', libraryEntry('traits', 'Magic Capacity'))], abilities: [libraryRow('abilities', libraryEntry('abilities', 'All Life Must End')), libraryRow('abilities', libraryEntry('abilities', 'Hex'))],
+        reactions: [], equipment: [], ...o };
+    setRace(s, 'Human');
+    return s;
+};
+
+test('the spell is All Life Must End now', () => {
+    assert.ok(CORE_ABILITIES.find(a => a.name === 'All Life Must End'));
+    assert.equal(CORE_ABILITIES.find(a => a.name === 'All Life Ends'), undefined);
+});
+
+test('The Ritual: a level 10 human with All Life Must End and Necrotic Magic 99, no Sold Soul; hidden', () => {
+    setup();
+    const R = libraryEntry('traits', 'The Ritual');
+    assert.equal(isHiddenRow(R), true);
+    assert.equal(R.effects, 'the-ritual');
+    assert.equal(canTake(necro(), 'traits', R).allowed, true, canTake(necro(), 'traits', R).reason);
+    assert.equal(canTake(necro({ level: 9 }), 'traits', R).allowed, false);
+    const elf = necro(); setRace(elf, 'Elf');
+    assert.equal(canTake(elf, 'traits', R).allowed, false, 'human only');
+    const low = necro(); low.skills[0].level = 98;
+    assert.equal(canTake(low, 'traits', R).allowed, false);
+    const sold = necro(); sold.traits.push({ name: 'Sold Soul' });
+    assert.match(canTake(sold, 'traits', R).reason, /Sold Soul|no other trait/i);
+    const noSpell = necro(); noSpell.abilities = noSpell.abilities.filter(a => a.name !== 'All Life Must End');
+    assert.equal(canTake(noSpell, 'traits', R).allowed, false);
+    for (const n of ['Lichdom', 'Ascended']) assert.equal(libraryEntry('traits', n).noEarn, true, n);
+});
+
+test('a hidden trait\'s macros go to Combat Mode marked hidden', () => {
+    setup();
+    const s = necro(); s.traits.push(libraryRow('traits', libraryEntry('traits', 'The Ritual')));
+    const m = sheetMacros(s).find(x => x.name === 'the-ritual');
+    assert.equal(m.hidden, true);
+    assert.equal(sheetMacros(s).find(x => x.from === 'Magic Capacity')?.hidden, undefined);
+});
+
+test('the ritual done (the milestone\'s patch): a lich at level 10 with everything it had, The Ritual gone, Lichdom on', () => {
+    setup();
+    const s = necro(); s.traits.push(libraryRow('traits', libraryEntry('traits', 'The Ritual')));
+    const r = applyPatch(s, { race: 'Lich', level: 10, traits: { add: ['Lichdom'], remove: ['The Ritual'] } }, look);
+    assert.equal(r.ok, true, r.error);
+    const L = r.sheet;
+    assert.equal(L.race, 'Lich');
+    assert.equal(L.level, 10);
+    for (const a of ['All Life Must End', 'Hex', 'Life Drain', 'Raise Dead']) assert.ok(L.abilities.some(x => x.name === a), a);
+    assert.ok(L.traits.some(t => t.name === 'Undead'));
+    assert.ok(L.traits.some(t => t.name === 'Lichdom'));
+    assert.ok(!L.traits.some(t => t.name === 'The Ritual'));
+    assert.equal(L.skills.find(x => x.name === 'Necrotic Magic').level, 99, 'its own skill level kept');
+});
+
+test('Divinity: Devout, Holy Magic 99, a female virgin (card), level 10, Patron Contract; hidden; it becomes a celestial', () => {
+    setup();
+    const D = libraryEntry('traits', 'Divinity');
+    assert.equal(isHiddenRow(D), true);
+    assert.equal(D.effects, 'divinity');
+    const s = necro({ skills: [{ name: 'Holy Magic', attr: 'Mind', level: 99 }], traits: [{ name: 'Devout' }, { name: 'Patron Contract' }] });
+    const card = { gender: 'female', sexualexperience: 'virgin' };
+    assert.equal(canTake(s, 'traits', D, { card }).allowed, true, canTake(s, 'traits', D, { card }).reason);
+    assert.equal(canTake(s, 'traits', D, { card: { ...card, sexualexperience: 'experienced' } }).allowed, false);
+    assert.equal(canTake(s, 'traits', D, { card: { ...card, gender: 'male' } }).allowed, false);
+    const r = applyPatch(s, { race: 'Celestial', level: 10, traits: { add: ['Ascended'], remove: ['Divinity'] } }, look);
+    assert.equal(r.ok, true, r.error);
+    assert.equal(r.sheet.race, 'Celestial');
+    assert.ok(r.sheet.traits.some(t => t.name === 'Patron Contract') && r.sheet.traits.some(t => t.name === 'Ascended'));
+    assert.ok(CORE_TRAITS.find(t => t.name === 'Construct').effects.startsWith('construct;'));
+});
+
+test("War God's Trial and Mail order bride!: requirements, hidden; the War God Incarnate (Deathless) and the Russian Doll (non-living, free moves, Appearance +20, Nesting Shell)", () => {
+    setup();
+    const W = libraryEntry('traits', "War God's Trial");
+    assert.equal(isHiddenRow(W), true);
+    const fighter = () => necro({ attrs: { Body: 12, Mind: 5, Personality: 5 }, skills: [{ name: 'Polearms', attr: 'Body', level: 99 }], traits: [{ name: "War God's Favor" }, { name: "War God's Curse" }], abilities: [] });
+    assert.equal(canTake(fighter(), 'traits', W).allowed, true, canTake(fighter(), 'traits', W).reason);
+    const mage = fighter(); mage.traits.push({ name: 'Magic Capacity' });
+    assert.equal(canTake(mage, 'traits', W).allowed, false, 'no magic capacity');
+    const weak = fighter(); weak.skills[0].level = 98;
+    assert.equal(canTake(weak, 'traits', W).allowed, false, 'a melee skill at 99');
+    const E = libraryEntry('traits', 'Mail order bride!');
+    assert.match(E.effect, /^Made in Russia!\?/);
+    assert.equal(E.effects, 'express-shipping');
+    assert.equal(isHiddenRow(E), true);
+    const bride = necro({ skills: [{ name: 'Athletics', attr: 'Body', level: 99 }], traits: [{ name: 'Shipped' }, { name: 'Heavy-feet' }], abilities: [] });
+    assert.equal(canTake(bride, 'traits', E).allowed, true, canTake(bride, 'traits', E).reason);
+    const god = libraryEntry('races', 'War God Incarnate');
+    assert.ok(god.traits.includes('Deathless'));
+    assert.match(libraryEntry('traits', 'Deathless').effects, /deathless/);
+    const doll = libraryEntry('races', 'Russian Doll');
+    assert.match(doll.stats, /Appearance \+20/);
+    assert.deepEqual(doll.traits, ['Doll-body', 'Nesting Shell']);
+    assert.equal(libraryEntry('traits', 'Doll-body').effects, 'non-living; free-moves');
+    bride.traits.push({ name: 'Mail order bride!' });
+    const r = applyPatch(bride, { race: 'Russian Doll', level: 10, traits: { add: ['Matryoshka'], remove: ['Heavy-feet'] } }, look);
+    assert.equal(r.ok, true, r.error);
+    assert.ok(!r.sheet.traits.some(t => t.name === 'Heavy-feet'), 'heavy feet gone');
+    assert.ok(r.sheet.traits.some(t => t.name === 'Nesting Shell') && r.sheet.traits.some(t => t.name === 'Mail order bride!') && r.sheet.traits.some(t => t.name === 'Matryoshka'));
+    assert.equal(libraryEntry('traits', 'Matryoshka').noEarn, true);
+});
+
+test('review fixes: a Celestial carries death-ward; Blessed Virgin is open to a Celestial too (after Divinity)', () => {
+    setup();
+    assert.match(libraryEntry('races', 'Celestial').effects, /death-ward/);
+    const B = libraryEntry('traits', 'Blessed Virgin');
+    const card = { gender: 'female', sexualexperience: 'virgin' };
+    const s = necro({ level: 11, traits: [{ name: 'Blessed' }], abilities: [] });
+    setRace(s, 'Celestial');
+    assert.equal(canTake(s, 'traits', B, { card }).allowed, true, canTake(s, 'traits', B, { card }).reason);
+    setRace(s, 'Elf');
+    assert.equal(canTake(s, 'traits', B, { card }).allowed, false);
+});

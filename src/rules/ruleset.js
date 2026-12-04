@@ -21,9 +21,12 @@ export const EMPTY_RULES = Object.freeze({
                              // var skill, plus that block's value) · passive (a fixed number attacks must reach, e.g. an armor
                              // class: vars as self). encumbered: the encumbrance level's defense modifier applies
     unskilled: '',           // formula for an untrained attack (vars: attributes, secondary keys)
-    unarmedLevel: '',        // formula for unarmed attacks when no unarmed skill is on the sheet ('' = the roles.defaultAttr attribute)
+    unarmedLevel: '',        // formula for unarmed attacks when no unarmed skill is on the sheet, or when it is higher than that skill
+                             // ('' = the roles.defaultAttr attribute)
     armorCategories: [],     // equipment categories whose "armor N" counts toward armor, e.g. ["armor", "shield"] ([] = "armor" only)
     resources: [],           // [{ name, max: "formula" }]: what abilities spend (FP, mana, spell slots…). [] = the roles.stamina value
+    levels: null,            // { start }: the game has character levels (the sheet keeps the level: the Overview shows it,
+                             // formulas and requirements read it as Level). start = a new character's level. null = no levels
     hpRoll: { per: '', dice: '', first: '' }, // HP gained by dice: one roll of `dice` per point of `per` (a key such as a level);
                              // first: 'max' = the first roll is the most the dice can show. The sum is the formula variable HPRolls
     defenseTraits: [],       // [{ name, bonus }]: a trait with this name adds bonus to all defenses
@@ -47,10 +50,18 @@ export const EMPTY_RULES = Object.freeze({
     materialCosts: false,    // true: an ability's Cost may also use up inventory items ([+] Item: a material component)
     targetAnywhere: false,   // true: abilities offer [+] Can target anywhere (aimed at a spot, a number of yards away)
     reactionGroups: [],      // the groups a reaction modifier can name, offered on the sheet ("everyone", "same race"…)
+    traitCategories: [],     // the sections traits are sorted into, in this order (a trait's `category` names one; feats in D&D:
+                             // "Metamagic", "Racial"…). Lists of traits show a collapsible section each; [] = one plain list
+    abilityCategories: [],   // the same for abilities (an ability's `category`; Core: the magic schools)
+    attrReaction: '',        // formula (ATTR = an attribute's value): a reaction modifier from everyone each attribute gives by
+                             // itself (Core: a very low one, 1 or 2, makes people react worse); '' = none
     creation: null,          // character creation (new-game mode): { pools: [{ key, label, start, refundMax? }], newSkillCost, skillStep,
                              // reactionStep, lockSecondary, exchanges: [{ from, to, cost, gain }] }. Pool keys: attributes, skills, traits,
                              // abilities, reaction. refundMax: at most this much of a pool is given back by spending below 0
                              // (e.g. a negative reaction modifier); unset = no limit. null = no starting budget (new-game mode checks nothing)
+                             // reactionCost: { pool, cost, gain }: reaction modifiers are paid from `pool` instead of the reaction
+                             // pool: a positive one (its groups' mods add up above 0) costs `cost`, a negative one gives `gain` back.
+                             // maxNegativeReactions: the most negative reaction modifiers a new character can take (null = no limit)
     hands: { primary: '', off: '', handedness: [] }, // the Equipment tab's hands: names of the primary hand and the off-hand
                              // ('' = "Primary hand" / "Off-hand"); handedness: [{ name, primary, off }] = a choice per character
                              // (e.g. right- / left-handed) that names its hands. Labels only: nothing is enforced
@@ -77,14 +88,16 @@ export const BLANK_TEMPLATE = {
     sheetXml: { stats: [[{ tag: '', of: '' }]], level: '', cost: '' },
     roles: { damage: '', defaultAttr: '', health: '', stamina: '', speed: '', move: '' },
     itemPresets: [{ name: '', category: '', blocks: [{ type: 'attack', use: 'melee', damage: '' }] }],
-    skillHint: '', skillExample: null, skillBase: '', skillRollBonus: '',
+    skillHint: '', skillExample: null, skillBase: '', skillRollBonus: '', attrReaction: '',
     armorSlots: [''],
     equipFlag: null,
     abilityKinds: [''],
     materialCosts: false,
     targetAnywhere: false,
     reactionGroups: [''],
-    creation: { pools: [], newSkillCost: null, skillStep: null, reactionStep: null, negativeTraitGain: 0, maxNegativeTraits: null, lockSecondary: false, exchanges: [] },
+    traitCategories: [''],
+    abilityCategories: [''],
+    creation: { pools: [], newSkillCost: null, skillStep: null, reactionStep: null, negativeTraitGain: 0, maxNegativeTraits: null, reactionCost: null, maxNegativeReactions: null, lockSecondary: false, exchanges: [] },
 };
 
 const KEY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -131,6 +144,12 @@ export const CREATION_POOL_LABEL = { attributes: 'Attribute points', skills: 'Sk
 
 const finite = (v) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
 
+/** A creation `reactionCost` ({ pool, cost, gain }) naming one of `keys`, else null. */
+function reactionCostOf(o, keys) {
+    if (!o || typeof o !== 'object' || !keys.includes(str(o.pool)) || str(o.pool) === 'reaction') return null;
+    return { pool: str(o.pool), cost: finite(o.cost) ? Math.max(0, Number(o.cost)) : 0, gain: finite(o.gain) ? Math.max(0, Number(o.gain)) : 0 };
+}
+
 /** Normalize a rules `creation` value: null when it has no pools. */
 export function normalizeCreation(o) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
@@ -154,6 +173,10 @@ export function normalizeCreation(o) {
         negativeTraitGain: finite(o.negativeTraitGain) ? Math.max(0, Number(o.negativeTraitGain)) : 0,
         // the most negative traits (flaws) a new character can take; null = no limit
         maxNegativeTraits: finite(o.maxNegativeTraits) && Number(o.maxNegativeTraits) >= 0 ? Math.floor(Number(o.maxNegativeTraits)) : null,
+        // reaction modifiers paid from another pool, per modifier (Core: 5 skill points each way); null = the reaction pool
+        reactionCost: reactionCostOf(o.reactionCost, keys),
+        // the most negative reaction modifiers a new character can take; null = no limit
+        maxNegativeReactions: finite(o.maxNegativeReactions) && Number(o.maxNegativeReactions) >= 0 ? Math.floor(Number(o.maxNegativeReactions)) : null,
         lockSecondary: o.lockSecondary === true,
         exchanges,
     };
@@ -204,6 +227,7 @@ export function normalizeRules(r) {
         unarmedLevel: str(o.unarmedLevel),
         armorCategories: arr(o.armorCategories).map(x => str(x).toLowerCase()).filter(Boolean),
         resources: arr(o.resources).filter(x => str(x?.name)).map(x => ({ name: str(x.name), max: str(x.max) })),
+        levels: plainObj(o.levels) ? { start: Math.max(0, Math.floor(num(o.levels.start, 1))) } : null,
         hpRoll: { per: tagOr(o.hpRoll?.per), dice: str(o.hpRoll?.dice), first: str(o.hpRoll?.first) === 'max' ? 'max' : '' },
         defenseTraits: arr(o.defenseTraits).filter(x => str(x?.name)).map(x => ({ name: str(x.name), bonus: num(x.bonus) })),
         gearBonuses: arr(o.gearBonuses).filter(x => /^[A-Za-z][A-Za-z0-9_-]*$/.test(str(x?.word)))
@@ -233,13 +257,18 @@ export function normalizeRules(r) {
         skillBase: str(o.skillBase),
         // what a skill's attribute adds to its rolls (ATTR = its value); never to the skill's level
         skillRollBonus: str(o.skillRollBonus),
-        // the template's own library entries (items, abilities, traits, skills, reaction modifiers): put in this template's libraries once
-        library: Object.fromEntries(['items', 'abilities', 'traits', 'skills', 'reactions'].map(k => [k, arr(o.library?.[k]).filter(x => plainObj(x) && str(x.name)).map(x => JSON.parse(JSON.stringify(x)))])),
+        // the reaction modifier (from everyone) each attribute gives by itself (ATTR = its value)
+        attrReaction: str(o.attrReaction),
+        // the template's own library entries (items, abilities, traits, skills, reaction modifiers, races): put in this template's libraries once
+        library: Object.fromEntries(['items', 'abilities', 'traits', 'skills', 'reactions', 'races'].map(k => [k, arr(o.library?.[k]).filter(x => plainObj(x) && str(x.name)).map(x => JSON.parse(JSON.stringify(x)))])),
         armorSlots: armorSlotList(o.armorSlots),
         abilityKinds: wordList(o.abilityKinds),
         materialCosts: o.materialCosts === true,
         targetAnywhere: o.targetAnywhere === true,
         reactionGroups: wordList(o.reactionGroups),
+        traitCategories: wordList(o.traitCategories),
+        // the sections abilities are listed under (an ability names its own `category`; Core: the magic schools)
+        abilityCategories: wordList(o.abilityCategories),
         // character creation: the starting budget and the exchanges allowed at creation (new-game mode); null = none
         creation: normalizeCreation(o.creation),
         equipFlag: equipFlagOf(o.equipFlag),
@@ -298,6 +327,29 @@ export const targetAnywhere = () => active.targetAnywhere;
 export const equipFlag = () => active.equipFlag;
 /** The groups a reaction modifier can name (suggestions on the sheet). */
 export const reactionGroups = () => active.reactionGroups;
+/** The rules' trait sections, in order ([] = none). */
+export const traitCategories = () => active.traitCategories;
+/** The rules' ability sections, in order ([] = none). */
+export const abilityCategories = () => active.abilityCategories;
+/**
+ * Sort rows into sections by their `category`: [{ name, rows }] in `order`, then sections named only by rows, then
+ * "Other" (no category). One section with name '' when there is no order and no row names one.
+ */
+export function sectionsOf(rows, order = []) {
+    const key = (r) => str(r?.category);
+    const named = [...new Set(rows.map(key).filter(Boolean))];
+    if (!order.length && !named.length) return [{ name: '', rows }];
+    const lcOrder = order.map(x => x.toLowerCase());
+    const names = [...order, ...named.filter(n => !lcOrder.includes(n.toLowerCase()))];
+    const out = names.map(name => ({ name, rows: rows.filter(r => key(r).toLowerCase() === name.toLowerCase()) })).filter(s => s.rows.length);
+    const other = rows.filter(r => !key(r));
+    if (other.length) out.push({ name: 'Other', rows: other });
+    return out;
+}
+/** Traits in the rules' trait sections (traitCategories). */
+export const traitSections = (rows) => sectionsOf(rows, active.traitCategories);
+/** Abilities in the rules' ability sections (abilityCategories). */
+export const abilitySections = (rows) => sectionsOf(rows, active.abilityCategories);
 /** The rules' defenses, all of them or those from one source (self / weapon / shield / passive). */
 export const defenseList = (from = '') => active.defenses.filter(d => !from || d.from === from);
 /** The passive defense (a fixed number attacks must reach), or null. */

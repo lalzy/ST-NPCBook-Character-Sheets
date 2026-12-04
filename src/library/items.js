@@ -40,7 +40,11 @@ const ranged = (name, skill, hands, damage, type, range, o = {}) => ({
 const ammo = (name, type, qty, wt, value, notes, effects = '') => ({ name, category: 'ammunition', ammoType: type, qty, weight: wt, value, effect: notes, ...(effects ? { effects } : {}), blocks: [] });
 
 const penalty = (skill, amount) => ({ type: 'modifier', amount, target: `skill:${skill}`, when: 'equipped' });
-/** An armor piece: Defense `value` in `slots` (paperdoll), with skill penalties { Athletics: -10 }. */
+/**
+ * An armor piece: Defense `value` in `slots` (paperdoll), with skill penalties { Athletics: -10 }. Its weight class
+ * (`armor-weight light / medium / heavy`, how much it hinders spells and bites) and `metal` are tags (item effects),
+ * set per group below (armorTags).
+ */
 const armor = (name, slots, value, wt, cost, pen = {}, notes = '') => ({
     name, category: 'armor', qty: 1, weight: wt, value: cost, effect: notes,
     blocks: [{ type: 'defense', kind: 'armor', value, slots, skill: '' }, ...Object.entries(pen).map(([k, v]) => penalty(k, v))],
@@ -63,7 +67,9 @@ const consumable = (name, use, uses, wt, cost, o = {}) => ({
     blocks: [
         { type: 'ability', name: use, kind: '', roll: o.roll ? 'skill' : 'fixed', level: '', skill: o.roll || '', use: o.melee ? 'melee' : 'ranged',
             aim: o.aim || 'ally', damage: '', dmgType: '', stat: '', mod: 0, duration: 0, resist: '', dc: '', save: 'none', defendWith: '', castTime: 0,
-            hits: o.hits || (o.roll ? 'direct' : 'auto'), range: o.range ?? 1, cost: 1, resource: 'charges:Uses', effect: o.notes || '', effects: o.effects || '',
+            hits: o.hits || (o.roll ? 'direct' : 'auto'), range: o.range ?? 1, cost: 1, resource: 'charges:Uses', effect: o.notes || '',
+            // tags: used up (Quick Hands: a minor action), and magic (wands, scrolls, potions: Mage-phobic won't)
+            effects: ['consumable', o.magic || ['magic item', 'scroll'].includes(o.category) ? 'magic' : '', o.effects || ''].filter(Boolean).join('; '),
             ...(o.anywhere ? { anywhere: true } : {}) },
         { type: 'charges', name: 'Uses', left: uses, max: uses },
         ...(o.mods || []),
@@ -78,7 +84,7 @@ const bonus = (target, amount) => ({ type: 'modifier', amount, target, when: 'eq
 
 const story = (name, wt, cost, notes) => ({ name, category: 'gear', qty: 1, weight: wt, value: cost, effect: notes, blocks: [] });
 
-export const CORE_ITEMS = [
+const CORE_ITEM_LIST = [
     // ── melee weapons ──
     melee('Knife', 'Blades', 1, '1d4', 'cut', { wt: 0.5, value: 2, notes: 'A tool and a backup blade.' }),
     melee('Dagger', 'Blades', 1, '1d4+1', 'pierce', { wt: 1, value: 5, thrown: 10 }),
@@ -100,7 +106,13 @@ export const CORE_ITEMS = [
     melee('Rapier', 'Blades', 1, '1d6', 'pierce', { wt: 2, value: 30, effects: 'armor-pierce 5', notes: 'Finds the gaps in armor.' }),
     melee('Whip', 'Blades', 1, '1d3', 'cut', { wt: 1, value: 10, reach: 2, effects: 'disarm', notes: 'Reaches 2 yards; the one hit drops the weapon in its hand.' }),
     { ...melee('Arcane staff', 'Polearms', 2, '1d6+1', 'blunt', { wt: 4, value: 80, notes: 'A quarterstaff bound with magic: +2 Max Fatigue while equipped.' }), blocks: [...melee('Arcane staff', 'Polearms', 2, '1d6+1', 'blunt').blocks, bonus('sec:Fatigue', 2)] },
-    melee('Knuckle-dusters', 'Brawling', 1, '1d3+1', 'blunt', { wt: 0.5, value: 3 }),
+    // knuckles count as unarmed (Iron Fist, Grappler and parrying bare-handed work with them on)
+    { ...melee('Knuckles', 'Brawling', 1, '1d6+1', 'blunt', { wt: 0.5, value: 3, notes: 'Metal knuckles: they count as unarmed.' }), effects: 'unarmed; metal' },
+    // the Hooked Axe: while it is equipped, Hook-shield (a weapon roll against Defense: the target's shield can't block, 2 turns)
+    { ...melee('Hooked axe', 'Axes and Maces', 1, '1d6+1', 'cut', { wt: 3, value: 25, notes: "A bearded axe: Hook-shield pulls a shield aside (it can't block for 2 turns)." }), effects: 'metal',
+        blocks: [...melee('Hooked axe', 'Axes and Maces', 1, '1d6+1', 'cut').blocks,
+            { type: 'ability', name: 'Hook-shield', kind: '', roll: 'skill', level: '', skill: 'Axes and Maces', use: 'melee', aim: 'enemy', damage: '', dmgType: '', stat: '', mod: 0, duration: 0, resist: '', dc: '', save: 'none', defendWith: '', castTime: 0,
+                hits: 'roll', range: 0, cost: 0, resource: '', effect: "Hooks the target's shield aside: it can't block for 2 turns (resisted with Shield).", effects: 'hook-shield' }] },
 
     // ── ranged weapons ── (bows reload with the minor action, crossbows with the primary)
     ranged('Shortbow', 'Bows', 2, '1d6', 'pierce', 35, { wt: 2, value: 25, ammoType: 'arrow', reload: 'minor' }),
@@ -158,19 +170,19 @@ export const CORE_ITEMS = [
     shield('Tower shield', 4, 2, '1d6', 15, 50, { Athletics: -10, Stealth: -10 }, 'Blocks four times a round at 2 Fatigue each (a Shield roll). Bash: 1d6, pushes 1 yard and knocks down.'),
 
     // ── consumables: medical (First Aid roll) ──
-    consumable('Bandages', 'Bandage', 5, 0.5, 2, { roll: 'First Aid', effects: 'first-aid', notes: 'Stops bleeding (not a severed limb).' }),
+    consumable('Bandages', 'Bandage', 5, 0.5, 2, { roll: 'First Aid', effects: 'bandage; first-aid', notes: 'Stops bleeding (not a severed limb).' }),
     consumable("Healer's kit", 'Treat wounds', 10, 2, 15, { roll: 'First Aid', effects: 'first-aid; heal 1d3', notes: 'Stops bleeding (not a severed limb) and heals 1d3.' }),
     // ── consumables: potions and draughts (no roll) ──
-    consumable('Minor healing potion', 'Drink', 1, 0.5, 25, { effects: 'heal 1d6' }),
-    consumable('Healing potion', 'Drink', 1, 0.5, 60, { effects: 'heal 2d6' }),
-    consumable('Greater healing potion', 'Drink', 1, 0.5, 150, { effects: 'heal 3d6; first-aid', notes: 'Heals 3d6 and stops bleeding (not a severed limb).' }),
-    consumable('Draught of vigor', 'Drink', 1, 0.5, 30, { effects: 'rest 5', notes: 'Takes 5 Fatigue off.' }),
-    consumable('Antidote', 'Drink', 1, 0.5, 20, { effects: 'cure Poisoned' }),
+    consumable('Minor healing potion', 'Drink', 1, 0.5, 25, { magic: true, effects: 'potion; heal 1d6' }),
+    consumable('Healing potion', 'Drink', 1, 0.5, 60, { magic: true, effects: 'potion; heal 2d6' }),
+    consumable('Greater healing potion', 'Drink', 1, 0.5, 150, { magic: true, effects: 'potion; heal 3d6; first-aid', notes: 'Heals 3d6 and stops bleeding (not a severed limb).' }),
+    consumable('Draught of vigor', 'Drink', 1, 0.5, 30, { magic: true, effects: 'potion; rest 5', notes: 'Takes 5 Fatigue off.' }),
+    consumable('Antidote', 'Drink', 1, 0.5, 20, { effects: 'potion; cure Poisoned' }),
     // ── consumables: weapon coatings (put on the weapon in hand) ──
-    consumable('Blade venom', 'Coat weapon', 1, 0.2, 30, { aim: 'self', range: 0, effects: 'venom-coat', notes: 'The next hit of the weapon in hand Poisons (lasts the fight).' }),
-    consumable('Fire oil', 'Coat weapon', 1, 0.5, 25, { aim: 'self', range: 0, effects: 'fire-oil', notes: 'The weapon in hand burns for 3 turns: +1d4 fire and Burning on its melee hits.' }),
-    consumable('Silver oil', 'Coat weapon', 1, 0.5, 35, { aim: 'self', range: 0, effects: 'silver-oil', notes: 'The weapon in hand does +1d4 arcane for 3 turns: it harms the Immaterial.' }),
-    consumable('Holy oil', 'Coat weapon', 1, 0.5, 30, { aim: 'self', range: 0, effects: 'holy-oil', notes: 'The weapon in hand does +1d4 holy for 3 turns (Undead take double).' }),
+    consumable('Blade venom', 'Coat weapon', 1, 0.2, 30, { aim: 'self', range: 0, effects: 'coating; venom-coat', notes: 'The next hit of the weapon in hand Poisons (lasts the fight).' }),
+    consumable('Fire oil', 'Coat weapon', 1, 0.5, 25, { aim: 'self', range: 0, effects: 'coating; fire-oil', notes: 'The weapon in hand burns for 3 turns: +1d4 fire and Burning on its melee hits.' }),
+    consumable('Silver oil', 'Coat weapon', 1, 0.5, 35, { aim: 'self', range: 0, effects: 'coating; silver-oil', notes: 'The weapon in hand does +1d4 arcane for 3 turns: it harms the Immaterial.' }),
+    consumable('Holy oil', 'Coat weapon', 1, 0.5, 30, { aim: 'self', range: 0, effects: 'coating; holy-oil', notes: 'The weapon in hand does +1d4 holy for 3 turns (Undead take double).' }),
     // ── consumables: thrown (Throwing roll; the target defends) ──
     consumable('Firepot', 'Throw', 1, 1, 15, { roll: 'Throwing', aim: 'enemy', range: 15, hits: 'roll', effects: 'damage 1d4 damage-fire; blast 1; burn' }),
     consumable('Holy water', 'Throw', 1, 0.5, 25, { roll: 'Throwing', aim: 'enemy', range: 10, hits: 'roll', effects: 'damage 1d4 damage-holy; smite', notes: 'Undead take double holy damage.' }),
@@ -193,3 +205,21 @@ export const CORE_ITEMS = [
     story('Rations', 1, 0.5, 'One day of food.'),
     story('Waterskin', 4, 1, 'One day of water.'),
 ];
+
+/** The armor's tags by piece (item effects): leather light, mail medium and metal, plate heavy and metal. */
+const ARMOR_TAGS = {
+    light: ['Leather cap', 'Leather jerkin', 'Leather bracers', 'Leather gloves', 'Leather leggings', 'Leather boots', 'Padded gambeson'],
+    medium: ['Mail coif', 'Mail hauberk', 'Brigandine', 'Mail chausses', 'Mail mittens', 'Reinforced boots'],
+    heavy: ['Great helm', 'Kettle helm', 'Plate cuirass', 'Plate vambraces', 'Plate gauntlets', 'Plate greaves', 'Sabatons'],
+};
+/** Metal weapons and shields (a metal allergy burns at their touch); wood, leather, cloth and stone are not. */
+const METAL = ['Knife', 'Dagger', 'Shortsword', 'Arming sword', 'Longsword', 'Greatsword', 'Hand axe', 'Battle axe', 'Mace', 'Warhammer', 'Greataxe', 'Maul', 'Halberd', 'Flail', 'Rapier', 'Heater shield', 'Buckler'];
+const withTags = (e, tags) => ({ ...e, effects: [...String(e.effects || '').split(';').map(x => x.trim()).filter(Boolean), ...tags].join('; ') });
+
+export const CORE_ITEMS = CORE_ITEM_LIST.map(e => {
+    const w = Object.keys(ARMOR_TAGS).find(k => ARMOR_TAGS[k].includes(e.name));
+    if (w) return withTags(e, [`armor-weight ${w}`, ...(w === 'light' ? [] : ['metal'])]);
+    if (METAL.includes(e.name)) return withTags(e, ['metal']);
+    if (['Arcane staff', 'Mage robes'].includes(e.name)) return withTags(e, ['magic']);
+    return e;
+});

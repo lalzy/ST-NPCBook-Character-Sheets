@@ -5,6 +5,13 @@
 // With armor slots in the rules, an armor item that fits a slot counts (is equipped) only while it is worn.
 import { rules } from '../rules/ruleset.js';
 import { isCarried, itemBlocks, slotList } from './items.js';
+import { forbiddenArmor } from './traits.js';
+
+/** Is slot `key` closed to this sheet (a trait's `forbids`: "armor", "armor: Head")? */
+export function slotForbidden(sheet, key) {
+    const f = forbiddenArmor(sheet?.traits);
+    return f.includes('*') || f.some(n => slotOf(n)?.key === key);
+}
 
 const str = (v) => String(v ?? '').trim();
 const lc = (v) => str(v).toLowerCase();
@@ -39,10 +46,11 @@ const findItem = (sheet, name) => carriedArmor(sheet).find(e => lc(e.name) === l
 
 /** Carried armor that fits slot `key`: [{ name, slots: [labels] }] (first of each name). */
 export function wearable(sheet, key) {
+    if (slotForbidden(sheet, key)) return [];
     const seen = new Set();
     const out = [];
     for (const e of carriedArmor(sheet)) {
-        if (!fits(e, key) || seen.has(lc(e.name))) continue;
+        if (!fits(e, key) || seen.has(lc(e.name)) || itemSlots(e).filter(k => k !== '*').some(k => slotForbidden(sheet, k))) continue;
         seen.add(lc(e.name));
         const s = itemSlots(e);
         out.push({ name: str(e.name), slots: s.includes('*') ? [] : s.map(k => slotOf(k)?.label || k) });
@@ -59,7 +67,7 @@ export function wornOf(sheet) {
     const W = sheet?.worn && typeof sheet.worn === 'object' && !Array.isArray(sheet.worn) ? sheet.worn : null;
     if (W) {
         for (const s of armorSlots()) { const e = findItem(sheet, W[s.key]); if (e && fits(e, s.key)) out[s.key] = str(e.name); }
-        return out;
+        return dropForbidden(sheet, out);
     }
     for (const e of carriedArmor(sheet)) {
         if (e.equipped === false) continue;
@@ -67,6 +75,13 @@ export function wornOf(sheet) {
         const keys = s.includes('*') ? [armorSlots().find(x => !out[x.key])?.key].filter(Boolean) : s;
         if (keys.length && keys.every(k => !out[k])) for (const k of keys) out[k] = str(e.name);
     }
+    return dropForbidden(sheet, out);
+}
+
+/** Take off what a trait forbids: a piece in any forbidden slot comes off all its slots. */
+function dropForbidden(sheet, out) {
+    const off = new Set(Object.keys(out).filter(k => out[k] && slotForbidden(sheet, k)).map(k => lc(out[k])));
+    for (const k of Object.keys(out)) if (off.has(lc(out[k]))) out[k] = '';
     return out;
 }
 
@@ -81,7 +96,7 @@ export function setWorn(sheet, key, name) {
     const off = (item) => { for (const s of Object.keys(w)) if (lc(w[s]) === lc(item)) w[s] = ''; };
     if (w[k]) off(w[k]);
     const e = str(name) ? findItem(sheet, name) : null;
-    if (e && fits(e, k)) {
+    if (e && fits(e, k) && !(itemSlots(e).includes('*') ? [k] : itemSlots(e)).some(x => slotForbidden(sheet, x))) {
         const s = itemSlots(e);
         const keys = s.includes('*') ? [k] : s;
         for (const x of keys) if (w[x]) off(w[x]);

@@ -38,9 +38,14 @@ function canon(v, drop = []) {
     return typeof v === 'string' ? v.trim() : v;
 }
 
-/** The outline color of a library entry or sheet row: a trait green (positive) or red (negative), a skill or ability its own [+] Color. '' = none. */
+/** A reaction modifier's sign: its groups' modifiers added up (1 positive, -1 negative, 0 neither). */
+export const reactionSign = (r) => Math.sign((Array.isArray(r?.groups) ? r.groups : []).reduce((n, g) => n + (Number(g?.mod) || 0), 0));
+
+/** The outline color of a library entry or sheet row: a trait green (positive) or red (negative), a reaction modifier
+ *  green or red by its sign, a skill or ability its own [+] Color. '' = none. */
 export const entryColor = (kind, r) => {
     if (kind === 'traits') return r?.kind === 'negative' ? '#e53935' : '#4caf50';
+    if (kind === 'reactions') { const s = reactionSign(r); return s > 0 ? '#4caf50' : s < 0 ? '#e53935' : ''; }
     const c = String(r?.color ?? '').trim();
     return ['skills', 'abilities'].includes(kind) && /^#[0-9a-f]{6}$/i.test(c) ? c : '';
 };
@@ -51,10 +56,15 @@ export const outline = (row) => {
     return /^#[0-9a-f]{6}$/i.test(c) ? { cls: ' gs-outlined', style: ` style="--gs-outline:${c}"` } : { cls: '', style: '' };
 };
 
+/** Is this sheet row the same as library entry `lib` (the fields one character has of its own left out)? */
+export const sameAsLibrary = (kind, row, lib) => JSON.stringify(canon(libraryRow(kind, row), OWN[kind] || [])) === JSON.stringify(canon(libraryRow(kind, lib), OWN[kind] || []));
+
 /** Is this sheet row new to its library, or different from the library entry of that name? */
 export function differsFromLibrary(kind, row) {
     const name = String(row?.name ?? '').trim();
     if (!name) return false;
+    // a race's own trait (named after the race) belongs in the races library
+    if (String(row?.race ?? '').trim().toLowerCase() === name.toLowerCase()) return false;
     const lib = libraryEntry(kind, name);
     if (!lib) return true;
     const drop = OWN[kind] || [];
@@ -105,3 +115,11 @@ export function bindCards(host, data, draw) {
         draw();
     });
 }
+
+/**
+ * A row's remove button: ✕, or a lock for a row a race put on the sheet (engine/race.js: it stays while the character
+ * is of that race).
+ */
+export const delBtn = (list, row, title = 'Remove') => (String(row?.race ?? '').trim()
+    ? `<span class="gs-racelock" title="From the race ${esc(row.race)}: can't be removed"><i class="fa-solid fa-lock"></i> ${esc(row.race)}</span>`
+    : `<button class="menu_button gs-del" data-list="${list}" title="${title}">✕</button>`);

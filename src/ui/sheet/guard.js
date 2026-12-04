@@ -3,13 +3,15 @@
 //   character creation (the New character window's draft only): an edit that takes the character over the rules'
 //   starting budget is undone. A sheet itself is never checked against the budget (it can grow past it by level-ups).
 import { shieldPopup, shieldNewest, confirmShielded } from '../popupShield.js';
-import { unmetRequires, creationRules, creationAllows, checkCreation, trade, tradeId, sheetTrades, secondaryList } from '../../engine/index.js';
+import { unmetRequires, traitLock, creationRules, creationAllows, checkCreation, trade, tradeId, sheetTrades, secondaryList } from '../../engine/index.js';
 import { num } from '../../utils/number.js';
 import { ctx } from '../../core/context.js';
 import { libraryEntry } from '../../library/store.js';
 import { isLibraryDraft } from '../library.js';
 import { esc } from '../../utils/html.js';
 import { TITLE } from '../../core/constants.js';
+import { stepSkill, canStepSkill } from './mutations.js';
+import { cardVars } from '../../integrations/npcBook/owner.js';
 
 const str = (v) => String(v ?? '').trim();
 const lc = (v) => str(v).toLowerCase();
@@ -46,12 +48,16 @@ export function prereqOk(data, kind, row) {
         tell(`${name} can't be taken by a new character (non-earnable). Add it on the sheet afterwards for a unique character.`);
         return false;
     }
+    // another trait shuts the rest out (locksTraits: a sold soul)
+    const others0 = { ...data, [kind]: (Array.isArray(data[kind]) ? data[kind] : []).filter(r => r !== row) };
+    const locked = traitLock(others0, kind, row);
+    if (locked) { tell(`Can't take ${name}: ${locked}.`); return false; }
     const lib = libraryEntry(kind, name);
     const req = str(row?.requires) || str(lib?.requires);
     if (!req) return true;
     // checked against the sheet without this row
     const others = (Array.isArray(data[kind]) ? data[kind] : []).filter(r => r !== row && lc(r?.name) !== lc(name));
-    const miss = unmetRequires({ ...data, [kind]: others }, req);
+    const miss = unmetRequires({ ...data, [kind]: others }, req, cardVars(data));
     if (!miss.length) return true;
     const word = kind === 'abilities' ? (str(row.kind) || str(lib?.kind) || 'ability') : KIND_WORD[kind];
     tell(`You need ${joinAnd(miss.map(m => m.need))} to have this ${word} (${name}).`);
@@ -94,12 +100,50 @@ export function budgetOk(data, snap, on = enforcing(data)) {
     return false;
 }
 
+/** The requirements of a sheet row: its own `requires`, else its library entry's. */
+const requiresOf = (kind, row) => str(row?.requires) || str(libraryEntry(kind, str(row?.name))?.requires);
+
+/**
+ * Character creation (a creation draft only): a skill, trait or ability whose requirements the draft no longer meets
+ * (Magic Capacity once Mind is lowered below what it needs, a spell once that trait is gone) comes off the sheet, and
+ * what it cost is back in its pool. Repeated until everything left is met (one removal can take another's requirement).
+ * A race's rows stay. Returns the names taken off, with what each one needed: [{ name, need }].
+ */
+export function dropUnmet(data) {
+    const gone = [];
+    if (!enforcing(data)) return gone;
+    for (let again = true, guard = 0; again && guard < 50; guard++) {
+        again = false;
+        for (const kind of Object.keys(KIND_WORD)) {
+            const list = Array.isArray(data[kind]) ? data[kind] : [];
+            const i = list.findIndex(row => {
+                if (!str(row?.name) || str(row?.race)) return false;
+                const req = requiresOf(kind, row);
+                return !!req && unmetRequires({ ...data, [kind]: list.filter(r => r !== row && lc(r?.name) !== lc(row.name)) }, req, cardVars(data)).length > 0;
+            });
+            if (i < 0) continue;
+            const row = list[i];
+            const others = list.filter(r => r !== row && lc(r?.name) !== lc(row.name));
+            gone.push({ name: str(row.name), need: unmetRequires({ ...data, [kind]: others }, requiresOf(kind, row), cardVars(data)).map(m => m.need) });
+            list.splice(i, 1);
+            again = true;
+        }
+    }
+    return gone;
+}
+
+/** Say what dropUnmet took off (nothing when nothing was). */
+export function tellDropped(gone) {
+    if (gone.length) tell(`Character creation: ${joinAnd(gone.map(g => `${g.name} (needs ${joinAnd(g.need)})`))} no longer ${gone.length === 1 ? 'meets its' : 'meet their'} requirements and ${gone.length === 1 ? 'was' : 'were'} removed; ${gone.length === 1 ? 'its' : 'their'} points are back.`);
+}
+
 /** Run `fn` (an edit of `data`); on a creation draft, undo it when it goes over the budget. Returns false when undone. */
 export function guarded(data, fn) {
     if (!enforcing(data)) { fn(); return true; }
     const snap = budgetSnapshot(data);
     fn();
-    if (budgetOk(data, snap)) return true;
+    const gone = dropUnmet(data);
+    if (budgetOk(data, snap)) { tellDropped(gone); return true; }
     restoreSnapshot(data, snap);
     return false;
 }
@@ -195,6 +239,21 @@ export function applyBudgetState(host, data) {
         const off = on && (attrsLeft === null ? !cr.pools.some(p => p.key === 'attributes') : attrsLeft < 1);
         el.disabled = !!off;
         el.title = off ? 'No attribute points available (lower another attribute, or use Exchange…)' : '+1';
+    });
+    // a skill's − at its baseline (or 0 points); its + when the step would take the draft over its skill points
+    host.find('.gs-stepper[data-cls="skill"]').each((_, box) => {
+        const i = Number(box.dataset.i), field = box.dataset.field;
+        const dec = box.querySelector('.gs-dec'), inc = box.querySelector('.gs-inc');
+        if (dec) { dec.disabled = !canStepSkill(data, i, field, -1); dec.title = dec.disabled ? (field === 'points' ? 'No points to take off' : 'At the skill\'s starting level') : '-1'; }
+        if (!inc) return;
+        let over = false;
+        if (on && data.skills?.[i]) {
+            const trial = JSON.parse(JSON.stringify(data));
+            stepSkill(trial, i, field, 1);
+            over = !creationAllows(data, trial).allowed;
+        }
+        inc.disabled = over;
+        inc.title = over ? 'No skill points available (free some up, or use Exchange…)' : '+1';
     });
     const lock = on && cr?.lockSecondary;
     host.find('.gs-stepper[data-cls="sec"]').each((_, box) => {

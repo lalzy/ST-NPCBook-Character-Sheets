@@ -1,12 +1,16 @@
 // Sheet data model: defaults, blank detection, normalization.
-import { attrKeys, attrBase } from '../rules/ruleset.js';
+import { attrKeys, attrBase, rules } from '../rules/ruleset.js';
 import { num } from '../utils/number.js';
+
+const startLevel = () => rules().levels?.start ?? 1;
 
 export function defaultSheet() {
     const base = attrBase();
     return {
         version: 1,
         enabled: false, // per character: only enabled sheets are sent / used
+        race: '',       // the race's name (the races library), set in the New character window and locked after (see race.js)
+        level: startLevel(), // the character's level (rules.levels.start; the sheet owns it: Progression raises it)
         created: false, // made (the New character window, or by the AI): switched off it shows Enable sheet, not New character sheet
         attrs: Object.fromEntries(attrKeys().map(k => [k, base])),
         sec: {},        // { [secondary key]: steps above / below its base }
@@ -41,6 +45,8 @@ export function normalizeSheet(s) {
     for (const k of ['traits', 'skills', 'equipment', 'abilities', 'reactions', 'hpRolls']) o[k] = Array.isArray(s?.[k]) ? s[k] : [];
     o.held = { primary: String(s?.held?.primary ?? '').trim(), off: String(s?.held?.off ?? '').trim() };
     o.handedness = String(s?.handedness ?? '').trim();
+    o.race = String(s?.race ?? '').trim();
+    o.level = Number.isFinite(Number(s?.level)) && s?.level !== '' && s?.level !== null ? Math.max(0, Math.floor(Number(s.level))) : d.level;
     if (s?.worn && typeof s.worn === 'object' && !Array.isArray(s.worn)) o.worn = Object.fromEntries(Object.entries(s.worn).map(([k, v]) => [String(k).toLowerCase(), String(v ?? '').trim()]));
     else delete o.worn;
     // what is left after a fight (current.js): { [stat or resource name]: value }

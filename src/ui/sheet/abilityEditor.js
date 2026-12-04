@@ -7,8 +7,9 @@
 //   (Cost also lists material items when the rules' materialCosts is on)
 //   and, on a row, the requirement blocks (requirements.js).
 // The data is what Combat Mode reads (aim, use, skill, defendWith, resist, hits, dc, save, effects, effect…).
+import { descBlock, descAddButton } from './description.js';
 import {
-    skillAttrs, statLabel, abilityKinds, materialCosts, targetAnywhere, defenseList, ABILITY_AIMS, USES_SHOWN, HITS, hitsOf, SAVE_RESULTS, resistAttrs,
+    skillAttrs, statLabel, abilityKinds, abilityCategories, materialCosts, targetAnywhere, defenseList, ABILITY_AIMS, USES_SHOWN, HITS, hitsOf, SAVE_RESULTS, resistAttrs,
 } from '../../engine/index.js';
 import { esc } from '../../utils/html.js';
 import { effectBlocks, effectAddButton, usesOf } from './effectBlocks.js';
@@ -69,6 +70,9 @@ export function abilityEditor(raw, bind, o) {
     const kindSel = sel('kind', `<option value="">${kinds.length ? '— kind —' : '— (no kinds in the rules)'}</option>${opts(kinds, kinds.find(k => k.toLowerCase() === kind.toLowerCase()) || '')}${kindKnown ? '' : `<option value="${esc(kind)}" selected>${esc(kind)} (not in the rules)</option>`}`,
         `title="${esc(kinds.length ? 'The kinds your rules template lists (abilityKinds)' : 'Add an abilityKinds list to your rules template to pick a kind')}"`);
     const cell = (label, inner, cls = '') => `<label class="gs-abcell ${cls}"><span>${label}</span>${inner}</label>`;
+    // the section it is listed under (the rules' abilityCategories): only when the rules have sections, or it names one
+    const cats = abilityCategories();
+    const catCell = cats.length || str(raw.category) ? cell('Section', `${inp('category', `list="gs-abcats" title="The section it is listed under (the rules' ability categories)"`, 'Section')}<datalist id="gs-abcats">${opts(cats, '')}</datalist>`) : '';
 
     const skills = [...new Set((data?.skills || []).map(s => str(s.name)).filter(Boolean))];
     const skillKnown = !raw.skill || skillAttrs().includes(raw.skill) || skills.includes(raw.skill);
@@ -106,17 +110,17 @@ export function abilityEditor(raw, bind, o) {
     // the fields the picked effects use (heal: its success roll…) are shown with them
     const uses = usesOf(raw);
     const shown = BLOCKS.filter(b => isShown(raw, b, uses));
-    const adds = [effectAddButton(), ...BLOCKS.filter(b => !isShown(raw, b, uses) && (!b.offer || b.offer(raw)))
+    const adds = [...(o.list ? [descAddButton(o.list, raw)] : []), effectAddButton(), ...BLOCKS.filter(b => !isShown(raw, b, uses) && (!b.offer || b.offer(raw)))
         .map(b => `<button class="menu_button gs-abadd" data-opt="${b.k}" title="${esc(b.hint)}">+ ${b.label}</button>`)];
     return `
                 <div class="gs-abline gs-abhead">
                   ${cell('Name', inp('name', '', 'e.g. Wish'), 'gs-abwide')}
-                  ${cell('Kind', kindSel)}
+                  ${cell('Kind', kindSel)}${catCell}
                   ${cell('Cast time', num('castTime', '1', 'min="0" title="Turns it takes. 1 or empty: works the turn it is used. 2+: goes off on the last turn."'), 'gs-abnum')}
                   ${o.mode === 'row' ? cell('Level', `<span class="gs-level"><span data-calc="ability-${o.i}">${o.level}</span></span>`) : ''}
                   ${o.buttons ? `<span class="gs-itembtns">${o.buttons}</span>` : ''}
                 </div>
-                <div class="gs-rblocks gs-abblocks">${effectBlocks(raw, { data, withAdd: false })}${shown.map(b => block(b, body[b.k]())).join('')}
+                <div class="gs-rblocks gs-abblocks">${o.list ? descBlock(o.list, raw) : ''}${effectBlocks(raw, { data, withAdd: false })}${shown.map(b => block(b, body[b.k]())).join('')}
                   ${adds.length ? `<div class="gs-addblocks">${adds.join('')}</div>` : ''}
                 </div>
                 ${o.list ? reqBlocks(data, o.list, raw) : ''}`;

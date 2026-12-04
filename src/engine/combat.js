@@ -10,6 +10,7 @@ import { abilityReachText, untrainedLevel } from './abilities.js';
 import { itemBlocks, isEquipped, isCarried, modSum, ammoOf, poolCostsOf, expandFormulas, findItem, consumesAmmo } from './items.js';
 import { effectsIn, macrosIn } from './macros.js';
 import { rollModsOf } from './traits.js';
+import { hasArms } from './race.js';
 
 /** Parry / block level from the rules' formula, or null when the rules have none. */
 /** A weapon or shield defense's number: its formula with `skill` (and the sheet's values), plus bonuses. */
@@ -204,21 +205,26 @@ function weaponActions(sh, c, skillLevel, defBonus) {
     return actions;
 }
 
-function unarmedActions(c, skillLevel, defBonus) {
+function unarmedActions(sh, c, skillLevel, defBonus) {
     const R = rules();
     if (!R.unarmedAttacks.length) return [];
+    // no arms (its race: a wolf, a bear): no unarmed attacks, only its natural ones
+    if (!hasArms(sh)) return [];
     const ua = R.unarmedSkills.map(s => ({ ...s, lvl: skillLevel(s.name) })).filter(x => x.lvl !== null).sort((a, b) => b.lvl - a.lvl)[0];
     const da = defaultAttr();
-    // no unarmed skill: the rules' unarmedLevel formula, else the default attribute
+    // the rules' unarmedLevel formula (else the default attribute) when there is no unarmed skill, or when it is higher
+    // than the skill (a skill just learned: Body x 5 is still better than Brawling 5)
     const fromRule = R.unarmedLevel ? evalFormula(R.unarmedLevel, c.attrVal, null) : null;
-    const baseLvl = ua ? ua.lvl : fromRule !== null ? Math.floor(fromRule) : (c.attrVal[da] ?? null);
+    const plain = fromRule !== null ? Math.floor(fromRule) : (c.attrVal[da] ?? null);
+    const useSkill = !!ua && (plain === null || ua.lvl >= plain);
+    const baseLvl = useSkill ? ua.lvl : plain;
     if (baseLvl === null) return [];
     const thr = parseDice(c.thrust);
-    const over = ua ? ua.lvl - num(c.attrVal[da]) : null;
-    const perDie = ua ? (ua.bonus.find(b => over >= b.over)?.perDie ?? 0) : 0;
+    const over = useSkill ? ua.lvl - num(c.attrVal[da]) : null;
+    const perDie = useSkill ? (ua.bonus.find(b => over >= b.over)?.perDie ?? 0) : 0;
     const actions = [];
     for (const atk of R.unarmedAttacks) {
-        actions.push({ group: 'Attack', kind: 'roll', name: atk.name, unarmed: true, target: baseLvl + atk.levelMod, note: `${ua ? ua.name : fromRule !== null ? R.unarmedLevel : da}${atk.levelMod ? (atk.levelMod > 0 ? `+${atk.levelMod}` : atk.levelMod) : ''}` });
+        actions.push({ group: 'Attack', kind: 'roll', name: atk.name, unarmed: true, target: baseLvl + atk.levelMod, note: `${useSkill ? ua.name : fromRule !== null ? R.unarmedLevel : da}${atk.levelMod ? (atk.levelMod > 0 ? `+${atk.levelMod}` : atk.levelMod) : ''}` });
         const dmg = weaponDamage(atk.damage, c.thrust, c.swing);
         if (dmg) {
             const bonus = /^(thr|sw)/i.test(atk.damage) && thr ? perDie * thr.n : 0;
@@ -306,7 +312,7 @@ export function combatActions(sheet) {
     const defBonus = rules().defenseTraits.reduce((sum, d) => sum + (traitNames.some(n => n.startsWith(d.name.toLowerCase())) ? d.bonus : 0), 0);
     const list = [
         ...weaponActions(sh, c, skillLevel, defBonus),
-        ...unarmedActions(c, skillLevel, defBonus),
+        ...unarmedActions(sh, c, skillLevel, defBonus),
         ...abilityActions(sh, c),
         ...c.defenses.filter(d => d.from === 'self' && d.value !== null).map(d => ({ group: 'Defense', kind: 'roll', name: d.label, target: d.value + defBonus, def: d.key })),
         ...skillActions(c),

@@ -21,11 +21,14 @@ export function modifiersFor(sheet) {
     return out;
 }
 
-function entryFor(sheet, key, name, prefix, live = {}) {
+/** A sheet as a Roll Dice character (what Combat Mode builds a combatant from). */
+export function entryFor(sheet, key, name, prefix, live = {}) {
     const c = compute(sheet);
     const h = heldOf(sheet);
     return {
-        key, name, prefix, rollables: rollablesFor(sheet), combat: combatActions(sheet), dr: totalDR(sheet),
+        key, name, prefix, race: String(sheet?.race || ''), // its race (Combat Mode's stage 'summoned' reads it: Divinity's celestial patron)
+        level: c.level ?? 0, // its level (Combat Mode's fight variables: {SELF_LEVEL}, {FOE_LEVEL_MAX}…)
+        rollables: rollablesFor(sheet), combat: combatActions(sheet), dr: totalDR(sheet),
         modifiers: modifiersFor(sheet), // [{ group, name, mod, note }]: reaction modifiers the roll window can switch on
         armor: armorList(sheet), // [{ name, dr, covers }]: worn armor and where ("DR 4 covers torso"), for armor by hit location
         hp: c.values[role('health')] ?? null, hpName: role('health') || '', fp: c.values[role('stamina')] ?? null, move: c.move, speed: c.values[role('speed')] ?? null,

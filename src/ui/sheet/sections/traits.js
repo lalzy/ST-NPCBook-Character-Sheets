@@ -6,24 +6,34 @@ import { effectsDatalist } from '../effectsPicker.js';
 import { isLibraryDraft } from '../../library.js';
 import { rowBlocks } from '../rowBlocks.js';
 import { reqBlocks } from '../requirements.js';
-import { isOpen, cardToggle, cardLine, libSaveBtn } from '../cards.js';
+import { isOpen, cardToggle, cardLine, libSaveBtn, delBtn } from '../cards.js';
+import { traitCategories } from '../../../rules/ruleset.js';
+import { cardSummary } from '../description.js';
+import { isHiddenRow } from '../../../engine/traits.js';
+
+/** The trait's section (the rules' traitCategories): only when the rules have sections, or the trait names one. */
+const categoryField = (t) => (traitCategories().length || String(t.category || '').trim() ? `
+                <input class="text_pole gs-f gs-tcat" data-list="traits" data-field="category" value="${esc(t.category || '')}" placeholder="Section" list="gs-traitcats" title="The section it is listed under (the rules' trait categories)">` : '');
 
 /** A closed trait: its notes, effects and stat changes on one line. */
-const traitSummary = (t) => esc([t.noEarn ? 'non-earnable' : '', t.effect, t.effects, t.stats].map(x => String(x || '').trim()).filter(Boolean).join(' · '));
+const traitSummary = (t) => esc((isHiddenRow(t) ? [t.effect] : [t.noEarn ? 'non-earnable' : '', t.effect, t.effects, t.stats]).map(x => String(x || '').trim()).filter(Boolean).join(' · '));
+
+/** A hidden trait's effect and stat blocks on a character's sheet (not in the library): none, only that its workings are hidden. */
+const HIDDEN_NOTE = '<div class="gs-dim gs-hiddenrow">Its workings are hidden.</div>';
 
 const traitRow = (data, lib) => (t, i) => (!lib && !isOpen(t) ? `
             <div class="gs-trait gs-card gs-closed gs-trait-${t.kind === 'negative' ? 'negative' : 'positive'}" data-i="${i}">
-              ${cardLine({ name: t.name, placeholder: 'New trait', summary: traitSummary(t), buttons: `${libSaveBtn('traits', t)}<button class="menu_button gs-del" data-list="traits" title="Remove">✕</button>` })}
+              ${cardLine({ name: t.name, placeholder: 'New trait', summary: cardSummary(t, traitSummary(t)), buttons: `${libSaveBtn('traits', t)}${delBtn('traits', t)}` })}
             </div>` : `
             <div class="gs-trait gs-card gs-trait-${t.kind === 'negative' ? 'negative' : 'positive'}" data-i="${i}">
               <div class="gs-row">
                 ${lib ? '' : cardToggle(true)}
-                <input class="text_pole gs-f gs-tname" data-list="traits" data-field="name" value="${esc(t.name)}" placeholder="Name">
-                <input class="text_pole gs-f gs-effect" data-list="traits" data-field="effect" value="${esc(t.effect || '')}" placeholder="Notes (sent to the AI)">
+                <input class="text_pole gs-f gs-tname" data-list="traits" data-field="name" value="${esc(t.name)}" placeholder="Name"${t.race ? ' disabled' : ''}>
+                <input class="text_pole gs-f gs-effect" data-list="traits" data-field="effect" value="${esc(t.effect || '')}" placeholder="Notes (sent to the AI)">${categoryField(t)}
                 ${lib ? '' : libSaveBtn('traits', t)}
-                <button class="menu_button gs-del" data-list="traits" title="Remove">✕</button>
+                ${delBtn('traits', t)}
               </div>
-              ${rowBlocks(data, 'traits', t, { negative: true })}
+              ${!lib && isHiddenRow(t) ? HIDDEN_NOTE : rowBlocks(data, 'traits', t, { negative: true })}
               ${reqBlocks(data, 'traits', t)}
             </div>`);
 
@@ -32,6 +42,7 @@ export const traits = (data) => `
             <h5>Traits <span class="gs-dim">positive unless set as negative</span></h5>
             ${data.traits.map(traitRow(data, isLibraryDraft(data))).join('') || emptyRow('—')}
             ${effectsDatalist()}
+            <datalist id="gs-traitcats">${traitCategories().map(x => `<option>${esc(x)}</option>`).join('')}</datalist>
             <button class="menu_button gs-add" data-list="traits" title="A new trait, made here">+ Create trait</button>
             ${isLibraryDraft(data) ? '' : '<button class="menu_button gs-libadd" data-kind="traits" title="Pick from the traits library">+ Trait</button>'}
           </section>`;

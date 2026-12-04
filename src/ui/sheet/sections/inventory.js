@@ -3,6 +3,7 @@
 // number of optional blocks (Attack, Defense, Modifier, Ability, Uses/charges, Consumes), each added and removed freely.
 // Every field has a label above it and a hint below it. Lists come from the active rules and the sheet.
 import { CATEGORIES } from '../../../core/constants.js';
+import { cardSummary } from '../description.js';
 import { esc } from '../../../utils/html.js';
 import { rollDice } from '../../../integrations/rollDice/index.js';
 import {
@@ -338,7 +339,7 @@ export const itemCard = (data, acts, { qty = true } = {}) => (e, i) => {
                 <div class="gs-chead">
                   <button class="menu_button gs-toggle" title="${open ? 'Collapse' : 'Expand'}">${open ? '▾' : '▸'}</button>
                   <b class="gs-cname">${esc(e.name || '(unnamed item)')}</b>
-                  <span class="gs-dim gs-csum">${summary(data, e)}</span>
+                  <span class="gs-dim gs-csum">${cardSummary(e, summary(data, e))}</span>
                   <span class="gs-itembtns">${qty && !isLibraryDraft(data) ? qtyControl(e, i) : ''}${itemButtons(data, e, i, acts)}<button class="menu_button gs-del" data-list="equipment" title="Remove item">✕</button></span>
                 </div>
                 ${open ? `
@@ -353,7 +354,8 @@ export const itemCard = (data, acts, { qty = true } = {}) => (e, i) => {
                   ${isHoldable(e) ? field('Hands', `<select class="text_pole gs-f" data-list="equipment" data-field="hands">${[['', '1 (not set)'], ['1', '1'], ['2', '2']].map(([v, l]) => `<option value="${v}"${String(e.hands ?? '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`, 'How many hands it takes to hold (Inventory tab). Weapons and shields are held; a shield only blocks while held. Two-handed fills both hands.', 'gs-fnum') : ''}
                   <div class="gs-ffull" title="Effects of the item: on every attack of it, and on whoever carries it">${effectBlocks(e, { data, withAdd: false })}</div>
                   ${shownOpt(e, 'effect') ? field(`Story notes${optRm('effect')}`, `<input class="text_pole gs-f" data-list="equipment" data-field="effect" value="${esc(e.effect)}" placeholder="Looks, history… (sent to the AI)">`, 'For the AI only. Combat reads the blocks.', 'gs-ffull') : ''}
-                  ${optAdds(e, [['effect', 'Story notes', 'For the AI only'], ...(/ammo/i.test(String(e.category || '')) ? [] : [['ammoType', 'Ammo type', 'Make this item ammo of a type (arrow, bolt…)']])], {}, effectAddButton())}
+                  ${shownOpt(e, 'description') ? field(`Description${optRm('description')}`, `<textarea class="text_pole gs-f gs-descf" data-list="equipment" data-field="description" rows="2" placeholder="Flavor text: how it looks and feels (shown, never sent to the AI)">${esc(e.description ?? '')}</textarea>`, 'For people only: shown under its name, never sent to the AI.', 'gs-ffull') : ''}
+                  ${optAdds(e, [['description', 'Description', 'Flavor text: shown under its name, never sent to the AI'], ['effect', 'Story notes', 'For the AI only'], ...(/ammo/i.test(String(e.category || '')) ? [] : [['ammoType', 'Ammo type', 'Make this item ammo of a type (arrow, bolt…)']])], {}, effectAddButton())}
                 </div>
                 ${(Array.isArray(e.blocks) ? e.blocks : []).map(blockHtml(data, e)).join('')}
                 <div class="gs-addblocks"><span class="gs-dim">Add block:</span>${ADD_BUTTONS.map(([t, use, label]) => `<button class="menu_button gs-addblock" data-type="${t}"${use ? ` data-use="${use}"` : ''} title="${esc(BLOCK_HINT[use || t])}">+ ${label}</button>`).join('')}</div>` : ''}

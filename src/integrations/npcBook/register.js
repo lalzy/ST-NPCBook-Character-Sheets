@@ -1,12 +1,13 @@
 // Registers the character sheet as an NPC Book extension (card tab, persona sheet, scene XML, tracker hooks).
 import { EXT_ID, TITLE } from '../../core/constants.js';
-import { settings } from '../../core/context.js';
-import { defaultSheet, normalizeSheet, toXml, sheetFromLLM } from '../../engine/index.js';
+import { settings, ctx } from '../../core/context.js';
+import { defaultSheet, normalizeSheet, toXml, sheetFromLLM, setRace, raceNamed } from '../../engine/index.js';
 import { generateInChat } from '../../chat/generation.js';
 import { renderSheet } from '../../ui/sheet/index.js';
 import { newNpcRule, addSheetToExample } from './prompt.js';
 import { sceneButton } from './sceneButton.js';
 import { renderInventoryTab } from '../../ui/sheet/inventoryTab.js';
+import { renderOverview } from '../../ui/sheet/overview.js';
 
 let npcBook = null;
 
@@ -42,12 +43,32 @@ function transformInstructions(text, { autoCreate } = {}) {
     return s.enabled && autoCreate && generateInChat() ? addSheetToExample(text) : undefined;
 }
 
-function fromTracker(entry) {
+function fromTracker(entry, template) {
     const s = settings();
     const g = entry?.sheet;
     if (!s.enabled || !generateInChat() || !g) return null;
-    return sheetFromLLM(g);
+    const sh = sheetFromLLM(g);
+    // its race: the sheet's own "race", else the new card's race (NPC Book's Identity); only a race of the races library
+    const race = Object.entries(template?.traits || {}).find(([k]) => k.toLowerCase() === 'race')?.[1];
+    if (!sh.race && race) setRace(sh, raceNamed(race));
+    return sh;
 }
+
+/**
+ * The card's race is the sheet's while the sheet is on (NPC Book API 20): read-only there. A chat NPC without a sheet
+ * of its own that is on uses its card's (as the prompt does).
+ */
+function lockedTraits({ scope, card, data }) {
+    let sh = data ? normalizeSheet(data) : null;
+    if (!sh?.enabled && scope === 'instance' && card) {
+        const own = npcBook?.getExtData(card.instanceOf ?? card.id, EXT_ID, { scope: 'template' });
+        sh = own ? normalizeSheet(own) : null;
+    }
+    return sh?.enabled && sh.race ? { race: sh.race } : null;
+}
+
+/** The sheet's enabled switch or race changed: NPC Book's open card editor shows the race lock as it is now. */
+export const traitLocksChanged = () => npcBook?.refreshTraitLocks?.();
 
 const definition = () => ({
     id: EXT_ID,
@@ -63,9 +84,16 @@ const definition = () => ({
     instructions,
     transformInstructions,
     fromTracker,
+    lockedTraits,
     sceneButton,
-    // The Inventory tab on the scene cards (NPC Book API 14): Worn & held (the paperdoll) | Inventory (the items)
-    sceneTabs: [{ id: 'inventory', label: 'Inventory', icon: 'fa-box-open', kinds: ['char', 'user'], wide: true, render: renderInventoryTabFor }],
+    // the race is shown on the Overview tab, not again on the scene card's State tab (NPC Book API 21)
+    lockedTraitsInState: false,
+    // The scene card tabs (NPC Book API 14): Overview (API 21 first: the card opens on it; the race, the sections other
+    // extensions add through the Sheet API, or New character sheet), then Inventory: Worn & held (the paperdoll) | the items
+    sceneTabs: [
+        { id: 'overview', label: 'Overview', icon: 'fa-house', iconOnly: true, first: true, kinds: ['char', 'user'], render: renderOverviewFor },
+        { id: 'inventory', label: 'Inventory', icon: 'fa-box-open', kinds: ['char', 'user'], wide: true, render: renderInventoryTabFor },
+    ],
 });
 
 /**
@@ -80,6 +108,49 @@ function renderInventoryTabFor(host, ctx) {
     }
     const name = ctx.kind === 'user' ? '' : (ctx.instance?.name || ctx.template?.name || '');
     renderInventoryTab(host, ctx.data, { prefix: name ? `${name}'s` : '', key: ctx.kind === 'user' ? 'user' : ctx.id });
+}
+
+/**
+ * The Overview of a scene character: its sheet as the prompt uses it. A new character (or the Enable switch) is stored
+ * at once, where the card stores it (ctx.scope), so the sections (a level-up) read it before the card is saved.
+ */
+function renderOverviewFor(host, ctx) {
+    const key = ctx.kind === 'user' ? 'user' : ctx.id;
+    renderOverview(host, ctx, {
+        cardSheet: () => (ctx.kind === 'char' ? npcBook?.getExtData(ctx.instance?.instanceOf ?? ctx.id, EXT_ID, { scope: 'template' }) : null),
+        storedSheet: () => sheetOfKey(key)?.data || null,
+        store: (data) => { if (npcBook?.setExtData(key, EXT_ID, data, { scope: ctx.scope })) sheetChanged(key, ctx.scope, 'ui'); },
+        changed: traitLocksChanged,
+    });
+}
+
+/**
+ * What is known of a character for the LLM-Assist of the New character window: { name, about }. You: your persona's
+ * name and description. An NPC: its card (name, identity and profile), without other extensions' data.
+ */
+export function characterInfo(key) {
+    const c = ctx();
+    if (key === 'user') return { name: String(c.name1 || ''), about: String(c.powerUserSettings?.persona_description || '').trim() };
+    const card = npcBook?.getInstance(key) || npcBook?.getTemplate?.(key) || null;
+    if (!card) return { name: '', about: '' };
+    const { ext, id, instanceOf, ...rest } = card;
+    return { name: String(card.name || ''), about: JSON.stringify(rest) };
+}
+
+/**
+ * A character's NPC Book card fields, for "card: …" requirements (Blessed Virgin: gender, sexual experience):
+ * { [field squashed: gender, sexualexperience…]: value }. You: this chat's user (persona); an NPC: its chat copy, else
+ * its card. null without NPC Book or without such a character. NPC Book owns these: the sheet only reads them.
+ */
+export function cardFieldsOf(key) {
+    if (!npcBook || !key) return null;
+    const card = key === 'user' ? npcBook.getUser?.() : (npcBook.getInstance?.(key) || npcBook.getTemplate?.(key) || null);
+    if (!card) return null;
+    const sq = (k) => String(k).toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const out = {};
+    for (const [k, v] of Object.entries(card.traits || {})) if (typeof v === 'string' || typeof v === 'number') out[sq(k)] = String(v);
+    for (const k of ['sexualExperience', 'sexuality', 'pronouns', 'height']) if (typeof card[k] === 'string') out[sq(k)] = card[k];
+    return out;
 }
 
 /** This chat's own copy of your sheet (written by Sheet API v2, e.g. a level-up), or null when the chat uses the persona's. */

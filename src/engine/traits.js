@@ -6,10 +6,25 @@
 //            skills or the defenses by name or key); they count everywhere on the sheet, like an item's Modifier block
 //   effects  Combat Mode effects (behaviour in a fight: immune to bleeding, a berserk state that starts on a trigger…)
 //   penalties  how much of the penalties items give it keeps: "Athletics x0.5; Stealth x0.5" (armor hinders less)
+//   stats "Mind = 1"  a set value (an attribute or secondary stat): it replaces the value after every modifier (madness)
+//   cost       how many of the creation Traits pool it takes (default 1; a costly trait 2)
+//   pools      what it adds to the creation pools: "Abilities +2" (a learned character starts with two more)
+//   countsAs   other traits it counts as for requirements: "Magic Capacity" (a pact that brings magic with it)
+//   grants     abilities that come with it (whole ability rows): they are on the character while it has the trait,
+//              free, and go with it (marked grantedBy: <trait>; the sheet's own abilities keep their places first)
+//   creationOnly  taken only when the character is made (never on a level-up)
+//   locksTraits  no other trait can be taken while it is on the sheet (a race's traits don't count)
+//   forbids    armor it can't wear: "armor" (none at all) or "armor: Head" (those slots)
+//   hidden     true: its workings are secret (The Ritual). The sheet and the pickers show only its name and notes, never its
+//              effects or stats (what it takes is still shown); its macros reach Combat Mode marked hidden (not shown, not told to the AI).
+//              The library window (the rules author's) still shows all of it
 import { attrKeys, secondaryList, statLabel, defenseList } from '../rules/ruleset.js';
 import { modTargetsAll } from './items.js';
 
 export const TRAIT_KINDS = ['positive', 'negative'];
+
+/** Is this trait row hidden (its effects and stats not shown on the sheet or in the pickers)? */
+export const isHiddenRow = (row) => row?.hidden === true;
 
 const lc = (s) => String(s ?? '').trim().toLowerCase();
 const squash = (s) => lc(s).replace(/[^a-z0-9]+/g, '');
@@ -30,14 +45,90 @@ export function statTarget(name) {
 }
 
 /** "Body +3; Limb Health -1" → [{ target, amount, label }]; parts that don't read are left out. */
-export function parseTraitStats(text) {
+export function parseTraitStats(text, vars = {}) {
     const out = [];
     for (const part of String(text ?? '').split(/[;,\n]+/)) {
-        const m = part.trim().match(/^(.*?)\s*([+-−]\s*\d+(?:\.\d+)?)$/);
+        // "Health +1 per Level": the amount times a sheet value (the character's level)
+        const m = part.trim().match(/^(.*?)\s*([+-−]\s*\d+(?:\.\d+)?)(?:\s+per\s+([A-Za-z_]\w*))?$/i);
         if (!m || !m[1].trim()) continue;
-        const amount = Number(m[2].replace(/\s+/g, '').replace('−', '-'));
+        let amount = Number(m[2].replace(/\s+/g, '').replace('−', '-'));
+        if (m[3]) {
+            const by = Object.entries(vars || {}).find(([k]) => k.toLowerCase() === m[3].toLowerCase())?.[1];
+            if (!Number.isFinite(Number(by))) continue;
+            amount *= Number(by);
+        }
         const target = statTarget(m[1]);
         if (target && amount) out.push({ target, amount, label: m[1].trim() });
+    }
+    return out;
+}
+
+/** "Mind = 1; Move = 0" → [{ target, value, label }]: values a trait sets (attributes and secondary stats only). */
+export function parseTraitSets(text) {
+    const out = [];
+    for (const part of String(text ?? '').split(/[;,\n]+/)) {
+        const m = part.trim().match(/^(.*?)\s*=\s*(-?\d+(?:\.\d+)?)$/);
+        if (!m || !m[1].trim()) continue;
+        const target = statTarget(m[1]);
+        if (/^(attr|sec):/.test(target)) out.push({ target, value: Number(m[2]), label: m[1].trim() });
+    }
+    return out;
+}
+
+/** Every set value of the sheet's traits: { [target]: value } (the lowest wins when two set the same one). */
+export function traitSets(traits) {
+    const out = {};
+    for (const t of traits || []) for (const s of parseTraitSets(t?.stats)) out[s.target] = s.target in out ? Math.min(out[s.target], s.value) : s.value;
+    return out;
+}
+
+const names = (v) => (Array.isArray(v) ? v : String(v ?? '').split(/[;,\n]+/)).map(x => String(x ?? '').trim()).filter(Boolean);
+/** The trait names a trait row counts as besides its own (its `countsAs`). */
+export const countsAsOf = (row) => names(row?.countsAs);
+
+/** "Abilities +2; Skills +5" (a trait's `pools`) → { abilities: 2, skills: 5 } over every trait; unknown pools are left out. */
+export function poolBonuses(traits, pools, labels = {}) {
+    const out = {};
+    for (const t of traits || []) {
+        for (const part of String(t?.pools ?? '').split(/[;,\n]+/)) {
+            const m = part.trim().match(/^(.*?)\s*([+-−]\s*\d+)$/);
+            if (!m) continue;
+            const key = pools.find(k => squash(k) === squash(m[1]) || squash(labels[k]) === squash(m[1]));
+            if (key) out[key] = (out[key] || 0) + Number(m[2].replace(/\s+/g, '').replace('−', '-'));
+        }
+    }
+    return out;
+}
+
+/** The abilities the sheet's traits bring (their `grants`), each marked grantedBy, none the sheet already has by name. */
+export function grantedAbilities(traits, own = [], ok = null) {
+    const seen = new Set((own || []).map(r => lc(r?.name)));
+    const out = [];
+    for (const t of traits || []) {
+        for (const r of Array.isArray(t?.grants) ? t.grants : []) {
+            if (!r || !String(r.name ?? '').trim() || seen.has(lc(r.name))) continue;
+            // a granted row with its own `requires` comes only while they are met (`ok`: a spellsword's Channel Fire needs Fire Magic 50)
+            if (ok && String(r.requires ?? '').trim() && !ok(r.requires)) continue;
+            seen.add(lc(r.name));
+            out.push({ ...r, grantedBy: String(t.name ?? '').trim() });
+        }
+    }
+    return out;
+}
+
+/**
+ * Armor slots the traits forbid (their `forbids`: "armor" = every slot, "armor: Head, Feet" = those): ['*'] or
+ * slot names as written. [] when none.
+ */
+export function forbiddenArmor(traits) {
+    const out = [];
+    for (const t of traits || []) {
+        for (const part of String(t?.forbids ?? '').split(/[;\n]+/)) {
+            const m = part.trim().match(/^armou?r\s*(?::\s*(.+))?$/i);
+            if (!m) continue;
+            if (!m[1]) return ['*'];
+            out.push(...names(m[1]));
+        }
     }
     return out;
 }
@@ -66,10 +157,12 @@ export const scalePenalties = (mods, scales) => mods.map(m => (m.amount < 0 && s
  * The always-on modifiers of every trait, and of every skill's stat blocks (as compute's item modifiers:
  * { i, target, amount }; i = 'trait:<n>' / 'skill:<n>').
  */
-export function traitMods(traits, skills = []) {
+export function traitMods(traits, skills = [], reactions = [], vars = {}) {
     const out = [];
-    (traits || []).forEach((t, n) => { for (const m of parseTraitStats(t?.stats)) out.push({ i: `trait:${n}`, target: m.target, amount: m.amount }); });
-    (skills || []).forEach((t, n) => { for (const m of parseTraitStats(t?.stats)) out.push({ i: `skill:${n}`, target: m.target, amount: m.amount }); });
+    // a reaction row's stats count too (Arrogant: -10 to its own social skills)
+    (reactions || []).forEach((t, n) => { for (const m of parseTraitStats(t?.stats, vars)) out.push({ i: `reaction:${n}`, target: m.target, amount: m.amount }); });
+    (traits || []).forEach((t, n) => { for (const m of parseTraitStats(t?.stats, vars)) out.push({ i: `trait:${n}`, target: m.target, amount: m.amount }); });
+    (skills || []).forEach((t, n) => { for (const m of parseTraitStats(t?.stats, vars)) out.push({ i: `skill:${n}`, target: m.target, amount: m.amount }); });
     return out;
 }
 

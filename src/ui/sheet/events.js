@@ -1,8 +1,9 @@
 // Delegated DOM event handlers for a rendered sheet.
 import { combatActions, attrBase, spendUse, rules, skillAttrs, setEquipFlag, restoreCurrent, setLoadedWith } from '../../engine/index.js';
+import { bindDescriptions } from './description.js';
 import { num } from '../../utils/number.js';
 import { rollFromSheet, rollablesFor } from '../../integrations/rollDice/index.js';
-import { setSecFromValue, stepValue, setListField, addRow, removeRow, addGroup, rollHp, addItem, addBlock, removeBlock, setBlockField, startSkillAtBase } from './mutations.js';
+import { setSecFromValue, stepValue, setListField, addRow, removeRow, addGroup, rollHp, addItem, addBlock, removeBlock, setBlockField, startSkillAtBase, stepSkill, canStepSkill } from './mutations.js';
 import { openItems, ITEM_PRESETS } from './sections/inventory.js';
 import { bindEffectsPickers } from './effectsPicker.js';
 import { bindRowBlocks } from './rowBlocks.js';
@@ -13,11 +14,13 @@ import { bindCards, openRows } from './cards.js';
 import { pendingOpt } from './sections/inventory.js';
 import { askRemoveItem } from './removeItem.js';
 import { pickFromLibrary, saveToLibrary } from '../library.js';
-import { prereqOk, budgetSnapshot, budgetOk, restoreSnapshot, guarded, canAddRow, enforcing, openExchange } from './guard.js';
+import { prereqOk, budgetSnapshot, budgetOk, restoreSnapshot, guarded, canAddRow, enforcing, openExchange, dropUnmet, tellDropped } from './guard.js';
 import { openCreation } from './creation.js';
+import { creationLocked, viewOnly } from './viewOnly.js';
+import { traitLocksChanged } from '../../integrations/npcBook/register.js';
 
 /** Edits that change which rows/options exist need a full redraw. */
-const REDRAW_ON_CHANGE = '.gs-fxval, select.gs-f, .gs-f[data-list="equipment"][data-field="name"], .gs-f[data-list="equipment"][data-field="qty"], select.gs-bf, .gs-bf[data-field="name"], .gs-bf[data-field="dc"], .gs-bf[data-field="left"], .gs-f[data-list="equipment"][data-field="category"], .gs-f[data-list="skills"][data-field="name"], .gs-f[data-list="skills"][data-field="points"], .gs-f[data-list="abilities"][data-field="name"], .gs-f[data-list="equipment"][data-field="ammoType"], .gs-bf[data-field="ammo"], .gs-subf[data-field="consumes.ammo"]';
+const REDRAW_ON_CHANGE = '.gs-fxval, select.gs-f, .gs-f[data-list="equipment"][data-field="name"], .gs-f[data-list="equipment"][data-field="qty"], select.gs-bf, .gs-bf[data-field="name"], .gs-bf[data-field="dc"], .gs-bf[data-field="left"], .gs-f[data-list="equipment"][data-field="category"], .gs-f[data-list="skills"][data-field="name"], .gs-f[data-list="skills"][data-field="points"], .gs-f[data-list="abilities"][data-field="name"], .gs-f[data-list="equipment"][data-field="ammoType"], .gs-bf[data-field="ammo"], .gs-subf[data-field="consumes.ammo"], .gs-g[data-field="mod"]';
 
 export function bindSheetEvents(host, data, who, { draw, refresh }) {
     const reactionOf = (el) => data.reactions[Number($(el).closest('.gs-reaction').data('i'))];
@@ -62,9 +65,10 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
     });
 
     // Top-level values
-    host.on('change.gs', '.gs-enable-cb', (e) => { data.enabled = e.target.checked; draw(); });
+    // the race is locked on the NPC card while the sheet is on (NPC Book shows it at once)
+    host.on('change.gs', '.gs-enable-cb', (e) => { data.enabled = e.target.checked; draw(); traitLocksChanged(); });
     // your own sheet, switched off: New character sheet (the creation window), or the kept sheet back on
-    host.on('click.gs', '.gs-newchar', async (e) => { e.preventDefault(); if (await openCreation(data, who)) draw(); });
+    host.on('click.gs', '.gs-newchar', async (e) => { e.preventDefault(); if (await openCreation(data, who)) { draw(); traitLocksChanged(); } });
     host.on('input.gs', '.gs-attr', (e) => { data.attrs[$(e.target).data('key')] = Math.round(num(e.target.value, attrBase())); refresh(); });
     host.on('change.gs', '.gs-sec', (e) => {
         // creation: secondary stats may be locked by the rules (they come from the attributes)
@@ -76,6 +80,14 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         const cls = box.data('cls');
         const dir = $(e.currentTarget).hasClass('gs-inc') ? 1 : -1;
         let v;
+        // a skill's level / points: − stops at its baseline; creation: a step past the starting budget is undone
+        if (cls === 'skill') {
+            const i = Number(box.data('i')), field = String(box.data('field'));
+            if (!canStepSkill(data, i, field, dir)) return;
+            guarded(data, () => stepSkill(data, i, field, dir));
+            draw();
+            return;
+        }
         // creation: a step past the starting budget is undone
         if (!guarded(data, () => { v = stepValue(data, cls, box.data('key'), dir); })) { draw(); return; }
         if (cls === 'attr') box.find('input').val(v);
@@ -100,7 +112,10 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
                 return;
             }
         }
+        // creation: what this edit leaves unmet (a lowered attribute, a skill below what a trait needs) comes off
+        const gone = dropUnmet(data);
         if (snap && !budgetOk(data, snap)) { restoreSnapshot(data, snap); draw(); return; }
+        if (gone.length) { tellDropped(gone); draw(); }
         if (enforcing(data)) snap = budgetSnapshot(data);
     });
 
@@ -116,6 +131,7 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
     });
     host.on('change.gs', REDRAW_ON_CHANGE, () => draw());
     host.on('click.gs', '.gs-add', (e) => {
+        if (creationLocked(data) || viewOnly(data)) return; // Playmode: nothing made by hand
         const list = $(e.currentTarget).data('list');
         addRow(data, list, Number($(e.currentTarget).data('sign')));
         if (['traits', 'skills', 'abilities'].includes(list)) openRows.add(data[list].at(-1)); // a new row opens to be filled in
@@ -125,6 +141,7 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
     // Item cards and their blocks
     const itemIndex = (el) => Number($(el).closest('.gs-card').data('i'));
     host.on('click.gs', '.gs-additem', (e) => {
+        if (creationLocked(data) || viewOnly(data)) return; // Playmode: nothing made by hand
         const el = $(e.currentTarget);
         const rp = el.data('rulepreset');
         const it = addItem(data, rp !== undefined ? rules().itemPresets[Number(rp)] : ITEM_PRESETS[el.data('preset')]);
@@ -229,8 +246,10 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
             if (await askRemoveItem(data, item, e.currentTarget)) { openItems.delete(item); draw(); }
             return;
         }
-        // removing a negative reaction modifier spends again (creation)
-        guarded(data, () => removeRow(data, $(e.currentTarget).data('list'), Number(row.data('i'))));
+        // a race's row stays (engine/race.js); removing a negative reaction modifier spends again (creation)
+        const list = $(e.currentTarget).data('list');
+        if (String(data[list]?.[Number(row.data('i'))]?.race ?? '').trim()) return;
+        guarded(data, () => removeRow(data, list, Number(row.data('i'))));
         draw();
     });
 
@@ -276,4 +295,5 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
     bindAbilityEditor(host, data, draw);
     bindEffectBlocks(host, data, draw);
     bindCards(host, data, draw);
+    bindDescriptions(host, data, draw);
 }

@@ -2,7 +2,7 @@ import { esc } from '../../../utils/html.js';
 import { reactionGroups } from '../../../rules/ruleset.js';
 import { emptyRow } from '../widgets.js';
 import { isLibraryDraft } from '../../library.js';
-import { libSaveBtn } from '../cards.js';
+import { libSaveBtn, reactionSign } from '../cards.js';
 
 
 const groupChip = (g, gi) => `
@@ -12,8 +12,11 @@ const groupChip = (g, gi) => `
                     <button class="menu_button gs-delgroup" title="Remove group">✕</button>
                   </span>`;
 
+// green (positive) or red (negative) outlined like a trait, by its modifiers added up
+const signCls = (r) => { const s = reactionSign(r); return s > 0 ? ' gs-react-positive' : s < 0 ? ' gs-react-negative' : ''; };
+
 const reactionRow = (lib) => (r, i) => `
-              <div class="gs-reaction" data-i="${i}">
+              <div class="gs-reaction${signCls(r)}" data-i="${i}">
                 <div class="gs-row">
                   <input class="text_pole gs-f" data-list="reactions" data-field="name" value="${esc(r.name)}" placeholder="Source, e.g. Friendly face">
                   <input class="text_pole gs-f gs-effect" data-list="reactions" data-field="effect" value="${esc(r.effect || '')}" placeholder="Notes (sent to the AI)">
@@ -24,9 +27,13 @@ const reactionRow = (lib) => (r, i) => `
                 <div class="gs-groups">${(r.groups || []).map(groupChip).join('')}</div>
               </div>`;
 
-export const reactions = (data) => `
+/** The reaction modifiers the attributes give by themselves (rules.attrReaction): "Personality 1: -20 (everyone)". */
+export const attrReactionLine = (c) => (c?.attrReactions || []).map(x => `${esc(x.label)} ${esc(x.value)}: ${x.mod > 0 ? '+' : ''}${esc(x.mod)} (everyone)`).join(' · ');
+
+export const reactions = (data, c = null) => `
           <section>
             <h5>Reaction modifiers</h5>
+            <div class="gs-dim gs-small" data-calc="attr-reactions" title="From the attributes themselves">${attrReactionLine(c)}</div>
             ${data.reactions.map(reactionRow(isLibraryDraft(data))).join('') || emptyRow('None.')}
             <datalist id="gs-who">${reactionGroups().map(x => `<option>${x}</option>`).join('')}</datalist>
             <button class="menu_button gs-add" data-list="reactions" title="A new reaction modifier, made here">+ Create reaction modifier</button>

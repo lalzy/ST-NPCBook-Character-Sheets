@@ -35,6 +35,7 @@ src/
     worn.js                   armorSlots, wearable, wornOf, setWorn (the Inventory tab's paperdoll armor; held.js has the hands)
     requires.js               parseRequires, requiresText, isEarnable (requirement blocks ↔ the `requires` text; non-earnable traits)
     advance.js                checkRequires / canTake (library entries' Requires), applyPatch (Sheet API v2 batch)
+    race.js                   setRace / raceRows / raceNamed / isRaceRow (a race's rows on a sheet: free at creation, locked; its new skills start at skillBase, and ui/sheet/mutations.js setListField keeps them there or above); hasArms (a race with noArms: true has no unarmed attacks); formSheet (a copy of the sheet as another race: same attributes and own skills, no traits, abilities or equipment)
   chat/
     generation.js             per-chat "generate sheets for new NPCs" choice + change listeners
   integrations/
@@ -56,7 +57,8 @@ src/
       requirements.js         requirement blocks (Required skill / attribute / trait / ability) of skills, traits and abilities
       rowBlocks.js            trait / skill blocks (Set as negative, Non-earnable, Effect, Stat increase / decrease)
       guard.js                prerequisite checks, and the creation budget on New character drafts (creationDrafts)
-      creation.js             the New character window: the sheet's editor on a blank draft, budget + Exchange, Create character
+      creation.js             the New character window: race picker, the sheet's editor on a blank draft, budget + Exchange, Create character
+      raceEditor.js           the races library's editor (one race: its fields, and its traits / skills / abilities as sheet sections)
       viewOnly.js             view-only sheets (Progression on, allowSheetEdits off): applyViewOnly after each draw / refresh
       inventoryTab.js         the Inventory scene tab: Equipped (paperdoll) | Inventory (filter, sort, +), item pop-up
       pending.js              [+] blocks added but not filled in yet (UI state)
@@ -101,9 +103,10 @@ Stored by NPC Book under the extension id `EXT_ID` (card: `template.ext[EXT_ID]`
   version: 1,
   enabled: false,          // only enabled sheets are sent / rollable
   created: false,          // made (New character window, or the AI): switched off it shows Enable sheet, not New character sheet
+  race: '',                // the race's name (races library), set in the New character window / by the AI; locked after (engine/race.js)
   attrs: { [attribute key]: value },   // keys from rules.attributes
   sec: { [secondary key]: steps },   // each a number of steps from its base
-  traits:    [{ name, effect }]
+  traits:    [{ name, effect }]   // rows a race put on the sheet (traits, skills, abilities) have race: '<race name>': free at creation, can't be removed
   skills:    [{ name, attr, level, color? }],  // color: an outline (#rrggbb; abilities too); level: the number typed in ('' = none); attr: an attribute or secondary key, a label only
   equipment: [{ name, qty, weight, value, category, stat, skill, effect }],  // weight and value per item
   abilities: [{ name, kind, use, fx, aim, skill, damage, stat, mod, duration, resist, range, cost, effect }],
@@ -147,6 +150,7 @@ Accepted shapes:
 - `skills`: `[name, attr, level]`, `[name, level]`, `{ name, attr, level }`, or `{ "Name": level }` (with more than three items the last one is the level). Unknown attr → the default attribute.
 - `traits`: `[name, note]`, `{ name, effect }`, or a bare string (number items are ignored).
 - `equipment`: a string, or `{ name, qty, weight, value, category, damage | stat, armor, skill, use, range, reach, ammo, hands, held, effect, effects }`. First the items library is searched by name (`src/library/match.js`: all words of a library name in the LLM's name, longest wins); a match gives the library item with the LLM's name, qty and effects. Otherwise blocks are made: an attack is `ranged` when `use` says so, or it has a `range` or `ammo`, or its category says ranged / bow / sling / gun / thrown…; `range` (ranged) or `reach` (melee) go on the attack; `ammo` adds a Consumes block. New items go into the items library when that setting is on.
+- `race`: a race of the races library (`raceNamed`, best match) is applied with `setRace`.
 - `effects` (traits, items, abilities): with Combat Mode, only names its effects library has are kept.
 - `abilities`: a match in the abilities library (by name, as for items) is used as it is; else `{ name, kind, use, fx, on | aim, skill, damage | amount, stat, mod, turns | duration, resist, range | reach, fp | cost, effect }`, `[name, kind, use, damage, range, fp]`, or a bare string.
 
@@ -167,8 +171,11 @@ Registered with `registerExtension` (on `window.NPCBook` if present, else on the
 | `personaSheet` | "Character Sheet" tab → `renderSheet` with key `user`. |
 | `sceneXml` | `toXml()` when enabled, `sendXml` on, sheet enabled and not blank. |
 | `instructions` | Adds `newNpcRule()` when enabled, `autoCreate` and generation is on for the chat. |
-| `fromTracker` | `sheetFromLLM(entry.sheet ?? entry[EXT_ID])` when enabled and generation is on for the chat. |
+| `fromTracker` | `sheetFromLLM(entry.sheet ?? entry[EXT_ID])` when enabled and generation is on for the chat; without a `race` in the sheet, the new card's Identity race (`raceNamed`). |
+| `lockedTraits` | (NPC Book API 20) `{ race }` while the sheet is on and has a race; a chat NPC without its own sheet that is on uses its card's. `traitLocksChanged()` (Enable switch, New character) calls `refreshTraitLocks`. |
 | `sceneButton` | `fa-users-viewfinder`; `active` = generation on for this chat; click toggles the chat's override. |
+| `sceneTabs` | `overview` (NPC Book API 21 `first: true`, `iconOnly`, `fa-house`) → `renderOverview` (`ui/sheet/overview.js`); `inventory` → `renderInventoryTab`. |
+| `lockedTraitsInState` | `false` (API 21): the race lock isn't repeated on the scene card's State tab; the Overview shows the race. |
 
 ## Roll Dice hooks (`integrations/rollDice`)
 
@@ -184,7 +191,33 @@ Registered with `registerExtension` (on `window.NPCBook` if present, else on the
 The ability's `fx` (Does) is no longer offered. New abilities use `fx: 'none'` and effects. Old rows keep their `fx` (Combat Mode still reads it) and show *Does (older)* with a convert button (`convertOlder`: damage → `damage <dice> damage-<type>`, restore → `heal`/`rest`). Core library spells keep `fx: 'none'` and put their damage in `damage <dice> damage-<school>`.
 
 ## 1.14.0: magic requirements
-`library/core.js`: `MAGIC_TRAIT` ('Magic Capacity'), `SPELL_TIER_SKILL` ({ low: 20, mid: 40, high: 60 }); `school()` skills require `trait: Magic Capacity`; `spell()` rows require `skill: <School> Magic >= <tier>`. New traits Magic Capacity and Immaterial (nature, effect `immaterial`). `store.js` `upgradeCoreEntries` (run once per template from `seedCoreLibraries`, marker `coreUpgrades: ['1.13-magic']`): copies a core entry's `requires` into a stored entry of that name that has none, and moves a stored core spell still in the `fx: damage` form into a `damage <dice> damage-<type>` effect.
+`library/core.js`: `MAGIC_TRAIT` ('Magic Capacity'), `SPELL_TIER_SKILL` ({ 1: 20, 2: 50, 3: 80 }; tiered magic: a spell's notes start *Tier N*); `school()` skills require `trait: Magic Capacity`; `spell()` rows require `skill: <School> Magic >= <tier>`. New traits Magic Capacity and Immaterial (nature, effect `immaterial`). `store.js` `upgradeCoreEntries` (run once per template from `seedCoreLibraries`, marker `coreUpgrades: ['1.13-magic']`): copies a core entry's `requires` into a stored entry of that name that has none, and moves a stored core spell still in the `fx: damage` form into a `damage <dice> damage-<type>` effect.
 
 ## 1.15.0: skill baseline
 `skills.js` `skillBaseLevel(attr, attrVal)` (rules.skillBase, `ATTR` + attributes; null with points or no formula). `advance.js` `changeSkill`: a skill new to the sheet starts there before `levelDelta`. `mutations.js` `startSkillAtBase` (+ Skill, library pick; never on a library draft) and `setListField` (attr change keeps a skill at its baseline). Sheet API: `skillBaseFor(attr, attrs)`, `getRules().skillBase`.
+
+## Transformations
+`window.NPCBookSheet.formCharacter(key, race)` returns the Roll Dice character of an NPC's (or the user's) sheet turned into `race` (`formSheet`, then `entryFor`), or null when there is no sheet or no such race. Combat Mode calls it through its `hooks.form` when a condition with a `race` starts; the sheet keeps no state about the form. v2.9: `formCharacter(key, race, { keepOwn })`: with `keepOwn` it is `setRace` on a copy of the sheet (its own rows stay, `current` dropped) instead of `formSheet`. The Roll Dice character now carries `race` and `level`. `sheetMacros` marks the macros of a `hidden` trait `hidden: true`; `isHiddenRow` (engine/traits.js) is what the traits section and the + Trait picker (`entryLine(kind, r, reveal)`) read.
+
+`window.NPCBookSheet.raceSheet(race)` (v2.3) returns a new sheet (`defaultSheet`, enabled and created, then `setRace`), or null when the races library has no such race. `extId` is `EXT_ID`.
+
+`window.NPCBookSheet.creatureSheet(build)` (v2.8, `src/engine/creature.js`) starts from `raceSheet(build.race)` and puts the build on: `level`, `attrs` (scores), `sec` (secondary steps), `traits` / `abilities` / `reactions` / `items` (a library name is the library row via `libraryRow`; an object is merged over the library row of its name; a row of the same name as one already there replaces it, and a race row keeps its `race` mark), `skills` (`{ name: level }`, a race skill takes the level), then `linkAttackSkills` and `setHeld(build.held)`. null when the races library has no such race. Combat Mode seeds its template creatures (the Core Bestiary) with it.
+- A race entry may have `noArms: true` (beasts, elementals without hands): `combatActions` then lists no unarmed attacks.
+
+## Overview tab (Sheet API v2.4)
+`ui/sheet/overview.js` draws the scene cards' Overview: New character sheet (no sheet), the Enable switch (made, off), or the race and the registered sections. `window.NPCBookSheet.registerOverview({ id, label, order, render(host, ctx) })` adds a section (same id: replaced; lower `order` first), `unregisterOverview(id)` removes it. `ctx`: `{ kind: 'char' | 'user', id, key, name }`. A section stores its own extension's data. A new character and the Enable switch are stored at once (`setExtData` in the card's scope, `npcbooksheet:changed` source `ui`). On `npcbooksheet:changed` with source `api` for that character, the card's draft takes the stored sheet (so the card's Save doesn't undo a level-up); the listener goes with the host.
+
+## LLM-Assist (New character window)
+The wand calls SillyTavern `generateRaw(assistPrompt(info, races))` (`integrations/npcBook/prompt.js`): the `newNpcRule()` sheet format plus `"race"` (every race of the races library, creatures marked). `info` is `characterInfo(key)` (`register.js`: your persona's name and description, or the NPC card without its `ext`) and the idea line. `assistAnswer(text)` takes the JSON object (or its `sheet`); `sheetFromLLM` builds the draft. An LLM-made draft skips `checkCreation` and the non-earnable check on Create.
+
+## The character's level (Sheet API v2.5)
+The sheet owns the level: `level` in the sheet data (`defaultSheet`: `rules.levels.start`, else 1; `normalizeSheet`: a whole number, 0 or more). `compute()` returns it as `level` and puts `Level` / `LEVEL` into the formula variables (secondary stats, resources) and `levelVars(sheet)` into the trait-stat parser (`parseTraitStats(text, vars)`: `"Health +1 per Level"`). `unmetRequires` reads `Level` from the sheet unless `vars` gives one. `applyPatch` takes `level` (set). The Overview draws a level field when the rules have `levels`. NPC Book - Progression reads `getComputed(key).level` and sends `{ level }` with a level-up.
+
+## Sections and faded picks (batch 8)
+`sectionsOf(rows, order)` (rules/ruleset.js) sorts rows by `category`; `traitSections` and `abilitySections` use the rules' `traitCategories` / `abilityCategories`. `ui/library.js` `pickFromLibrary` lists every entry except non-earnable traits (`noEarn`, unless on the sheet); `whyNot(row)` (a trait lock, the unmet requirements' `need`) fades a row (`gs-libunmet`) and replaces its Add button. Rows sort addable → on the sheet → faded, then by name (batch 9). `unmetRequires` also reads `"N of: a | b | c"`.
+
+## Descriptions and Playmode (batch 10)
+`ui/sheet/description.js`: a row's `description` (flavor text) — `descBlock` / `descAddButton` ([+] Description on traits and skills via `rowBlocks`, on abilities via `abilityEditor`; items use the inventory's optional fields), `cardSummary(row, summary)` (closed cards: the description while `settings().showDescriptions`), `descLine` (the pickers, `ui/library.js`), `descToggle` + `bindDescriptions`. Nothing in `engine/` reads it, so it never reaches the XML, the combat rows or the LLM.
+`ui/sheet/viewOnly.js`: `playmode()` (Progression on and the setting `playmode`, default on), `playmodeBlock(what)` (the reason, or ''), `viewOnly(data)`. Playmode blocks new library entries (`editLibraryEntry(kind, null)`: the library window's New, Sheet API `openCreator`), and edits on sheets (view only; `KEEP` leaves rolls, cards, the Descriptions toggle and **+ Item** working). Sheet API v2.6 `playmode()`.
+
+Batch 11: `applyViewOnly` hides what it turns off instead of greying it out: every button it disables gets `.gs-pm-hide` (style.css: `display: none !important`), and so does a `.gs-addblocks` / `.gs-optadds` row left with nothing usable. Fields stay, read-only, since they show the values. The library window takes `canCreate()` (shared `ui/libraryWindow.js`, LW_VERSION 3): false hides **New** (`libraryOptions` passes `!playmode()`). The Inventory tab leaves out **Create new item** while `viewOnly(data)`. The sheet no longer registers NPC Book's `newNpcBlocked`: NPCs are never blocked by Playmode. `creationLocked(data)` (Playmode and a New character window draft): `applyViewOnly` then runs `applyCreationLock` instead: the `MAKE` buttons (+ Create …, presets, row-block / effect / requirement / item-block adders and removers, save-to-library) are hidden and a row's fields read-only, except a skill's level stepper, an item's quantity and the Description. The `.gs-add` / `.gs-additem` handlers refuse too.

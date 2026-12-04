@@ -55,9 +55,12 @@ function paramField(widget, p, k, i, val, data) {
         case 'dice': return `<input ${a} value="${esc(val)}" placeholder="${esc(p)}: 1d8+2 / 3">`;
         case 'number': return `<input ${a} type="number" value="${esc(val)}" placeholder="${esc(p)}">`;
         case 'damageType': {
+            // a type is written by its effect's name (damage-poison) or its type word (poison: resist poison, the races'
+            // and traits' own way): either one is that option
             const ch = damageTypeChoices();
-            const known = !val || ch.some(c => c.value.toLowerCase() === String(val).toLowerCase());
-            return `<select ${a}><option value="">— ${esc(p)} —</option>${ch.map(c => opt(c.value, c.label, val)).join('')}${known ? '' : opt(val, `${val} (not in the library)`, val)}</select>`;
+            const v = String(val ?? '').toLowerCase();
+            const hit = ch.find(c => c.value.toLowerCase() === v || c.label.toLowerCase() === v);
+            return `<select ${a}><option value="">— ${esc(p)} —</option>${ch.map(c => opt(c.value, c.label, hit ? hit.value : val)).join('')}${!val || hit ? '' : opt(val, `${val} (not in the library)`, val)}</select>`;
         }
         case 'attribute': return `<select ${a}><option value="">— ${esc(p)} —</option>${attrKeys().map(x => opt(x, statLabel(x), val)).join('')}</select>`;
         case 'skill': {

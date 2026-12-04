@@ -17,6 +17,6 @@ test('Core rules normalize to themselves: attributes, secondaries, roles, Fatigu
     assert.deepEqual(r.resources, [{ name: 'Fatigue', max: 'Fatigue' }]);
     assert.equal(r.skillExample, 45);
     assert.ok(r.skillHint.includes('never the attribute'));
-    assert.deepEqual([r.skillBase, r.skillRollBonus], ['20', '(ATTR - 5) * 5']);
+    assert.deepEqual([r.skillBase, r.skillRollBonus, r.attrReaction], ['5', '(ATTR - 5) * 5 - 10 * max(0, 3 - ATTR)', '-10 * max(0, 3 - ATTR)']);
     assert.deepEqual(r.itemPresets, []);
 });

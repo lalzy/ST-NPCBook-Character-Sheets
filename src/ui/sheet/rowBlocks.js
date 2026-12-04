@@ -6,6 +6,16 @@
 import { attrKeys, secondaryList, statLabel } from '../../engine/index.js';
 import { esc } from '../../utils/html.js';
 import { effectBlocks, effectAddButton } from './effectBlocks.js';
+import { enforcing, tell } from './guard.js';
+import { descBlock, descAddButton } from './description.js';
+
+/**
+ * Character creation (the New character window's draft): what a row is by rule (negative or positive, its stat changes
+ * and roll modifiers) is as its library entry has it. Changing it there would make points out of nothing (a positive
+ * trait set as negative gives a trait back; a Stat increase adds an attribute point for free), so it is shown, not edited.
+ */
+const BUDGET_BLOCKS = ['negative', 'up', 'down', 'rollup', 'rolldown', 'stat', 'roll'];
+const lockedMsg = 'Character creation: a trait\'s negative mark, stat changes and roll modifiers come from its library entry and can\'t be changed here. Change them on the sheet once the character is made.';
 
 
 /** "Body +3; Health -1" → [{ label, amount }] (parts that don't read are kept as label with amount 0). */
@@ -35,8 +45,11 @@ const opt = (v, sel) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''
 
 /** The blocks and [+] buttons of one row (`list`: 'traits' | 'skills'). */
 export function rowBlocks(data, list, row, { negative = false } = {}) {
-    const out = [];
-    if (negative && row.kind === 'negative') out.push(`<div class="gs-rblock gs-rb-neg"><span>Negative</span><button class="menu_button gs-rbdel" data-type="negative" title="Remove: the ${list === 'traits' ? 'trait' : 'row'} is positive again">✕</button></div>`);
+    const out = [descBlock(list, row)];
+    const locked = enforcing(data);
+    const off = locked ? ' disabled' : '';
+    const del = (type, title, k = null) => (locked ? '' : `<button class="menu_button gs-rbdel" data-type="${type}"${k === null ? '' : ` data-k="${k}"`} title="${title}">✕</button>`);
+    if (negative && row.kind === 'negative') out.push(`<div class="gs-rblock gs-rb-neg"><span>Negative</span>${del('negative', `Remove: the ${list === 'traits' ? 'trait' : 'row'} is positive again`)}</div>`);
     if (negative && row.noEarn === true) out.push(`<div class="gs-rblock gs-rb-noearn"><span>Non-earnable</span><small class="gs-dim">Not offered on a level-up. Add it by hand (or the AI does, e.g. becoming a skeleton).</small><button class="menu_button gs-rbdel" data-type="noearn" title="Remove: the trait can be earned again">✕</button></div>`);
     out.push(effectBlocks(row, { data, withAdd: false }));
     // penalties from items it scales (an armored veteran: "Athletics x0.5; Stealth x0.5"), from the library
@@ -50,21 +63,21 @@ export function rowBlocks(data, list, row, { negative = false } = {}) {
         statParts(row.rollMods).forEach((p, k) => {
             const up = !isDown(p.amount);
             out.push(`<div class="gs-rblock gs-rb-${up ? 'up' : 'down'}"><span>Roll ${up ? 'bonus' : 'penalty'}</span>
-            <select class="text_pole gs-rbroll" data-k="${k}" data-part="label" title="The roll it changes">${rc.includes(p.label) ? '' : opt(p.label, p.label)}${rc.map(c => opt(c, p.label)).join('')}</select>
-            <b>${up ? '+' : '−'}</b><input class="text_pole gs-rbroll gs-num" type="number" min="0" data-k="${k}" data-part="amount" value="${esc(Math.abs(p.amount))}" title="Added to the roll's number (its chance to succeed), not to the stat">
-            <button class="menu_button gs-rbdel" data-type="roll" data-k="${k}" title="Remove">✕</button></div>`);
+            <select class="text_pole gs-rbroll" data-k="${k}" data-part="label" title="The roll it changes"${off}>${rc.includes(p.label) ? '' : opt(p.label, p.label)}${rc.map(c => opt(c, p.label)).join('')}</select>
+            <b>${up ? '+' : '−'}</b><input class="text_pole gs-rbroll gs-num" type="number" min="0" data-k="${k}" data-part="amount" value="${esc(Math.abs(p.amount))}" title="Added to the roll's number (its chance to succeed), not to the stat"${off}>
+            ${del('roll', 'Remove', k)}</div>`);
         });
     }
     if (list !== 'skills') statParts(row.stats).forEach((p, k) => {
         const up = !isDown(p.amount);
         out.push(`<div class="gs-rblock gs-rb-${up ? 'up' : 'down'}"><span>Stat ${up ? 'increase' : 'decrease'}</span>
-            <select class="text_pole gs-rbstat" data-k="${k}" data-part="label">${choices.includes(p.label) ? '' : opt(p.label, p.label)}${choices.map(c => opt(c, p.label)).join('')}</select>
-            <b>${up ? '+' : '−'}</b><input class="text_pole gs-rbstat gs-num" type="number" min="0" data-k="${k}" data-part="amount" value="${esc(Math.abs(p.amount))}">
-            <button class="menu_button gs-rbdel" data-type="stat" data-k="${k}" title="Remove">✕</button></div>`);
+            <select class="text_pole gs-rbstat" data-k="${k}" data-part="label"${off}>${choices.includes(p.label) ? '' : opt(p.label, p.label)}${choices.map(c => opt(c, p.label)).join('')}</select>
+            <b>${up ? '+' : '−'}</b><input class="text_pole gs-rbstat gs-num" type="number" min="0" data-k="${k}" data-part="amount" value="${esc(Math.abs(p.amount))}"${off}>
+            ${del('stat', 'Remove', k)}</div>`);
     });
-    const add = (type, label, title) => `<button class="menu_button gs-rbadd" data-type="${type}" title="${esc(title)}">+ ${label}</button>`;
+    const add = (type, label, title) => (locked && BUDGET_BLOCKS.includes(type) ? '' : `<button class="menu_button gs-rbadd" data-type="${type}" title="${esc(title)}">+ ${label}</button>`);
     return `<div class="gs-rblocks" data-list="${list}">${out.join('')}
-        <div class="gs-addblocks">${negative && row.kind !== 'negative' ? add('negative', 'Set as negative', 'Without it the trait is positive') : ''}${negative && row.noEarn !== true ? add('noearn', 'Non-earnable', 'A level-up can never give it (e.g. Undead); it can still be added by hand') : ''}${effectAddButton()}${list === 'skills'
+        <div class="gs-addblocks">${descAddButton(list, row)}${negative && row.kind !== 'negative' ? add('negative', 'Set as negative', 'Without it the trait is positive') : ''}${negative && row.noEarn !== true ? add('noearn', 'Non-earnable', 'A level-up can never give it (e.g. Undead); it can still be added by hand') : ''}${effectAddButton()}${list === 'skills'
             ? `${row.color ? '' : add('color', 'Color', 'An outline in this color around its card, to tell it apart (Fire Magic red…)')}${add('rollup', 'Roll bonus', 'A roll it makes more likely to succeed (Body, Climbing, Dodge…): the stat itself stays as it is')}${add('rolldown', 'Roll penalty', 'A roll it makes less likely to succeed')}`
             : `${add('up', 'Stat increase', 'A stat it raises, always on')}${add('down', 'Stat decrease', 'A stat it lowers, always on')}`}</div></div>`;
 }
@@ -81,6 +94,7 @@ export function bindRowBlocks(host, data, draw) {
         const row = rowOf(e.currentTarget);
         if (!row) return;
         const type = $(e.currentTarget).data('type');
+        if (enforcing(data) && BUDGET_BLOCKS.includes(type)) { tell(lockedMsg); return; }
         if (type === 'negative') row.kind = 'negative';
         if (type === 'noearn') row.noEarn = true;
         if (type === 'color') row.color = '#888888';
@@ -102,6 +116,7 @@ export function bindRowBlocks(host, data, draw) {
         if (!row) return;
         const type = $(e.currentTarget).data('type');
         const k = Number($(e.currentTarget).data('k'));
+        if (enforcing(data) && BUDGET_BLOCKS.includes(type)) { tell(lockedMsg); return; }
         if (type === 'negative') row.kind = '';
         if (type === 'noearn') delete row.noEarn;
         if (type === 'penalties') delete row.penalties;
@@ -119,6 +134,7 @@ export function bindRowBlocks(host, data, draw) {
     host.on('change.gs', '.gs-rbroll', (e) => {
         const row = rowOf(e.target);
         if (!row) return;
+        if (enforcing(data)) { tell(lockedMsg); draw(); return; }
         const k = Number($(e.target).data('k'));
         const p = statParts(row.rollMods);
         if (!p[k]) return;
@@ -130,6 +146,7 @@ export function bindRowBlocks(host, data, draw) {
     host.on('change.gs', '.gs-rbstat', (e) => {
         const row = rowOf(e.target);
         if (!row) return;
+        if (enforcing(data)) { tell(lockedMsg); draw(); return; }
         const k = Number($(e.target).data('k'));
         const p = statParts(row.stats);
         if (!p[k]) return;

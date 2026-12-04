@@ -7,8 +7,9 @@ import { emptyRow } from '../widgets.js';
 import { effectsDatalist } from '../effectsPicker.js';
 import { isLibraryDraft } from '../../library.js';
 import { abilityLevelLabel } from '../labels.js';
-import { isOpen, cardToggle, cardLine, libSaveBtn, outline } from '../cards.js';
+import { isOpen, cardToggle, cardLine, libSaveBtn, outline, delBtn } from '../cards.js';
 import { abilityEditor, USE_LABEL, HITS_LABEL, SAVE_LABEL, AIM_LABEL } from '../abilityEditor.js';
+import { cardSummary } from '../description.js';
 
 export { USE_LABEL, HITS_LABEL, SAVE_LABEL, AIM_LABEL };
 
@@ -22,16 +23,24 @@ const rollAbilityBtn = (a, lib) => (!lib && rollDice() && String(a.name || '').t
 const bindRow = (f) => `class="text_pole gs-f" data-list="abilities" data-field="${f}"`;
 
 const abilityRow = (data) => (a, i) => {
+    // an ability a trait brings (its grants): shown, rollable, not edited here (it comes and goes with the trait)
+    if (a.grantedBy) {
+        const sum = [a.kind, a.effects, Number(a.cost) ? `${a.cost} ${a.resource || ''}`.trim() : ''].map(x => String(x || '').trim()).filter(Boolean).join(' · ');
+        return `
+              <div class="gs-ability gs-card gs-closed${outline(a).cls}"${outline(a).style}>
+                ${cardLine({ name: a.name, placeholder: '', summary: cardSummary(a, esc(sum)), right: `<span class="gs-level">${abilityLevelLabel(a)}</span>`, buttons: `${rollAbilityBtn(a, false)}<span class="gs-racelock" title="Comes with the trait ${esc(a.grantedBy)}"><i class="fa-solid fa-lock"></i> ${esc(a.grantedBy)}</span>` })}
+              </div>`;
+    }
     const raw = data.abilities[i] || {};
     const lib = isLibraryDraft(data);
     const pools = resourceNames().map(r => [r, r]);
-    const del = '<button class="menu_button gs-del" data-list="abilities" title="Remove">✕</button>';
+    const del = delBtn('abilities', raw);
     if (!lib && !isOpen(raw)) {
         const sum = [raw.kind, raw.effects || (raw.fx && raw.fx !== 'none' ? raw.fx : ''), Number(raw.cost) ? `${raw.cost} ${raw.resource || ''}`.trim() : '', Number(raw.castTime) > 1 ? `${raw.castTime} turns` : '']
             .map(x => String(x || '').trim()).filter(Boolean).join(' · ');
         return `
               <div class="gs-ability gs-card gs-closed${outline(raw).cls}" data-i="${i}"${outline(raw).style}>
-                ${cardLine({ name: raw.name, placeholder: 'New ability', summary: esc(sum), right: `<span class="gs-level">${abilityLevelLabel(a)}</span>`, buttons: `${rollAbilityBtn(a, lib)}${libSaveBtn('abilities', raw)}${del}` })}
+                ${cardLine({ name: raw.name, placeholder: 'New ability', summary: cardSummary(raw, esc(sum)), right: `<span class="gs-level">${abilityLevelLabel(a)}</span>`, buttons: `${rollAbilityBtn(a, lib)}${libSaveBtn('abilities', raw)}${del}` })}
               </div>`;
     }
     const buttons = `${lib ? '' : cardToggle(true)}${rollAbilityBtn(a, lib)}${lib ? '' : libSaveBtn('abilities', raw)}${del}`;

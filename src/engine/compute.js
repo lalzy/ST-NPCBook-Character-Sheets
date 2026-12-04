@@ -1,5 +1,6 @@
 // Derive every computed value of a sheet from the user's rules config (secondary stats, encumbrance, skills).
-import { traitMods, penaltyScales, scalePenalties } from './traits.js';
+import { traitMods, penaltyScales, scalePenalties, traitSets, grantedAbilities } from './traits.js';
+import { unmetRequires } from './advance.js';
 import { attrKeys, role, defaultAttr, rules, attrBase, secondaryList, skillAttrs, skillsUsePoints, defenseList, statLabel as statLabelOf } from '../rules/ruleset.js';
 import { relativeLevel, skillRollBonus } from './skills.js';
 import { evalFormula } from '../rules/formula.js';
@@ -29,7 +30,7 @@ export function hpRollInfo(rolls, perValue) {
 }
 
 /** Secondary values in list order; each base formula sees the attributes and the secondaries before it. */
-function secondaryValues(a, sec, hpRolls, mods = []) {
+function secondaryValues(a, sec, hpRolls, mods = [], sets = {}) {
     const vars = { ...a };
     const v = {};
     const bases = {};
@@ -38,6 +39,8 @@ function secondaryValues(a, sec, hpRolls, mods = []) {
         if (per && vars[per] !== undefined) vars.HPRolls = hpRollInfo(hpRolls, vars[per])?.total ?? 0;
         bases[x.key] = evalFormula(x.base, vars, 0);
         v[x.key] = bases[x.key] + x.step * num(sec[x.key]) + modSum(mods, `sec:${x.key}`);
+        // a trait's set value ("Move = 0") replaces it
+        if (`sec:${x.key}` in sets) v[x.key] = sets[`sec:${x.key}`];
         vars[x.key] = v[x.key];
     }
     const lift = basicLift(vars);
@@ -111,20 +114,38 @@ function computeItemAbilities(equipment, skills, attrVal, thrust, swing) {
 }
 
 /** All computed values for a sheet. Values the rules don't define are null. */
+/** rules.attrReaction for each attribute: [{ attr, label, value, mod }], only the ones that aren't 0. */
+export function attrReactionsOf(attrs) {
+    const f = rules().attrReaction;
+    if (!f) return [];
+    return attrKeys().map(k => {
+        const mod = Math.floor(evalFormula(f, { ...attrs, ATTR: Number(attrs?.[k]) }, 0) ?? 0);
+        return { attr: k, label: statLabelOf(k), value: Number(attrs?.[k]), mod };
+    }).filter(x => x.mod);
+}
+
+/** The character's level as formula names (Level, LEVEL): trait stats ("Health +1 per Level"), requirements, formulas. */
+export const levelVars = (sh) => ({ Level: sh.level, LEVEL: sh.level });
+
 export function compute(sheet) {
     const sh = normalizeSheet(sheet);
     const base = attrBase();
     // item Modifier blocks and trait stats (attributes, secondary stats, skills, defenses…)
     // item penalties scaled by trait / skill `penalties` (an armored veteran)
-    const mods = [...scalePenalties(activeMods(sh.equipment), penaltyScales(sh.traits, sh.skills)), ...traitMods(sh.traits, sh.skills)];
-    const a = Object.fromEntries(attrKeys().map(k => [k, num(sh.attrs[k], base) + modSum(mods, `attr:${k}`)]));
-    const { v, bases, vars, lift } = secondaryValues(a, sh.sec, sh.hpRolls, mods);
+    const mods = [...scalePenalties(activeMods(sh.equipment), penaltyScales(sh.traits, sh.skills)), ...traitMods(sh.traits, sh.skills, sh.reactions, levelVars(sh))];
+    // a trait's set value ("Mind = 1": madness) replaces the attribute after every modifier
+    const sets = traitSets(sh.traits);
+    const a = Object.fromEntries(attrKeys().map(k => [k, `attr:${k}` in sets ? sets[`attr:${k}`] : num(sh.attrs[k], base) + modSum(mods, `attr:${k}`)]));
+    const { v, bases, vars, lift } = secondaryValues({ ...levelVars(sh), ...a }, sh.sec, sh.hpRolls, mods, sets);
     const dmg = damage(a[role('damage')]);
     const e = encumbrance(sh.equipment, v, vars, lift);
     const gear = gearBonuses(sh);
     const attrVal = vars;
     const skills = computeSkills(sh.skills, attrVal, mods);
-    const abilities = computeAbilities(sh.abilities, skills, attrVal, dmg.thrust, dmg.swing);
+    // the sheet's own abilities, then those its traits bring (grants: after them, so the rows keep their places)
+    // a granted ability with its own requirements comes only while they are met
+    const grantOk = (req) => !unmetRequires(sh, req, {}, true, { attrVal, skills, level: sh.level }).length;
+    const abilities = computeAbilities([...sh.abilities, ...grantedAbilities(sh.traits, sh.abilities, grantOk)], skills, attrVal, dmg.thrust, dmg.swing);
     const itemAbilities = computeItemAbilities(sh.equipment, skills, attrVal, dmg.thrust, dmg.swing);
     // the rules' self and passive defenses: one number each (weapon and shield defenses are worked out per item in combat.js)
     const defVars = { ...vars, armor: totalDR(sh) };
@@ -140,8 +161,11 @@ export function compute(sheet) {
         ? rules().resources.map(x => ({ name: x.name, max: Math.max(0, Math.floor(evalFormula(x.max, vars, 0) ?? 0)) }))
         : (role('stamina') && v[role('stamina')] !== undefined ? [{ name: statLabelOf(role('stamina')), max: v[role('stamina')] }] : []);
 
+    // the reaction modifiers the attributes give by themselves (rules.attrReaction): Personality 1 → -20 from everyone
+    const attrReactions = attrReactionsOf(a);
+
     return {
-        attrs: a, values: v, bases, lift, attrVal, thrust: dmg.thrust, swing: dmg.swing,
+        level: sh.level, attrs: a, values: v, bases, lift, attrVal, thrust: dmg.thrust, swing: dmg.swing, attrReactions,
         carried: Math.round(e.carried * 100) / 100, totalValue: e.totalValue,
         encumbrance: e.overloaded ? 'Overloaded' : e.enc ? e.enc.name : '—',
         encIndex: e.encIdx, move: e.move, defenses, defenseMod: e.defenseMod, ac, gear,

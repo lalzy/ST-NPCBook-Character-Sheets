@@ -4,6 +4,7 @@ import { fmt } from '../../utils/number.js';
 import { abilityLevelLabel, inventoryLabel, encumbranceLine } from './labels.js';
 import { rollBtn, skillRollCell } from './widgets.js';
 import { hpRollLine } from './sections/secondary.js';
+import { attrReactionLine } from './sections/reactions.js';
 import { budgetLine, applyBudgetState } from './guard.js';
 import { applyViewOnly } from './viewOnly.js';
 
@@ -23,6 +24,7 @@ export function refreshComputed(host, data) {
     c.skills.forEach((s, i) => set(`skill-${i}`, skillRollCell(s)));
     c.abilities.forEach((a, i) => set(`ability-${i}`, abilityLevelLabel(a)));
     set('hprolls', hpRollLine(c));
+    set('attr-reactions', attrReactionLine(c));
     set('inv', inventoryLabel(c));
     set('encline', encumbranceLine(c));
     host.find('.gs-budget').replaceWith(budgetLine(data));

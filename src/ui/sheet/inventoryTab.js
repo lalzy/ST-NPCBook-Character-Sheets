@@ -19,6 +19,7 @@ import { inventoryLabel } from './labels.js';
 import { bindSheetEvents } from './events.js';
 import { addItem } from './mutations.js';
 import { pickFromLibrary } from '../library.js';
+import { viewOnly } from './viewOnly.js';
 
 const opt = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`;
 const HAND = { primary: 'hand:primary', off: 'hand:off' };
@@ -124,6 +125,8 @@ export function renderInventoryTab(host, data, who = { prefix: '', key: 'user' }
               </div>`;
         };
         const shown = shownItems(sh, filter, sort);
+        // Playmode: nothing new by hand, so no Create new item (items from the library still go in)
+        const noNew = viewOnly(data);
         const presets = [...rules().itemPresets.map((p, k) => `<button class="menu_button gs-inv-new" data-rulepreset="${k}">+ ${esc(p.name)}</button>`),
             ...Object.entries(ITEM_PRESETS).map(([k, p]) => `<button class="menu_button gs-inv-new" data-preset="${k}">+ ${esc(p.label)}</button>`)];
         host.html(`
@@ -143,8 +146,8 @@ export function renderInventoryTab(host, data, who = { prefix: '', key: 'user' }
                 <button class="menu_button gs-inv-add${adding ? ' active' : ''}" title="Add an item"><i class="fa-solid fa-plus"></i></button>
               </div>
               ${adding ? `<div class="gs-inv-addmenu">
-                  <button class="menu_button gs-inv-create${creating ? ' active' : ''}" aria-expanded="${creating}"><i class="fa-solid fa-hammer"></i> Create new item</button>
-                  ${creating ? `<div class="gs-addblocks gs-inv-presets">${presets.join('')}</div>` : ''}
+                  ${noNew ? '' : `<button class="menu_button gs-inv-create${creating ? ' active' : ''}" aria-expanded="${creating}"><i class="fa-solid fa-hammer"></i> Create new item</button>
+                  ${creating ? `<div class="gs-addblocks gs-inv-presets">${presets.join('')}</div>` : ''}`}
                   <button class="menu_button gs-inv-lib"><i class="fa-solid fa-plus"></i> Add item <span class="gs-dim">(from library)</span></button>
                 </div>` : ''}
               <div class="gs-invgrid">${shown.map(tile).join('') || `<div class="gs-dim">${sh.equipment.length ? 'Nothing in this category.' : 'Empty. Add an item with +.'}</div>`}</div>
@@ -183,6 +186,7 @@ export function renderInventoryTab(host, data, who = { prefix: '', key: 'user' }
         draw();
     });
     host.on('click.gseq', '.gs-inv-new', async (e) => {
+        if (viewOnly(data)) return;
         if (!Array.isArray(data.equipment)) data.equipment = [];
         const el = $(e.currentTarget);
         const rp = el.data('rulepreset');

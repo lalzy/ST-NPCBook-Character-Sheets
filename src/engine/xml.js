@@ -160,8 +160,10 @@ function abilitiesXml(c) {
         .map(a => `  <${xmlName(a.name, 'ability')} ${abilityAttrs(a)}/>`));
 }
 
-function reactionsXml(sh) {
-    const reactions = sh.reactions.filter(r => String(r.name || '').trim() && (r.groups || []).some(g => String(g.who || '').trim()));
+function reactionsXml(sh, c) {
+    // the attributes' own (rules.attrReaction: a very low Personality…) come first, from everyone
+    const fromAttrs = (c.attrReactions || []).map(x => ({ name: `${x.label} ${x.value}`, effect: '', groups: [{ who: 'everyone', mod: x.mod }] }));
+    const reactions = [...fromAttrs, ...sh.reactions.filter(r => String(r.name || '').trim() && (r.groups || []).some(g => String(g.who || '').trim()))];
     return block('reaction_modifiers', reactions.map(r => {
         const g = (r.groups || []).filter(x => String(x.who || '').trim())
             .map(x => `${xmlName(x.who, 'others')}="${qa(signed(num(x.mod)))}"`).join(' ');
@@ -174,11 +176,12 @@ export function toXml(sheet) {
     const sh = normalizeSheet(sheet);
     const c = compute(sh);
     return [
+        ...(sh.race ? [`<race>${qa(sh.race)}</race>`] : []),
         ...statsXml(c),
         ...traitsXml(sh),
         ...skillsXml(c),
         ...equipmentXml(sh, c),
         ...abilitiesXml(c),
-        ...reactionsXml(sh),
+        ...reactionsXml(sh, c),
     ].join('\n');
 }

@@ -8,8 +8,10 @@ export const TITLE = 'NPC Book - Character Sheet';
 
 /** New installs start with None (Settings → Rules: make or import your own template). */
 // rules: only the active template's id is stored (rulesTemplates); the rules are read by it (core/context.js activeRules)
-// allowSheetEdits: with NPC Book - Progression on, sheets can be changed by hand (off: view only; level-ups change them)
-export const DEFAULTS = { enabled: true, sendXml: true, generateForNew: true, allowSheetEdits: false };
+// playmode: with NPC Book - Progression on, sheets are view only (level-ups change them) and nothing new is made by hand:
+// no new rows or library entries (see ui/sheet/viewOnly.js). NPCs are not Playmode's: they can always be added and removed. Off: sheets can be changed by hand.
+// showDescriptions: sheet rows show their Description (flavor text) instead of their effects when closed
+export const DEFAULTS = { enabled: true, sendXml: true, generateForNew: true, playmode: true, showDescriptions: false };
 
 /** Suggested inventory categories (datalist). */
 export const CATEGORIES = ['weapon', 'armor', 'shield', 'clothing', 'tool', 'supplies', 'valuable', 'consumable', 'misc'];

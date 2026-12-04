@@ -1,14 +1,29 @@
 // window.NPCBookSheet: what other extensions (Combat Mode, Progression) may read and change on a scene character's sheet.
 // key: 'user' (you) or an NPC id, as in the Roll Dice character entries this sheet sends.
-// v1: getHeld, setHeld, setAttackCharges. v2.1: setCurrent, setItemQty, setItemCharges (Combat Mode, after a fight). v2.2: setLoadedWith. v2: getSheet, getComputed, getRules, getLibrary, canAcquire, getRequirements, applyChanges
+// v1: getHeld, setHeld, setAttackCharges. v2.1: setCurrent, setItemQty, setItemCharges (Combat Mode, after a fight). v2.2: setLoadedWith. v2: getSheet, getComputed, getRules, getLibrary, canAcquire, getRequirements, applyChanges.
 // (+ setAttr, setSkill, addTrait, addAbility), skillLevelFor, skillPointsFor, openCreator, and the npcbooksheet:changed event.
+// v2.3: raceSheet (a new sheet of a race, for Combat Mode's Bestiary creatures) and extId (where a card keeps its sheet).
+// v2.4: registerOverview / unregisterOverview (a section on the scene cards' Overview tab, which the sheet owns: Progression's).
+// v2.5: the character's level (sheet `level`, computed `level`, applyChanges { level }): the sheet owns it, Progression raises it.
+// v2.6: playmode(): Playmode is on (with Progression on): nothing new is made by hand; openCreator then resolves null.
+// v2.7: canAcquire(key, kind, entry, vars, { patch }): checked against the sheet with `patch` (applyChanges' patch: a
+// level-up's staged attributes, skills and picks) applied, nothing saved.
+// v2.8: creatureSheet(build): a new sheet of a creature (a race plus a level, attributes, skills, traits, abilities,
+// reactions, items and what it holds: Combat Mode's Bestiary entries).
+// v2.9: formCharacter(key, race, { keepOwn }): keepOwn keeps the character's own traits, abilities and items and only
+// changes its race (a lich risen from The Ritual). Hidden traits (hidden: true) send their macros marked hidden.
 // v2 writes go to this chat's copy (an NPC's instance, your chat copy cloned from the persona's on first write), so a
 // swipe or a deleted message rolls them back; library cards are never changed.
-import { normalizeSheet, heldOf, holdable, handLabels, setHeld as putHeld, combatActions, compute, rules, secondaryList, skillsUsePoints, skillAttrs, resourceNames, relativeLevel, pointsForRelative, skillBaseLevel, canTake, applyPatch, parseRequires, isEarnable, wornOf, setWorn as putWorn, armorSlots, setCurrent as putCurrent, setLoadedWith as putLoadedWith } from '../engine/index.js';
+import { normalizeSheet, heldOf, holdable, handLabels, setHeld as putHeld, combatActions, compute, rules, secondaryList, skillsUsePoints, skillAttrs, resourceNames, relativeLevel, pointsForRelative, skillBaseLevel, canTake, applyPatch, parseRequires, formSheet, setRace, raceSheet as newRaceSheet, creatureSheet as newCreatureSheet, isEarnable, wornOf, setWorn as putWorn, armorSlots, setCurrent as putCurrent, setLoadedWith as putLoadedWith } from '../engine/index.js';
 import { sheetOfKey, storeSheetOfKey } from './npcBook/register.js';
+import { cardVarsOf } from './npcBook/owner.js';
+import { entryFor } from './rollDice/source.js';
+import { playmode } from '../ui/sheet/viewOnly.js';
 import { LIBRARY_KINDS, library, libraryEntry, libraryScopeId } from '../library/store.js';
 import { createLibraryEntry } from '../ui/library.js';
 import { librarySection } from '../ui/sheet/library.js';
+import { EXT_ID } from '../core/constants.js';
+import { registerOverview, unregisterOverview } from '../ui/sheet/overview.js';
 
 export const SHEET_API_VERSION = 2;
 
@@ -146,6 +161,7 @@ export function getRules() {
         abilityKinds: r.abilityKinds,
         equipFlag: r.equipFlag, // the per-item carry state ({ label, on, off, default }), or null
         skillBase: r.skillBase,
+        levels: r.levels, // { start } when the game has character levels (the sheet's `level`), else null
     });
 }
 
@@ -164,14 +180,21 @@ export function getLibrary(kind) {
 /**
  * Can the character take this entry (a library entry, or a name in the library of `kind`)? Its `requires` are checked
  * against the sheet; a trait / ability it has already is refused. `vars`: extra formula names, e.g. { Level: 3 }.
+ * `opts.patch` (v2.7): checked as if that patch (see applyChanges) were applied: a level-up's staged changes.
  * No requirements: { allowed: true }.
  */
-export function canAcquire(key, kind, entryOrName, vars = {}) {
+export function canAcquire(key, kind, entryOrName, vars = {}, opts = {}) {
     const f = sheetOfKey(key);
     if (!f?.data?.enabled) return { allowed: false, reason: 'No sheet' };
     const entry = typeof entryOrName === 'string' ? libraryEntry(kind, entryOrName) : entryOrName;
     if (!entry) return { allowed: false, reason: `"${entryOrName}" is not in the ${kind} library` };
-    return canTake(f.data, kind, entry, vars);
+    let sheet = f.data;
+    if (opts?.patch && Object.keys(opts.patch).length) {
+        const r = applyPatch(f.data, opts.patch, (k, name) => libraryEntry(k, name));
+        if (r.ok) sheet = r.sheet;
+    }
+    // "card:" requirements read the character's NPC Book card
+    return canTake(sheet, kind, entry, { ...cardVarsOf(key), ...vars });
 }
 
 /**
@@ -215,12 +238,39 @@ export function openCreator(kind) {
     return createLibraryEntry(kind, librarySection(kind));
 }
 
+/**
+ * A scene character (key: 'user' or an NPC id) as it is while transformed into race `race` (Combat Mode's
+ * transformations): a Roll Dice character from formSheet (its attributes and skills; the race's traits, skills and
+ * natural attacks; none of its own traits, abilities or items). `keepOwn`: it keeps all of its own rows and only its race
+ * changes (a lich risen from The Ritual: setRace on a copy). Nothing is written. null without a sheet or that race.
+ */
+export function formCharacter(key, race, { keepOwn = false } = {}) {
+    const f = sheetOfKey(key);
+    if (!f) return null;
+    if (keepOwn) {
+        if (!libraryEntry('races', race)) return null;
+        const g = normalizeSheet(copy(f.data));
+        delete g.current;
+        setRace(g, race);
+        return entryFor(g, key, '', '');
+    }
+    const form = formSheet(f.data, race);
+    return form ? entryFor(form, key, '', '') : null;
+}
+
+/** A new sheet of race `race` (made and enabled: the race's rows, base attributes) to put on a card as card.ext[extId], or null. */
+export const raceSheet = (race) => copy(newRaceSheet(race));
+
+/** A new sheet of a creature (engine/creature.js: a race plus its build) to put on a card as card.ext[extId], or null. */
+export const creatureSheet = (build) => copy(newCreatureSheet(build));
+
 export function exposeSheetApi() {
     window.NPCBookSheet = {
         apiVersion: SHEET_API_VERSION,
         getHeld, setHeld, setAttackCharges, setCurrent, setItemQty, setItemCharges, setLoadedWith, getWorn, setWorn,
         getSheet, getComputed, getRules, getLibrary, canAcquire, getRequirements, skillLevelFor, skillPointsFor, skillBaseFor,
-        applyChanges, setAttr, setSkill, addTrait, addAbility, openCreator,
+        applyChanges, setAttr, setSkill, addTrait, addAbility, openCreator, formCharacter, raceSheet, creatureSheet, extId: EXT_ID,
+        registerOverview, unregisterOverview, playmode,
     };
     document.dispatchEvent(new CustomEvent('npcbooksheet:ready', { detail: window.NPCBookSheet }));
 }

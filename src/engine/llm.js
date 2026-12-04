@@ -11,6 +11,7 @@ import { num } from '../utils/number.js';
 import { libraryEffectsOnly } from '../integrations/combat.js';
 import { library, libraryRow, putLibraryEntry, autoAddItems } from '../library/store.js';
 import { bestMatch } from '../library/match.js';
+import { setRace, raceNamed } from './race.js';
 const lc = (s) => String(s ?? '').trim().toLowerCase();
 
 function addSkills(sh, g) {
@@ -166,6 +167,8 @@ export function sheetFromLLM(g) {
     for (const k of attrKeys()) if (Number.isFinite(Number(g[k]))) sh.attrs[k] = Math.max(1, Math.min(99, Math.round(Number(g[k]))));
     addSkills(sh, g);
     addTraits(sh, g);
+    // a race of the races library: its rows first (free, locked); the AI's own rows of the same name become the race's
+    if (typeof g.race === 'string' && g.race.trim()) setRace(sh, raceNamed(g.race));
     addEquipment(sh, g);
     linkAttackSkills(sh); // each attack names its skill (the sheet's skill for that weapon)
     addAbilities(sh, g);

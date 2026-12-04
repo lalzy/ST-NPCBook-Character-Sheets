@@ -41,15 +41,19 @@ click(p.dlg.querySelector('.gs-libadd[data-kind="reactions"]')); await tick();
 const lp = popups.at(-1);
 const ugly = [...lp.dlg.querySelectorAll('.gs-librow')].find(r => /Ugly/.test(r.textContent));
 click(ugly.querySelector('.gs-libpick-add')); lp.answer(1); await tick();
-ok(/steps\) 1\/0/.test(p.dlg.querySelector('.gs-budget').textContent), 'Ugly gives back a reaction step');
-// only what can be taken: no Magic Capacity, so no spells ("0 of N available")
+ok(/Skill points 35\/30/.test(p.dlg.querySelector('.gs-budget').textContent), 'Ugly gives back 5 skill points · ' + p.dlg.querySelector('.gs-budget').textContent);
+// everything is listed; what can't be taken yet is faded, with what it needs: no Magic Capacity, so no spells ("0 of N available")
 click(p.dlg.querySelector('.gs-libadd[data-kind="abilities"]')); await tick();
 const ap = popups.at(-1);
-ok(!ap.dlg.querySelectorAll('.gs-librow').length && /^0 of \d+ available/.test(ap.dlg.querySelector('.gs-libcount').textContent), 'abilities: none listed, ' + ap.dlg.querySelector('.gs-libcount').textContent);
+const abRows = [...ap.dlg.querySelectorAll('.gs-librow')];
+ok(abRows.length > 0 && abRows.every(r => r.classList.contains('gs-libunmet') && !r.querySelector('.gs-libpick-add')) && /^0 of \d+ available/.test(ap.dlg.querySelector('.gs-libcount').textContent), 'abilities: all listed, faded, none to add · ' + ap.dlg.querySelector('.gs-libcount').textContent);
+ok([...ap.dlg.querySelectorAll('.gs-libsec summary b')].map(b => b.textContent).includes('Fire Magic'), 'abilities: in sections by magic school');
+ok(/Needs .*Fire Magic/.test(abRows.find(r => r.querySelector('b').textContent === 'Firebolt').querySelector('.gs-libwhy').textContent), 'a faded row says what it needs');
 ap.answer(1); await tick();
 click(p.dlg.querySelector('.gs-libadd[data-kind="traits"]')); await tick();
 const tp0 = popups.at(-1);
-ok(![...tp0.dlg.querySelectorAll('.gs-librow b')].some(b => b.textContent === 'Guardian'), 'Guardian (Body 8) is not offered at Body 5');
+const guardian = [...tp0.dlg.querySelectorAll('.gs-librow')].find(r => r.querySelector('b').textContent === 'Guardian');
+ok(guardian && guardian.classList.contains('gs-libunmet') && !guardian.querySelector('.gs-libpick-add'), 'Guardian (Body 8) is faded at Body 5, not offered');
 tp0.answer(1); await tick();
 // Mind 5 → 4 gives a point back, Body 5 → 6
 click(p.dlg.querySelector('.gs-stepper[data-cls="attr"][data-key="Mind"] .gs-dec'));
@@ -57,7 +61,14 @@ click(p.dlg.querySelector('.gs-stepper[data-cls="attr"][data-key="Body"] .gs-inc
 // a creature's nature (non-earnable) is not offered, and typed by hand it is refused
 click(p.dlg.querySelector('.gs-libadd[data-kind="traits"]')); await tick();
 const tpn = popups.at(-1);
-ok(![...tpn.dlg.querySelectorAll('.gs-librow b')].some(b => b.textContent === 'Flame-born'), 'Flame-born (non-earnable) is not offered');
+const flame = [...tpn.dlg.querySelectorAll('.gs-librow')].find(r => r.querySelector('b').textContent === 'Flame-born');
+ok(!flame, 'Flame-born (non-earnable) is not listed at all');
+ok(![...tpn.dlg.querySelectorAll('.gs-librow b')].some(b => library('traits').find(t => t.name === b.textContent)?.noEarn === true), 'no non-earnable trait is listed');
+// what can be added comes first in each section, then the faded rest, each by name
+const secRows = [...tpn.dlg.querySelectorAll('.gs-libsec')].map(sec => [...sec.querySelectorAll('.gs-librow')]);
+ok(secRows.every(rs => { const f = rs.map(r => r.classList.contains('gs-libunmet')); return f.indexOf(true) < 0 || !f.slice(f.indexOf(true)).includes(false); }), 'addable rows first, then the faded ones');
+ok(secRows.some(rs => rs.some(r => !r.classList.contains('gs-libunmet')) && rs.some(r => r.classList.contains('gs-libunmet'))), 'a section with both kinds (the order is tested)');
+ok(secRows.every(rs => { const names = (fade) => rs.filter(r => r.classList.contains('gs-libunmet') === fade).map(r => r.querySelector('b').textContent); return [true, false].every(f => names(f).join('|') === [...names(f)].sort((a, b) => a.localeCompare(b)).join('|')); }), 'each group by name');
 tpn.answer(1); await tick();
 click(p.dlg.querySelector('.gs-add[data-list="traits"]')); await tick();
 const nameIn = p.dlg.querySelector('.gs-f[data-list="traits"][data-field="name"]');
@@ -68,7 +79,7 @@ const d0 = $(p.dlg.querySelector('.gs-createhost')).data('gsData');
 d0.traits = d0.traits.filter(t => String(t.name || '').trim());
 $(p.dlg.querySelector('.gs-createhost')).data('gsDraw')();
 // three traits from the library (Body 6 each): the third is refused (2 traits)
-for (const n of ['Tireless', 'Hardy', 'Shadow']) {
+for (const n of ['Tireless', 'Hardy', 'Fleet-footed']) {
   click(p.dlg.querySelector('.gs-libadd[data-kind="traits"]')); await tick();
   const tp = popups.at(-1);
   const row = [...tp.dlg.querySelectorAll('.gs-librow')].find(r => r.querySelector('b').textContent === n);
@@ -111,10 +122,11 @@ const vData = { enabled: true, attrs: { Body: 6, Mind: 5, Personality: 5 }, skil
 renderSheet(vHost, vData, { prefix: '', key: 'user' });
 ok(vHost.find('.gs-viewonly-note').length === 1, 'view-only note');
 ok(vHost.find('.gs-stepper[data-cls="attr"] .gs-inc')[0].disabled && vHost.find('.gs-f[data-field="name"]')[0].readOnly, 'steppers off, fields read-only');
+ok(vHost.find('.gs-stepper[data-cls="attr"] .gs-inc').hasClass('gs-pm-hide') && !vHost.find('.gs-f[data-field="name"]').hasClass('gs-pm-hide'), 'steppers hidden (batch 11), fields still shown');
 ok(!vHost.find('.gs-roll')[0]?.disabled, 'rolls still work');
-context.extensionSettings.NPC_Book_character_sheet = { ...(context.extensionSettings.NPC_Book_character_sheet || {}), allowSheetEdits: true };
+context.extensionSettings.NPC_Book_character_sheet = { ...(context.extensionSettings.NPC_Book_character_sheet || {}), playmode: false };
 renderSheet(vHost, vData, { prefix: '', key: 'user' });
-ok(!vHost.find('.gs-viewonly-note').length && !vHost.find('.gs-stepper[data-cls="attr"] .gs-inc')[0].disabled, 'allowed: editable again');
+ok(!vHost.find('.gs-viewonly-note').length && !vHost.find('.gs-stepper[data-cls="attr"] .gs-inc')[0].disabled, 'Playmode off: editable again');
 
 // outlines: a skill or ability with a color gets one in that color; traits green / red
 const cHost = $('<div>').appendTo(document.body);
@@ -159,3 +171,23 @@ ok(/Traits 4\/2/.test(fp.dlg.querySelector('.gs-budget').textContent) && msgs.le
 await pickTrait('Clumsy');
 ok(/At most 2 negative traits/.test(msgs.at(-1)) && /Traits 4\/2/.test(fp.dlg.querySelector('.gs-budget').textContent), 'a third flaw is refused');
 ok(fp.answer(1) === true, 'creates'); await tick();
+
+// races: your own character picks a playable race (an NPC also a creature); its rows are free and locked
+const rHost = $('<div>').appendTo(document.body);
+const rData = { enabled: false };
+renderSheet(rHost, rData, { prefix: '', key: 'user' });
+click(rHost.find('.gs-newchar')[0]); await tick();
+const rp = popups.at(-1);
+const sel = rp.dlg.querySelector('.gs-race-sel');
+ok([...sel.options].map(o => o.value).join() === 'Human,Elf,Dwarf,Orc,Beastkin (Wolf),Beastkin (Cat)', 'your own character: only playable races');
+sel.value = 'Elf'; sel.dispatchEvent(new window.Event('change', { bubbles: true })); await tick();
+ok(/Traits 2\/2/.test(rp.dlg.querySelector('.gs-budget').textContent), 'Elf: Frail is free (no trait point back)');
+ok(rp.dlg.querySelectorAll('.gs-racelock').length >= 3 && !rp.dlg.querySelector('.gs-trait .gs-del'), 'the race\'s rows are locked');
+ok(rp.answer(1) === true, 'creates the elf'); await tick();
+ok(rData.race === 'Elf' && rData.traits.some(t => t.name === 'Frail' && t.race === 'Elf'), 'the sheet is an elf');
+const nHost = $('<div>').appendTo(document.body);
+renderSheet(nHost, { enabled: false }, { prefix: "Wolf's", key: 'wolf' });
+click(nHost.find('.gs-newchar')[0]); await tick();
+const np = popups.at(-1);
+ok([...np.dlg.querySelectorAll('.gs-race-sel optgroup option')].some(o => o.value === 'Wolf'), 'an NPC: creatures too');
+np.answer(0); await tick();

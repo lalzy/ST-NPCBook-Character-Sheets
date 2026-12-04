@@ -5,12 +5,15 @@ import { refreshComputed } from './refresh.js';
 import { bindSheetEvents } from './events.js';
 import { applyBudgetState } from './guard.js';
 import { applyViewOnly } from './viewOnly.js';
+import { setOwner } from '../../integrations/npcBook/owner.js';
 
 /**
  * opts.inventory: false leaves the Inventory section out (a scene character: it is on the Inventory tab).
  * opts.creation: the New character window's draft (no Enable switch).
  */
 export function renderSheet(host, data, who = { prefix: '', key: 'user' }, opts = {}) {
+    // whose sheet it is: "card:" requirements read that character's NPC Book card
+    setOwner(data, who?.key);
     // Fill in missing structure in place.
     const norm = normalizeSheet(data);
     for (const k of Object.keys(norm)) data[k] = norm[k];

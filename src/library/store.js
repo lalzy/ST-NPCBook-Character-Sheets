@@ -10,6 +10,8 @@ export const LIBRARY_KINDS = {
     traits: { key: 'traitLibrary', list: 'traits', label: 'Traits library', one: 'trait', format: 'npcbook-sheet-traits' },
     skills: { key: 'skillLibrary', list: 'skills', label: 'Skills library', one: 'skill', format: 'npcbook-sheet-skills' },
     reactions: { key: 'reactionLibrary', list: 'reactions', label: 'Reaction modifiers library', one: 'reaction modifier', format: 'npcbook-sheet-reactions' },
+    // a race: what a character is born with (engine/race.js). Not a sheet list: the sheet stores its name (race)
+    races: { key: 'raceLibrary', list: 'races', label: 'Races library', one: 'race', format: 'npcbook-sheet-races' },
 };
 
 const lc = (s) => String(s ?? '').trim().toLowerCase();
@@ -69,6 +71,8 @@ export function libraryRow(kind, row) {
     r.name = String(r.name ?? '').trim();
     if (kind === 'items') { delete r.equipped; if (!(Number(r.qty) > 0)) r.qty = 1; }
     if (kind === 'traits' && r.kind === 'positive') r.kind = '';
+    if (kind === 'races') r.playable = r.playable === true;
+    else delete r.race; // the mark of a row a race put on a sheet (engine/race.js)
     return r;
 }
 

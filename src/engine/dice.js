@@ -88,7 +88,7 @@ export function armorItem(e) {
  */
 export function gearBonuses(sheet) {
     const sh = normalizeSheet(sheet);
-    const mods = [...scalePenalties(activeMods(sh.equipment), penaltyScales(sh.traits, sh.skills)), ...traitMods(sh.traits, sh.skills)]; // trait stats too ("Dodge +1")
+    const mods = [...scalePenalties(activeMods(sh.equipment), penaltyScales(sh.traits, sh.skills)), ...traitMods(sh.traits, sh.skills, [], { Level: sh.level })]; // trait stats too ("Dodge +1")
     return Object.fromEntries(defenseList().map(d => [d.key, modSum(mods, d.key)]));
 }
 

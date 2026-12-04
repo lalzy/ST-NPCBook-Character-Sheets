@@ -123,8 +123,8 @@ test('magic: schools need Magic Capacity, spells need their school at the tier l
     const fireMagic = CORE_SKILLS.find(s => s.name === 'Fire Magic');
     const fireball = CORE_ABILITIES.find(a => a.name === 'Fire Ward');
     const firebolt = CORE_ABILITIES.find(a => a.name === 'Firebolt');
-    assert.equal(fireMagic.requires, `trait: ${MAGIC_TRAIT}`);
-    assert.equal(fireball.requires, `skill: Fire Magic >= ${SPELL_TIER_SKILL.mid}`);
+    assert.equal(fireMagic.requires, `trait: ${MAGIC_TRAIT}; not skill: Cold Magic | trait: Magic Synergy`);
+    assert.equal(fireball.requires, `skill: Fire Magic >= ${SPELL_TIER_SKILL[2]}`);
     const muggle = { enabled: true, attrs: { Body: 5, Mind: 6, Personality: 5 }, skills: [], traits: [], abilities: [] };
     assert.equal(canTake(muggle, 'skills', fireMagic).allowed, false);
     assert.equal(canTake(muggle, 'abilities', firebolt).allowed, false);
@@ -132,35 +132,37 @@ test('magic: schools need Magic Capacity, spells need their school at the tier l
     assert.equal(canTake(mage, 'skills', fireMagic).allowed, true);
     const low = { ...mage, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 25 }] };
     assert.equal(canTake(low, 'abilities', firebolt).allowed, true);
-    // 1.17: Fireball is a low spell (the Core fire-mage starts with Fire Magic 25 and Fireball)
-    assert.equal(canTake(low, 'abilities', CORE_ABILITIES.find(a => a.name === 'Fireball')).allowed, true);
+    // tiered magic: tier 1 at 20, tier 2 at 50 (Fireball, Fire Ward), tier 3 at 80
+    assert.equal(canTake(low, 'abilities', CORE_ABILITIES.find(a => a.name === 'Fireball')).allowed, false);
     assert.equal(canTake(low, 'abilities', fireball).allowed, false);
-    assert.equal(canTake({ ...low, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 45 }] }, 'abilities', fireball).allowed, true);
+    assert.equal(canTake({ ...low, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 50 }] }, 'abilities', fireball).allowed, true);
+    assert.equal(canTake({ ...low, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 79 }] }, 'abilities', CORE_ABILITIES.find(a => a.name === 'Inferno')).allowed, false);
+    assert.equal(canTake({ ...low, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 80 }] }, 'abilities', CORE_ABILITIES.find(a => a.name === 'Inferno')).allowed, true);
     // immaterial is a creature nature, never earned
     assert.equal(CORE_TRAITS.find(t => t.name === 'Immaterial').effects, 'immaterial');
 });
 
-test('a new skill starts at 20 (Core), never with its attribute; the attribute only changes the roll', async () => {
+test('a new skill starts at 5 (Core), never with its attribute; the attribute only changes the roll', async () => {
     setRules(CORE_RULES);
     resetLibraries();
     const { skillBaseLevel, skillRollBonus, applyPatch } = await import('../src/engine/index.js');
-    assert.equal(skillBaseLevel('Mind', { Body: 5, Mind: 8 }), 20);
+    assert.equal(skillBaseLevel('Mind', { Body: 5, Mind: 8 }), 5);
     assert.deepEqual([skillRollBonus('Mind', { Mind: 8 }), skillRollBonus('Mind', { Mind: 3 }), skillRollBonus('Mind', { Mind: 5 })], [15, -10, 0]);
     const { addRow, startSkillAtBase } = await import('../src/ui/sheet/mutations.js');
     const data = { enabled: true, attrs: { Body: 5, Mind: 8, Personality: 5 }, skills: [], traits: [], abilities: [], equipment: [] };
     const perception = { name: 'Perception', attr: 'Mind', level: '', points: '' };
     data.skills.push(perception);
     startSkillAtBase(data, perception);
-    assert.equal(perception.level, 20, 'Perception [Mind] 20, not 40');
+    assert.equal(perception.level, 5, 'Perception [Mind] 5, not 40');
     const sk = compute(data).skills[0];
-    assert.deepEqual([sk.level, sk.bonus, sk.roll], [20, 15, 35]);
+    assert.deepEqual([sk.level, sk.bonus, sk.roll], [5, 15, 20]);
     const { rollablesFor } = await import('../src/integrations/rollDice/rollables.js');
-    assert.equal(rollablesFor(data).find(r => r.name === 'Perception').target, 35);
+    assert.equal(rollablesFor(data).find(r => r.name === 'Perception').target, 20);
     addRow(data, 'skills');
-    assert.equal(data.skills[1].level, 20);
+    assert.equal(data.skills[1].level, 5);
     const r = applyPatch({ ...data, skills: [] }, { skills: [{ name: 'Brawling', attr: 'Body', levelDelta: 5 }] });
     const sh = r.sheet || r;
-    assert.equal((sh.skills || []).find(s => s.name === 'Brawling')?.level, 25);
+    assert.equal((sh.skills || []).find(s => s.name === 'Brawling')?.level, 10);
     // requirements check the level, not the roll
     assert.equal(checkRequires(data, 'skill: Perception >= 30').allowed, false);
 });

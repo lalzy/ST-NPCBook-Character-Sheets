@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setRules, compute, sheetMacros } from '../src/engine/index.js';
 import { CORE_RULES } from '../src/core/core.js';
-import { CORE_SKILLS, CORE_ABILITIES, CORE_TRAITS, CORE_REACTIONS } from '../src/library/core.js';
+import { CORE_SKILLS, CORE_ABILITIES, CORE_TRAITS, CORE_REACTIONS, CORE_RACES } from '../src/library/core.js';
 import { CORE_ITEMS } from '../src/library/items.js';
 import { resetLibraries, library, seedCoreLibraries, removeLibraryEntry } from '../src/library/store.js';
 
@@ -14,18 +14,18 @@ test('every spell rolls a magic school skill, costs Fatigue and has a tier', () 
         assert.equal(a.kind, 'spell', a.name);
         assert.ok(schools.has(a.skill), `${a.name}: ${a.skill}`);
         assert.equal(a.resource, 'Fatigue');
-        assert.ok(a.cost >= 1 && a.cost <= 9, a.name);
-        assert.match(a.effect, /^(Low|Mid|High) /, a.name);
+        assert.ok(a.cost >= 1 && a.cost <= 10, a.name);
+        assert.match(a.effect, /^Tier [123] /, a.name);
         if (a.damage) assert.equal(a.dmgType, a.skill.split(' ')[0].toLowerCase());
     }
-    for (const tier of ['Low', 'Mid', 'High']) assert.ok(CORE_ABILITIES.filter(a => a.effect.startsWith(tier)).length >= 10, tier);
+    for (const tier of ['Tier 1', 'Tier 2', 'Tier 3']) assert.ok(CORE_ABILITIES.filter(a => a.effect.startsWith(tier)).length >= 10, tier);
     assert.ok(CORE_ABILITIES.filter(a => /^summon /.test(a.effects)).length >= 5);
 });
 
 test('seeded once: a deleted core entry does not come back', () => {
     setRules(CORE_RULES);
     resetLibraries();
-    assert.equal(seedCoreLibraries(), CORE_ITEMS.length + CORE_SKILLS.length + CORE_ABILITIES.length + CORE_TRAITS.length + CORE_REACTIONS.length);
+    assert.equal(seedCoreLibraries(), CORE_ITEMS.length + CORE_SKILLS.length + CORE_ABILITIES.length + CORE_TRAITS.length + CORE_REACTIONS.length + CORE_RACES.length);
     assert.equal(library('abilities').length, CORE_ABILITIES.length);
     removeLibraryEntry('abilities', 'Fireball');
     assert.equal(seedCoreLibraries(), 0);
@@ -35,13 +35,13 @@ test('seeded once: a deleted core entry does not come back', () => {
 
 test('a spell on a sheet rolls its school; a summon spell sends its creature, count and rounds', () => {
     setRules(CORE_RULES);
-    const raise = CORE_ABILITIES.find(a => a.name === 'Raise Dead');
+    const raise = CORE_ABILITIES.find(a => a.name === 'Summon Golem');
     const fire = CORE_ABILITIES.find(a => a.name === 'Fireball');
-    const sh = { enabled: true, attrs: { Body: 5, Mind: 6, Personality: 7 }, skills: [{ name: 'Necrotic Magic', attr: 'Personality', level: 50 }], abilities: [raise, fire] };
+    const sh = { enabled: true, attrs: { Body: 5, Mind: 6, Personality: 7 }, skills: [{ name: 'Arcane Magic', attr: 'Personality', level: 50 }], abilities: [raise, fire] };
     const c = compute(sh);
     assert.equal(c.abilities[0].level, 60, 'the school 50, rolled with Personality 7: +10');
     const m = sheetMacros(sh).find(x => x.name === 'summon');
-    assert.deepEqual(m.args, ['Skeleton', '2', '5']);
+    assert.deepEqual(m.args, ['Golem', '1', '6']);
     const t = sheetMacros({ ...sh, traits: [CORE_TRAITS.find(t => t.name === 'Summoned')] }).find(x => x.name === 'temporary');
     assert.deepEqual(t.args, ['5', 'vanish']);
 });
@@ -80,9 +80,11 @@ test('libraries belong to the rules template: each has its own entries and defau
     resetLibraries();
 });
 
-test('audit fixes: weapon skills grant parry, Athletics grants dodge; Focused Caster is one per school; tourniquet only on Seal Wound and Cauterize', () => {
+test('audit fixes: Duelist grants parry, Athletics grants dodge; Focused Caster is one per school; tourniquet only on Seal Wound and Cauterize', () => {
     const fx = (n) => CORE_SKILLS.find(s => s.name === n)?.effects || '';
-    for (const n of ['Blades', 'Axes and Maces', 'Polearms']) assert.match(fx(n), /\bparry\b/, n);
+    // Parry comes with the Duelist trait (CORE-RULES-2.md), not with the weapon skills
+    for (const n of ['Blades', 'Axes and Maces', 'Polearms']) assert.doesNotMatch(fx(n), /\bparry\b/, n);
+    assert.match(CORE_TRAITS.find(t => t.name === 'Duelist').effects, /\bparry\b/);
     assert.match(fx('Athletics'), /\bdodge\b/);
     const focus = CORE_TRAITS.filter(t => /^Focused Caster/.test(t.name));
     assert.equal(focus.length, 7);
@@ -92,9 +94,9 @@ test('audit fixes: weapon skills grant parry, Athletics grants dodge; Focused Ca
         assert.match(t.requires, new RegExp(`skill: ${school} Magic`));
     }
     assert.deepEqual(CORE_ABILITIES.filter(a => /tourniquet/.test(a.effects)).map(a => a.name).sort(), ['Cauterize', 'Seal Wound']);
-    for (const n of ['Breach', 'Reveal', 'Silence', 'Ice Slick', 'Ice Lance', 'Arc Jolt', 'Thunderclap', 'Venom Weapon', 'Blinding Spores', 'Shroud of Darkness', 'Animate Corpse'])
+    for (const n of ['Breach', 'Reveal', 'Silence', 'Ice Slick', 'Ice Lance', 'Arc Jolt', 'Thunderclap', 'Venom Weapon', 'Mushroom Cloud', 'Raise Dead', 'All Life Must End'])
         assert.ok(CORE_ABILITIES.some(a => a.name === n), n);
-    for (const n of ['Guardian', 'Duelist', 'Armored Veteran', 'Quick Draw', 'Deadeye', 'Hardy', 'Field Medic', 'Shadow', 'Scholar', 'Pathfinder'])
+    for (const n of ['Guardian', 'Duelist', 'Armored Veteran', 'Quick Draw', 'Deadeye', 'Hardy', 'Pathfinder', 'Silver-tongued'])
         assert.ok(CORE_TRAITS.some(t => t.name === n), n);
 });
 
@@ -113,17 +115,18 @@ test('audit fixes: every shield bashes with the Shield skill; wands spend their 
     }
 });
 
-test('core reaction modifiers: a library like the others, and a negative one gives back creation points (at most 2 steps)', async () => {
+test('core reaction modifiers: a library like the others; a negative one gives 5 skill points back, a positive one costs 5', async () => {
     const { checkCreation } = await import('../src/engine/index.js');
     setRules(CORE_RULES);
     resetLibraries();
     seedCoreLibraries();
-    assert.deepEqual(library('reactions').map(r => [r.name, r.groups[0].mod]), [['Ugly', -2], ['Beautiful', 2], ['Life of the crowd', 2], ['Socially awkward', -2]]);
-    const pool = (sh) => checkCreation({ enabled: true, ...sh }).pools.find(p => p.key === 'reaction').left;
+    assert.deepEqual(library('reactions').map(r => [r.name, r.groups[0].mod]), [['Ugly', -10], ['Beautiful', 10], ['Life of the crowd', 10], ['Socially awkward', -10], ['Severely disfigured', -20], ['Poor hygiene', -5], ['Arrogant', -5]]);
+    const pool = (sh) => checkCreation({ enabled: true, ...sh }).pools.find(p => p.key === 'skills').left;
     const by = (n) => CORE_REACTIONS.find(r => r.name === n);
-    assert.equal(pool({ reactions: [by('Beautiful')] }), -1);
-    assert.equal(pool({ reactions: [by('Ugly')] }), 1);
-    assert.equal(pool({ reactions: [by('Ugly'), by('Socially awkward')] }), 2);
+    assert.equal(pool({ reactions: [by('Beautiful')] }), 25);
+    assert.equal(pool({ reactions: [by('Ugly')] }), 35);
+    assert.equal(pool({ reactions: [by('Ugly'), by('Socially awkward')] }), 40);
+    assert.equal(checkCreation({ enabled: true, reactions: [by('Ugly'), by('Socially awkward'), by('Arrogant')] }).fits, false, 'at most 2 negative ones');
     resetLibraries();
 });
 
@@ -150,8 +153,24 @@ test('every earnable positive trait needs an attribute (flaws and creature natur
     const attr = /\b(Body|Mind|Personality) >= \d+/;
     for (const t of CORE_TRAITS) {
         if (t.noEarn || t.kind === 'negative') { assert.ok(!attr.test(t.requires || ''), t.name); continue; }
+        // batch 8 (Svein's): the speed chain needs its traits (they carry the attributes); the late-game ones ask 12-14
+        if (["Can't catch me!", 'I am the wind!', 'Shipped'].includes(t.name)) { assert.match(t.requires, /trait: /, t.name); continue; }
+        // batch 9 (Svein's): these ask skills (and traits), not attributes; Madman asks Mind below 4 or above 12
+        if (['Field medic', 'Magic trick', 'Juggler', 'Ninja', 'Spellsword', 'Standing-wall'].includes(t.name)) { assert.match(t.requires, /skill: |trait: /, t.name); assert.ok(!attr.test(t.requires), t.name); continue; }
+        // batch 14 (Svein's): the paths past level 10 ask what he set (skills at 99, traits, the race, the card), no attribute
+        if (['The Ritual', 'Divinity', "War God's Trial", 'Mail order bride!'].includes(t.name)) { assert.match(t.requires, /skill: .* >= 99/, t.name); assert.ok(!attr.test(t.requires), t.name); continue; }
+        // the ghoul's level-10 trait (CORE-RULES-2.md): Gourmet, Endless Hunger, and nothing that heals or adds Health
+        if (t.name === 'The Last Supper') { assert.match(t.requires, /Level >= 10; trait: Gourmet; trait: Endless Hunger/); assert.ok(!attr.test(t.requires)); continue; }
+        // the pacifist's level-10 trait (CORE-RULES-2.md): Body 14 as Svein set it, with the path's traits
+        if (t.name === 'Peacekeeper') { assert.match(t.requires, /^Level >= 10; Body >= 14; trait: Pacifist; trait: Disarm Specialist; trait: Grappler/); continue; }
+        if (t.name === 'Bunny lover') { assert.equal(t.requires, 'Mind < 2'); continue; } // batch 9: positive, for the very dim
+        if (t.name === 'Madman') { assert.equal(t.requires, 'skill: Lore >= 30; Mind < 4 | Mind > 12'); continue; }
+        if (['Healthy boy', 'Big brain', 'Archmage'].includes(t.name)) { for (const m of t.requires.matchAll(/(?:Body|Mind|Personality) >= (\d+)/g)) assert.ok(Number(m[1]) >= 12 && Number(m[1]) <= 14, t.name); continue; }
         assert.match(t.requires || '', attr, t.name);
-        // pickable at level 1 (5/5/5, specialized 8/2/5): 6 to 8; Executioner asks Body over 10 by design
+        // pickable at level 1 (5/5/5, specialized 8/2/5): 6 to 8; Executioner asks Body over 10 by design, and the audit's
+        // high-end traits (CORE-RULES-2.md) ask 10
+        const HIGH = ['Relentless', "Smith's Prodigy", 'Assassin', 'Strategist', 'Controlled Chaos', 'Learned', 'Necromancer'];
+        if (HIGH.includes(t.name)) { for (const m of (t.requires || '').matchAll(/(?:Body|Mind|Personality) >= (\d+)/g)) assert.ok(Number(m[1]) >= 8 && Number(m[1]) <= 10, `${t.name}: ${t.requires}`); continue; }
         if (!/^Executioner/.test(t.name)) for (const m of (t.requires || '').matchAll(/(?:Body|Mind|Personality) >= (\d+)/g)) assert.ok(Number(m[1]) >= 6 && Number(m[1]) <= 8, `${t.name}: ${t.requires}`);
     }
     assert.equal(CORE_TRAITS.find(t => t.name === 'Guardian').requires, 'Body >= 8');
