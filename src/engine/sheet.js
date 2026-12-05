@@ -1,6 +1,5 @@
 // Sheet data model: defaults, blank detection, normalization.
 import { attrKeys, attrBase, rules } from '../rules/ruleset.js';
-import { num } from '../utils/number.js';
 
 const startLevel = () => rules().levels?.start ?? 1;
 
@@ -26,15 +25,6 @@ export function defaultSheet() {
         // until the paperdoll is first used: then it starts from the equipped armor
         handedness: '', // one of rules.hands.handedness (names its hands); '' = the first
     };
-}
-
-/** True when a sheet holds nothing but defaults. */
-export function isBlankSheet(s) {
-    const a = s?.attrs || {};
-    const base = attrBase();
-    return attrKeys().every(k => num(a[k], base) === base)
-        && Object.values(s?.sec || {}).every(v => !num(v))
-        && !(s?.traits?.length) && !(s?.skills?.length) && !(s?.equipment?.length) && !(s?.abilities?.length) && !(s?.reactions?.length);
 }
 
 export function normalizeSheet(s) {

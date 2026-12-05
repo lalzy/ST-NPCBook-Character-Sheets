@@ -2,7 +2,7 @@
 import { secondaryList, rules, compute } from '../../engine/index.js';
 import { fmt } from '../../utils/number.js';
 import { abilityLevelLabel, inventoryLabel, encumbranceLine } from './labels.js';
-import { rollBtn, skillRollCell } from './widgets.js';
+import { skillRollCell } from './widgets.js';
 import { hpRollLine } from './sections/secondary.js';
 import { attrReactionLine } from './sections/reactions.js';
 import { budgetLine, applyBudgetState } from './guard.js';

@@ -19,7 +19,6 @@ import { resourceNames } from './abilities.js';
 import { num } from '../utils/number.js';
 
 export const BLOCK_TYPES = ['attack', 'defense', 'modifier', 'ability', 'charges', 'consumes'];
-export const DEFENSE_KINDS = ['armor', 'block'];
 export const MOD_WHEN = ['equipped', 'carried', 'always'];
 /** Fixed modifier targets; attributes, secondary stats and skills are added from the rules and the sheet. */
 export const MOD_TARGETS_ITEM = ['item:attack', 'item:damage', 'item:both', 'item:armor', 'item:block'];

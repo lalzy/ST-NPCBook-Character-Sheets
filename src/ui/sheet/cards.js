@@ -44,7 +44,8 @@ export const reactionSign = (r) => Math.sign((Array.isArray(r?.groups) ? r.group
 /** The outline color of a library entry or sheet row: a trait green (positive) or red (negative), a reaction modifier
  *  green or red by its sign, a skill or ability its own [+] Color. '' = none. */
 export const entryColor = (kind, r) => {
-    if (kind === 'traits') return r?.kind === 'negative' ? '#e53935' : '#4caf50';
+    // a trait: its own color when it has one (Core: the level 10 perks' purple), else green (positive) or red (negative)
+    if (kind === 'traits') return /^#[0-9a-f]{6}$/i.test(String(r?.color ?? '').trim()) ? String(r.color).trim() : r?.kind === 'negative' ? '#e53935' : '#4caf50';
     if (kind === 'reactions') { const s = reactionSign(r); return s > 0 ? '#4caf50' : s < 0 ? '#e53935' : ''; }
     const c = String(r?.color ?? '').trim();
     return ['skills', 'abilities'].includes(kind) && /^#[0-9a-f]{6}$/i.test(c) ? c : '';

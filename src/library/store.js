@@ -17,27 +17,19 @@ export const LIBRARY_KINDS = {
 const lc = (s) => String(s ?? '').trim().toLowerCase();
 const copy = (o) => JSON.parse(JSON.stringify(o ?? null));
 
-/** This extension's settings, or a scratch object outside SillyTavern (tests). */
-let scratch = {};
-const inST = () => typeof SillyTavern !== 'undefined';
+/** This extension's settings. */
 function bag() {
-    if (!inST()) return scratch;
     const es = SillyTavern.getContext().extensionSettings;
     if (!es[MODULE]) es[MODULE] = {};
     return es[MODULE];
 }
-/** Tests: start from an empty library. */
-export const resetLibraries = () => { scratch = {}; };
-/** Tests: act as if template `id` were in use. */
-export const useLibraryScope = (id) => { bag().rulesTemplates = { active: id, items: {} }; };
 
 /** Fired on document when a library changes (or another template's libraries are in use). */
 export const LIBRARY_EVENT = 'npcbooksheet:library';
 
 function save() {
-    if (!inST()) return;
     SillyTavern.getContext().saveSettingsDebounced();
-    globalThis.document?.dispatchEvent(new CustomEvent(LIBRARY_EVENT)); // no document: tests
+    document.dispatchEvent(new CustomEvent(LIBRARY_EVENT));
 }
 
 /**

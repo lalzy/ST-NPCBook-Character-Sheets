@@ -2,7 +2,7 @@ import { skillAttrs, skillsUsePoints, rules } from '../../../engine/index.js';
 import { esc } from '../../../utils/html.js';
 import { emptyRow, skillRollCell, skillStepper } from '../widgets.js';
 import { reqBlocks } from '../requirements.js';
-import { effectsDatalist } from '../effectsPicker.js';
+import { effectNamesDatalist } from '../effectBlocks.js';
 import { isLibraryDraft } from '../../library.js';
 import { rowBlocks } from '../rowBlocks.js';
 import { isOpen, cardToggle, libSaveBtn, outline, delBtn } from '../cards.js';
@@ -50,7 +50,7 @@ export const skills = (data, c) => `
             <h5>Skills</h5>
             <div class="gs-row gs-skill${skillsUsePoints() ? ` gs-skill-pts${rules().skillDifficulties.length ? ' gs-skill-diff' : ''}` : ''} gs-hdr"><span class="gs-hdrname">Name</span><span>Attr</span>${skillsUsePoints() ? `<span>Pts</span>${rules().skillDifficulties.length ? '<span>Diff</span>' : ''}` : ''}<span>Level</span><span></span><span></span></div>
             ${c.skills.map(skillRow(data, data.skills || [], isLibraryDraft(data))).join('') || emptyRow('No skills.')}
-            ${effectsDatalist()}
+            ${effectNamesDatalist()}
             <button class="menu_button gs-add" data-list="skills" title="A new skill, made here">+ Create skill</button>
             ${isLibraryDraft(data) ? '' : '<button class="menu_button gs-libadd" data-kind="skills" title="Pick from the skills library">+ Skill</button>'}
           </section>`;

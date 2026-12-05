@@ -196,7 +196,7 @@ export function storeSheetOfKey(found, data) {
 
 /** npcbooksheet:changed on document: { key ('user' | NPC id | card id), scope, source: 'api' | 'ui' }. */
 export function sheetChanged(key, scope, source = 'ui') {
-    try { document.dispatchEvent(new CustomEvent('npcbooksheet:changed', { detail: { key, scope, source } })); } catch { /* no DOM */ }
+    document.dispatchEvent(new CustomEvent('npcbooksheet:changed', { detail: { key, scope, source } }));
 }
 
 /** A sheet saved in NPC Book's editors (NPC Book stored it in the scope it names: the chat's copy or the persona). */

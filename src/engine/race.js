@@ -65,10 +65,12 @@ export function raceRows(race) {
 /**
  * Give a sheet a race (in place): the rows of the race it had go, the new race's rows go first in each list. A row of
  * the same name the sheet already had becomes the race's (a skill keeps its level). An unknown or empty name: no race.
- * Returns the race's name ('' for none).
+ * `keepSkills` (a race change for good: an ascension): the old race's traits (its positives and negatives) and
+ * abilities go, but its skills stay, as the character's own, at their level. Returns the race's name ('' for none).
  */
-export function setRace(sheet, name) {
+export function setRace(sheet, name, { keepSkills = false } = {}) {
     const race = str(name) ? libraryEntry('races', name) : null;
+    if (keepSkills) sheet.skills = (Array.isArray(sheet.skills) ? sheet.skills : []).map(r => { if (!isRaceRow(r)) return r; const own = { ...r }; delete own.race; return own; });
     for (const kind of RACE_LISTS) sheet[kind] = (Array.isArray(sheet[kind]) ? sheet[kind] : []).filter(r => !isRaceRow(r));
     sheet.race = race ? str(race.name) : '';
     if (!race) return '';

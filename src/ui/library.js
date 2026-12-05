@@ -8,7 +8,7 @@ import { esc } from '../utils/html.js';
 import { TITLE } from '../core/constants.js';
 import { linkAttackSkills } from '../engine/index.js';
 import { LIBRARY_KINDS, LIBRARY_EVENT, hasCoreDefaults, restoreCoreLibrary, library, libraryRow, putLibraryEntry, removeLibraryEntry, exportLibrary, importLibrary, libraryEntry } from '../library/store.js';
-import { openLibraryWindow, mountLibraryLauncher } from './libraryWindow.js';
+import { mountLibraryLauncher } from './libraryWindow.js';
 import { settings } from '../core/context.js';
 import { BUILT_INS } from '../core/builtins.js';
 import { nameWords } from '../library/match.js';
@@ -290,9 +290,6 @@ function libraryOptions(kind, renderSection) {
         canCreate: () => !playmode(),
     };
 }
-
-/** Open one library's window. */
-export const openLibrary = (kind, renderSection) => openLibraryWindow(libraryOptions(kind, renderSection));
 
 /** A library's row (heading, button, count) in `host`. */
 export const mountLibrary = (host, kind, renderSection) => mountLibraryLauncher(host, libraryOptions(kind, renderSection));

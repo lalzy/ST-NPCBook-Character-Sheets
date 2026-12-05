@@ -7,7 +7,7 @@ import { parseDice, weaponDamage, typedDamage } from './dice.js';
 import { hitsOf } from './rules.js';
 import { num } from '../utils/number.js';
 import { abilityReachText, untrainedLevel } from './abilities.js';
-import { itemBlocks, isEquipped, isCarried, modSum, ammoOf, poolCostsOf, expandFormulas, findItem, consumesAmmo } from './items.js';
+import { itemBlocks, isEquipped, isCarried, modSum, ammoOf, poolCostsOf, expandFormulas, consumesAmmo } from './items.js';
 import { effectsIn, macrosIn } from './macros.js';
 import { rollModsOf } from './traits.js';
 import { hasArms } from './race.js';

@@ -2,12 +2,12 @@
 // Pure (no DOM, no storage): the API (integrations/sheetApi.js) looks up library entries and stores the result.
 import { attrKeys, attrBase, secondaryList, skillsUsePoints, skillAttrs, defaultAttr, rules } from '../rules/ruleset.js';
 import { evalFormula } from '../rules/formula.js';
-import { normalizeSheet } from './sheet.js';
+import { normalizeSheet, defaultSheet } from './sheet.js';
 import { compute } from './compute.js';
 import { relativeLevel, pointsForRelative, skillBaseLevel } from './skills.js';
 import { num } from '../utils/number.js';
 import { isRaceRow, setRace } from './race.js';
-import { libraryEntry } from '../library/store.js';
+import { library, libraryEntry } from '../library/store.js';
 import { countsAsOf } from './traits.js';
 
 const lc = (s) => String(s ?? '').trim().toLowerCase();
@@ -47,6 +47,9 @@ const CMP_RE = /^(.+?)\s*(>=|<=|!=|==|=|>|<)\s*(.+)$/;
  *   "3 of: skill: Fire Magic >= 99 | skill: Cold Magic >= 99 | …"  at least that many of its parts
  *   "no gain: Health"                                              no trait (its race's too) or ability whose stats add to it
  *   "no effect: heal"                                              no trait (its race's too) or ability with that Combat effect
+ *   "no other: Level == 10"                                        no other library trait asking that clause can be taken now
+ *                                                                  (a fallback: Core's What a horrid mess, when no other level 10
+ *                                                                  perk is open); traits that ask a "no other:" themselves don't count
  * `vars`: extra names for the formulas, over the sheet's own (its Level; a level-up checks the next one: { Level: 4 }).
  * Returns { allowed: true } or { allowed: false, reason }.
  */
@@ -68,6 +71,10 @@ function statGains(row, stat) {
 
 /** The Combat effect names on a row (its effects text: "regeneration 2; weak fire" → ['regeneration', 'weak']). */
 const effectNames = (row) => String(row?.effects ?? '').split(/[;\n]+/).map(x => lc(x.trim().split(/\s+/)[0])).filter(Boolean);
+
+const clauseKey = (x) => lc(x).replace(/\s+/g, ' ');
+/** Does a requirement text (clauses split by ';') have this clause ("Level == 10"), spaces and case aside? */
+export const hasClause = (requires, clause) => !!clauseKey(clause) && String(requires ?? '').split(/[;\n]+/).some(x => clauseKey(x) === clauseKey(clause));
 
 const minText = (op, v) => (op === '>=' ? `at ${v} or more` : `${op} ${v}`);
 
@@ -141,6 +148,14 @@ export function unmetRequires(sheet, requires, vars = {}, first = false, compute
             if (rows.length) out.push({ cond, reason: `Must have nothing with the effect ${want} (${rows.map(r => r.name).join(', ')})`, need: `nothing with the effect ${want} (now: ${rows.map(r => r.name).join(', ')})` });
             continue;
         }
+        // no other library trait asking this clause can be taken now ("no other: Level == 10": the fallback perk)
+        const no = /^no\s+other\s*:\s*(.+)$/i.exec(cond);
+        if (no) {
+            const open = library('traits').filter(t => hasClause(t.requires, no[1]) && !String(t.requires ?? '').split(/[;\n]+/).some(x => /^no\s+other\s*:/i.test(x.trim()))
+                && canTake(sh, 'traits', t, vars).allowed);
+            if (open.length) out.push({ cond, reason: `Only when no other trait asking ${no[1].trim()} can be taken (open: ${open.map(t => t.name).join(', ')})`, need: `no other trait asking ${no[1].trim()} open (now: ${open.map(t => t.name).join(', ')})` });
+            continue;
+        }
         const m = /^(not\s+|!\s*)?(skill|trait|ability|item)\s*:\s*(.+)$/i.exec(cond);
         if (m) {
             const neg = !!m[1];
@@ -186,6 +201,20 @@ export function canTake(sheet, kind, entry, vars = {}) {
     const locked = traitLock(sh, kind, entry);
     if (locked) return { allowed: false, reason: locked };
     return checkRequires(sh, entry?.requires, vars);
+}
+
+/**
+ * A respec (Progression's: Core What a horrid mess): every spec goes. The sheet is a fresh one at the first level, its
+ * attributes at their base, no secondary stat changes, skills, traits, abilities or reactions, only its race's rows
+ * (setRace). What it carries (items, what it holds and wears), its race, its notes and its handedness stay.
+ */
+function resetSheet(sh) {
+    const fresh = defaultSheet();
+    const out = { ...fresh, enabled: sh.enabled, created: sh.created, race: '', equipment: sh.equipment, held: sh.held, notes: sh.notes, handedness: sh.handedness };
+    if (sh.worn) out.worn = sh.worn;
+    for (const k of Object.keys(sh)) if (!(k in out) && !['current', 'worn'].includes(k)) out[k] = sh[k];
+    setRace(out, sh.race);
+    return normalizeSheet(out);
 }
 
 /** A library row as a new sheet row (no library-only state). */
@@ -262,13 +291,13 @@ function changeList(sh, kind, ch, lookup) {
  * patch = { attrs: { ST: 1 }, mode: 'delta' | 'set' (attrs), sec: { HP: 2 }, secMode: 'delta' | 'set',
  *           skills: [{ name, attr?, diff?, levelDelta?, pointsDelta?, setLevel?, setPoints? }],
  *           traits: { add, remove }, abilities: { add, remove }, items: { add, remove }, hpRolls: [n…], race: name,
- *           level: n (the character's level, set) }
+ *           level: n (the character's level, set), reset: true (first: a respec, see resetSheet) }
  * Returns { ok: true, sheet } or { ok: false, error } (nothing applied).
  */
 export function applyPatch(sheet, patch = {}, lookup = () => null) {
     try {
-        const sh = normalizeSheet(copy(sheet));
         const p = patch || {};
+        const sh = p.reset === true ? resetSheet(normalizeSheet(copy(sheet))) : normalizeSheet(copy(sheet));
         const keys = attrKeys();
         for (const [k, v] of Object.entries(p.attrs || {})) {
             if (!keys.includes(k)) throw new Error(`Unknown attribute "${k}"`);
@@ -287,10 +316,11 @@ export function applyPatch(sheet, patch = {}, lookup = () => null) {
             sh.level = Math.floor(Number(p.level));
         }
         for (const ch of Array.isArray(p.skills) ? p.skills : []) changeSkill(sh, ch, lookup);
-        // race: a race of the races library (a transformation for good, from Combat Mode); its rows replace the old race's
+        // race: a race of the races library (a transformation for good, from Combat Mode, or an ascension); its rows replace
+        // the old race's traits and abilities, and the old race's skills stay as the character's own
         if (typeof p.race === 'string') {
             if (p.race.trim() && !libraryEntry('races', p.race)) throw new Error(`Unknown race "${p.race}"`);
-            setRace(sh, p.race);
+            setRace(sh, p.race, { keepSkills: true });
         }
         for (const kind of ['traits', 'abilities', 'items']) if (p[kind]) changeList(sh, kind, p[kind], lookup);
         if (p.hpRolls !== undefined) {

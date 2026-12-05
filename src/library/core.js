@@ -86,7 +86,7 @@ export const CORE_ABILITIES = [
   spell('Fire Ward', 'Fire', 2, 3, { effects: 'resist fire', notes: 'Takes half damage from fire for the fight.' }),
   spell('Inferno', 'Fire', 3, 4, { anywhere: true, damage: '4d6', range: 30, castTime: 2, effects: 'blast 4; burn', notes: 'A storm of fire over a wide area.' }),
   spell('Wall of Fire', 'Fire', 2, 4, { anywhere: true, damage: '1d6', range: 25, hits: 'direct', effects: 'wall-line; blast 1; zone 1 3 1d6; burn', notes: 'A wall of flame for 3 rounds (on the line 1 yard wide; on a map 1 yard thick and 10 yards long): 1d6 fire and Burning on whoever is in it.' }),
-  spell('Meteors', 'Fire', 3, 8, { anywhere: true, damage: '1d6', range: 100, castTime: 3, hits: 'auto', effects: 'damage 1d6 damage-blunt; meteors 1d6 20', notes: '1d6 meteors fall on the target, each 1d6 fire and 1d6 blunt; each has a 20% chance to miss, and where one misses the ground burns for a round (Burning on whoever is on it).' }),
+  spell('Meteors', 'Fire', 3, 8, { anywhere: true, damage: '1d6', range: 100, castTime: 3, hits: 'auto', effects: 'damage 1d6 damage-blunt; meteors 2d6 20; outdoors', notes: '2d6 meteors fall on the target, each 1d6 fire and 1d6 blunt; each has a 20% chance to miss, and where one misses the ground burns for a round (Burning on whoever is on it). Only under the open sky (outside).' }),
   spell('Ignite', 'Fire', 1, 2, { aim: 'any', hits: 'auto', range: 15, effects: 'ignite', notes: "On an ally: its weapon burns for 3 turns (+1d3 fire and Burning on hits). On an enemy: the metal it holds turns red-hot (1d3 at the end of each of its turns while it holds it, 3 turns): it can drop it." }),
   spell('Explode', 'Fire', 1, 1, { aim: 'self', range: 0, damage: '10d6', hits: 'auto', effects: 'blast 2; explode', notes: 'The caster bursts into flame: 10d6 fire on everyone within 2 yards. The caster dies, and nothing is left of it (no corpse, it can never be raised).' }),
   spell('Cauterize', 'Fire', 1, 2, { aim: 'ally', damage: '1', hits: 'auto', range: 1, effects: 'first-aid; tourniquet', notes: 'Sears a wound shut: 1 fire damage, stops bleeding and one severed limb.' }),
@@ -116,7 +116,7 @@ export const CORE_ABILITIES = [
   spell('Storm Shield', 'Shock', 2, 3, { aim: 'self', range: 0, effects: 'storm-shield', notes: 'Lightning around the caster for 3 turns: melee attackers take 1d6 shock, and +2 initiative.' }),
   spell('Lightning Whip', 'Shock', 2, 2, { aim: 'self', range: 0, effects: 'lightning-whip', notes: 'Needs empty hands to cast. A whip of pure lightning held in both hands for 3 turns (its attack is the one used while it lasts): 2d6 shock, reach 2, every hit stuns. Its attacks roll half the Shock Magic and half the Blades skill.' }),
   spell('Summon Lightning Elemental', 'Shock', 3, 7, { aim: 'self', castTime: 1, effects: 'summon Lightning Elemental, 1, 5', notes: 'A lightning elemental fights for the caster for 5 rounds (a Bestiary creature named Lightning Elemental).' }),
-  spell('Wrath of the Heavens', 'Shock', 3, 6, { damage: '3d6', range: 100, castTime: 1, effects: 'armor-pierce 15; wreck-armor', notes: 'A bolt from the sky: 3d6 shock through 15 armor, and its armor is torn open (-10 Defense for the rest of the fight).' }),
+  spell('Wrath of the Heavens', 'Shock', 3, 8, { aim: 'self', range: 0, damage: '3d6', castTime: 3, hits: 'auto', effects: 'heaven-wrath 3d6; outdoors', notes: 'It can not be aimed: 3d6 lightning bolts fall from the sky, each 3d6 shock, on random targets anywhere on the battlefield: anyone in metal armor first, then anyone holding a metal weapon, then constructs, then awesome beasts, then anyone else (the caster too). Controlled Chaos does not spare anyone. Only under the open sky (outside).' }),
   // ── Primal (nature: venom, spores, beasts, shapeshifting; its damage is poison) ──
   spell('Toxic Dart', 'Primal', 1, 1, { damage: '1d4', range: 20, effects: 'poison', notes: 'A dart of venom: Poisoned for 3 turns.' }),
   spell('Venom Weapon', 'Primal', 1, 2, { aim: 'ally', hits: 'auto', range: 5, effects: 'venom-coat', notes: "Coats the weapon in an ally's hand: its next hit Poisons." }),
@@ -172,7 +172,7 @@ export const CORE_ABILITIES = [
   spell('Divine Wrath', 'Holy', 3, 4, { damage: '4d6', range: 30, castTime: 2, effects: 'blast 3; smite', notes: 'Holy fire from above.' }),
   spell('Summon Guardian Spirit', 'Holy', 3, 8, { aim: 'self', effects: 'summon Guardian Spirit, 1, 6', notes: 'A guardian spirit fights for the caster for 6 rounds (a Bestiary creature named Guardian Spirit).' }),
   // ── third batch (CORE-RULES-2.md) ──
-  spell('Resurrect', 'Holy', 3, 6, { aim: 'any', hits: 'auto', range: 1, castTime: 2, effects: 'resurrect 0.25', notes: 'Brings someone back from the dead, with a quarter of their Health, if the body can still be raised (not burned to ash, eaten or shattered). Touch.' }),
+  spell('Resurrect', 'Holy', 3, 6, { aim: 'any', hits: 'direct', range: 1, castTime: 2, effects: 'resurrect 0.25', notes: 'Brings someone back from the dead, with a quarter of their Health, if the body can still be raised (not burned to ash, eaten or shattered). Touch. Rolled like any spell: if it fails, the soul is lost for good (Beyond Return) and nothing can ever bring that one back to life.' }),
   spell('Living Lightning', 'Shock', 3, 4, { aim: 'self', range: 0, castTime: 1, effects: 'living-lightning', notes: 'The caster becomes a greater lightning elemental for good (the Greater Lightning Elemental race): it can never change back, and after the fight its sheet is that race.' }),
   spell('Wall of Ice', 'Cold', 2, 4, { anywhere: true, range: 20, hits: 'direct', effects: 'place Ice Wall, 0; wall-line', notes: 'A block of ice one yard wide on an empty spot (nobody standing there, friend or foe): nothing can pass through it until its 15 Health are gone (a Bestiary creature named Ice Wall, the Ice Wall race). On a map it is 1 yard thick and 10 yards long.' }),
   spell('Rotting Flesh', 'Necrotic', 3, 4, { aim: 'enemy', range: 20, hits: 'direct', effects: 'rotting-flesh', notes: 'Unless it resists (Body), the target\'s flesh rots: in 3 turns it dies and rises as a skeleton for the caster (a Bestiary creature named Skeleton). Cleanse cures it in time; an Awesome Beast is immune.' }),
@@ -241,6 +241,8 @@ export const CORE_TRAITS = [
   // one weapon skill each: a strong arm and a trained edge take limbs off (a cutting strike, at half the usual injury)
   ...['Blades', 'Axes and Maces', 'Polearms'].map(w => trait(`Executioner (${w})`, `Strong enough to take a limb with one blow: a cutting strike with a ${w} weapon severs a limb at half the usual injury.`, `dismember: ${w}`, '', '', false, `Body >= 11; skill: ${w} >= 61`)),
   // one school each: specializing pays (no focus on every school at once)
+  // level 10 (only at it): a school's signature, +1 die on its spells' main roll (Combat Mode's signature-school)
+  ...['Fire', 'Cold', 'Shock', 'Primal', 'Arcane', 'Necrotic', 'Holy'].map(s => trait(`Signature School (${s})`, `The signature of ${s} Magic: +1 die on its spells' main roll. A damage spell one more of its own element's die (Glacial Spike 2d6 pierce and 2d6 cold); a volley one more strike die (Meteors 3d6); a summon one more damage die on what it brings in.`, `signature-school: ${s} Magic`, '', '', false, `Level == 10; trait: ${MAGIC_TRAIT}; skill: ${s} Magic`)),
   ...['Fire', 'Cold', 'Shock', 'Primal', 'Arcane', 'Necrotic', 'Holy'].map(s => trait(`Focused Caster (${s})`, `Specialized in ${s} Magic: its spells cost 1 less Fatigue (never below 1).`, `focus: ${s} Magic`, '', '', false, `trait: ${MAGIC_TRAIT}; skill: ${s} Magic`)),
   trait('Spellwarded', 'Innate resistance to magic: takes half damage from arcane, fire, cold, and shock.', 'resist arcane; resist fire; resist cold; resist shock'),
 
@@ -330,10 +332,17 @@ export const CORE_TRAITS = [
   // batch 12: holy gifts of the faithful (Sermon, Maiden Song)
   traitX('Blessed', 'Touched by the divine: comes with Sermon (once a fight): everyone on its side within 4 yards, itself too, heals 3d6 Health.', '', {
     requires: 'race: Human; trait: Devout', grants: [power('Sermon', '', { aim: 'self', effects: 'burst-allies 4; heal 3d6; once-a-fight', notes: 'Its own side within 4 yards (itself too) heals 3d6 Health. Once a fight.' })] }),
-  traitX('Blessed Virgin', 'Chosen of the divine: comes with Maiden Song (once a week): every fallen ally within 4 yards whose body can still be raised lives again, and lost limbs grow back.', '', {
-    requires: 'race: Human | race: Celestial; card: gender = female; card: sexual experience = virgin; trait: Blessed; Level >= 10',
-    grants: [power('Maiden Song', '', { aim: 'self', effects: 'raise-fallen 4 0.25; regrow; once-a-week', notes: 'Every fallen ally within 4 yards (fresh or decayed body) lives again with a quarter of its Health; severed and crippled limbs grow back. Once a week.' })] }),
-  traitX('Archmage', 'Master of three schools: gains six abilities (picked on the level-up it is taken).', '', { requires: `Mind >= 12; Level >= 10; 3 of: ${CORE_SKILLS.filter(x => / Magic$/.test(x.name)).map(x => `skill: ${x.name} >= 99`).join(' | ')}; ${CORE_SKILLS.filter(x => / Magic$/.test(x.name)).map(x => `not trait: Focused Caster (${x.name.replace(/ Magic$/, '')})`).join('; ')}` }),
+  // Blessed Virgin (hidden, the level-10 step of the celestial path; it swapped with Divinity): summoning its patron, if the
+  // patron is a Celestial (the hidden clause), it tries to win it over (Combat effect divinity: a Persuasion roll, signal
+  // "divinity"; Progression's milestone answers: the Celestial, and Divinity in its place)
+  traitX('Blessed Virgin', 'Are you truly devoted?', 'divinity', {
+    hidden: true, requires: 'race: Human | race: Celestial; card: gender = female; card: sexual experience = virgin; trait: Blessed; Level == 10' }),
+  traitX('Archmage', 'Master of three schools: gains six abilities (picked on the level-up it is taken).', '', { requires: `Mind >= 12; Level == 10; 3 of: ${CORE_SKILLS.filter(x => / Magic$/.test(x.name)).map(x => `skill: ${x.name} >= 99`).join(' | ')}` }),
+  // the level 10 fallback: only when no other level 10 perk can be taken. Its workings are Progression's (Core Threshold
+  // XP's respec): once in a lifetime, taking it sends the character back to level 1, its Experience back, to level up
+  // again to 10. Taken again after that, it is Are you... Serious? instead (nothing)
+  traitX('What a horrid mess', 'What have you done...', '', { requires: 'Level == 10; no other: Level == 10' }),
+  traitX('Are you... Serious?', "You couldn't help it could you?", '', { noEarn: true }),
   traitX('Heavy-feet', 'Slow and heavy-footed: moving takes the primary action, never the minor one.', 'heavy-feet', { kind: 'negative' }),
   traitX('Bunny lover', 'Simple and strong: each melee attack costs 8 Fatigue, but all the damage it deals is doubled.', 'bunny-lover', { requires: 'Mind < 2' }),
   // ── batch 9 ──
@@ -357,7 +366,9 @@ export const CORE_TRAITS = [
   traitX('Patron Contract', 'Bound to a patron (a twin trait: the patron has it too). Comes with Summon Patron (no school): the patron answers for 5 rounds (a Bestiary creature named in the notes; set it on the ability).', '', {
     noEarn: true, grants: [power('Summon Patron', '', { aim: 'self', cost: 6, effects: 'summon Patron, 1, 5', notes: 'The patron (a Bestiary creature named Patron: rename it on the ability) fights for the summoner for 5 rounds.' })] }),
   traitX('Many Heads', 'A hydra: one bite per head each turn, and it dies only when every head is cut off.', 'heads 3', { noEarn: true }),
-  traitX('Awesome Beast', 'Too mighty to fall in one stroke: it is never frozen solid, shattered or otherwise killed outright.', 'deathless', { noEarn: true }),
+  traitX('Awesome Beast', 'Too mighty to fall in one stroke: it is never frozen solid, shattered or otherwise killed outright.', 'deathless; awesome-beast', { noEarn: true }),
+  // a failed resurrection (Combat Mode puts it on the sheet after the fight): nothing ever brings it back to life
+  traitX('Beyond Return', 'A resurrection failed: the soul is lost for good. Nothing can ever bring this one back to life.', 'no-resurrect', { kind: 'negative', noEarn: true }),
   // spiders and arachne walk their own webs (and anyone else's): a web (an attack with the web tag) does nothing to them
   // a raid boss: more primary actions each turn (`legendary <n>`; a creature sets its own n, see Combat Mode's Core Bestiary)
   traitX('Legendary', 'A legendary beast: it acts like several creatures (more primary actions each turn). A raid boss.', 'legendary 1', { noEarn: true }),
@@ -365,47 +376,51 @@ export const CORE_TRAITS = [
   // batch 14: a human necromancer's path to lichdom. The Ritual's workings are hidden (hidden: the sheet and the pickers show
   // its notes only; Combat Mode neither shows nor tells it). Its Combat effect (the-ritual) sends the signal "the-ritual"
   // when one All Life Must End kills 10 or more living beings; Progression's milestone answers it (the lich, CORE-RULES-2)
-  traitX('The Ritual', 'A rite begun in secret. What it asks of you, and how far along it is, is not for you to know.', 'the-ritual', {
-    hidden: true, requires: `race: Human; ability: All Life Must End; not trait: ${SOLD_SOUL}; skill: Necrotic Magic >= 99; Level >= 10` }),
-  // Divinity, The Ritual's sibling (hidden too): summoning its patron, if the patron is a Celestial (the hidden clause), it
-  // tries to win it over (Combat effect divinity: a Persuasion roll, signal "divinity"; Progression's milestone answers)
-  traitX('Divinity', 'A calling from above. Your patron may raise you up, if it is the right patron and you can win it over.', 'divinity', {
-    hidden: true, requires: 'trait: Devout; skill: Holy Magic >= 99; card: sexual experience = virgin; card: gender = female; Level >= 10; trait: Patron Contract' }),
-  traitX('Ascended', 'Divinity is done: raised up by its patron, a celestial now. It can grow past the usual last level (two more levels).', '', { noEarn: true }),
+  traitX('The Ritual', 'All life end', 'the-ritual', {
+    hidden: true, requires: `ability: All Life Must End; not trait: ${SOLD_SOUL}; skill: Necrotic Magic >= 99; Level == 10` }),
+  // Divinity (it swapped with Blessed Virgin): what replaces Blessed Virgin once the celestial patron raised it up
+  traitX('Divinity', 'Chosen of the divine: comes with Maiden Song (once a week): every fallen ally within 4 yards whose body can still be raised lives again, and lost limbs grow back.', '', { noEarn: true,
+    grants: [power('Maiden Song', '', { aim: 'self', effects: 'raise-fallen 4 0.25; regrow; once-a-week', notes: 'Every fallen ally within 4 yards (fresh or decayed body) lives again with a quarter of its Health; severed and crippled limbs grow back. Once a week.' })] }),
+  traitX('Ascended', 'The calling is answered: raised up by its patron, a celestial now. It can grow past the usual last level (two more levels).', '', { noEarn: true }),
   // War God's Trial (hidden): dying against an ancient boss (a foe of level 30 or more) or alone against lethal odds (its
   // foes' levels together 3 times its own) sends "war-gods-trial" (Combat effect war-gods-trial): the War God Incarnate
-  traitX("War God's Trial", 'The war god watches. Prove yourself, and you may be more than mortal.', 'war-gods-trial', {
-    hidden: true, requires: `trait: War God's Favor; trait: War God's Curse; not trait: ${MAGIC_TRAIT}; not trait: ${SOLD_SOUL}; Level >= 10; skill: Blades >= 99 | skill: Axes and Maces >= 99 | skill: Polearms >= 99 | skill: Brawling >= 99` }),
-  // Mail order bride! (hidden, the level-10 step): Initiative 99, and getting away from an ancient dragon (level 30 or
-  // more) without losing any Health sends "express-shipping" (Combat effect express-shipping): the Russian Doll
-  traitX('Mail order bride!', 'Made in Russia!? Initiative becomes 99 (set, whatever else changes it).', 'express-shipping', { hidden: true, stats: 'Initiative = 99', requires: 'trait: Shipped; skill: Athletics >= 99; Level >= 10' }),
+  traitX("War God's Trial", 'The war god watches. Fall fighting where no mortal could win, and you may rise as more than mortal.', 'war-gods-trial', {
+    hidden: true, requires: `trait: War God's Favor; trait: War God's Curse; not trait: ${MAGIC_TRAIT}; not trait: ${SOLD_SOUL}; Level == 10; skill: Blades >= 99 | skill: Axes and Maces >= 99 | skill: Polearms >= 99 | skill: Brawling >= 99` }),
+  // Mail order bride! (hidden, the level-10 step): no effect of its own (an ascension perk: its Initiative 99 is the
+  // Living Doll's). Getting away from an ancient dragon (level 30 or more) without losing any Health sends
+  // "express-shipping" (Combat effect express-shipping): the Russian Doll
+  traitX('Mail order bride!', 'Flee, Flee and seek freedom', 'express-shipping', { hidden: true, requires: 'trait: Shipped; skill: Athletics >= 99; Level == 10' }),
   traitX('Incarnate', "The war god's trial is passed: a war god made flesh. It can grow past the usual last level (two more levels).", '', { noEarn: true }),
-  traitX('Matryoshka', 'Delivered: a Russian doll now. It can grow past the usual last level (two more levels).', '', { noEarn: true }),
+  traitX('Living Doll', 'Delivered: a Russian doll now. Initiative becomes 99 (set, whatever else changes it). It can grow past the usual last level (two more levels).', '', { noEarn: true, stats: 'Initiative = 99' }),
   traitX('Deathless', "Can't be killed outright: no instant-death ability (frozen solid, shattered, life ended, rotted away) kills it.", 'deathless', { noEarn: true }),
   traitX('Doll-body', 'A doll, not a living thing: moving toward or away is a free action.', 'non-living; free-moves', { noEarn: true }),
-  traitX('Nesting Shell', 'Once a fight, the first time it drops to 0 HP, its porcelain shell shatters and a smaller doll pops out at half Health, +10 Defense, every condition gone.', 'nesting-shell', { noEarn: true }),
+  traitX('Matryoshka', 'Once a fight, the first time it drops to 0 HP, its porcelain shell shatters and a smaller doll pops out at half Health, +10 Defense, every condition gone, and whole: a limb the outer shell lost or had crippled is back. Comes with Shed Shell: it can shed the shell by choice (the same, once its shell is still on). Growing the outer shell back will take 2 full rests (no rest rules yet).', 'nesting-shell', { noEarn: true,
+    grants: [power('Shed Shell', '', { aim: 'self', effects: 'shed-shell', notes: 'Sheds its porcelain shell by choice: a smaller doll steps out at half Health, +10 Defense, every condition gone, and whole (lost and crippled limbs back). Only while it still has its shell.' })] }),
   // the ghoul's path (CORE-RULES-2.md): Endless Hunger (a flaw on top of Gourmet: no healing, no temporary health),
-  // The Last Supper (level 10: a corpse it eats gives it the corpse's max health, kept between fights; its own max
-  // Health is 1 for good). Its ascension is told by the story, never fought: having had all four limbs, it cuts off
-  // three of its own and eats them (Progression's narrative milestone the-last-supper): the Maw, and Devoured
+  // The Last Supper (level 10, an ascension perk: no effect of its own). Its ascension is told by the story, never
+  // fought: having had all four limbs, it cuts off three of its own and eats them (Progression's narrative milestone
+  // the-last-supper): the Maw, and Devoured (a corpse it eats gives it the corpse's max health, kept between fights; its own max Health is 1 for good)
   traitX('Endless Hunger', 'The hunger never closes: healing has no effect on it, and temporary health has no effect on it.', 'no-heal; no-temp-health', { kind: 'negative', requires: 'trait: Gourmet' }),
-  traitX('The Last Supper', "Consuming the dead gives it their max Health as health of its own, on top of what it has and with no limit; it never wears off (only damage takes it). Its max Health is 1 for good.", 'last-supper', {
-    stats: 'Health = 1', overMax: 'Health',
-    requires: 'Level >= 10; trait: Gourmet; trait: Endless Hunger; no effect: heal; no effect: regeneration; no effect: drain; no effect: consecrate; no gain: Health; no gain: LimbHealth' }),
-  traitX('Devoured', 'The last supper is eaten: a maw now. It can grow past the usual last level (two more levels).', '', { noEarn: true }),
+  traitX('The Last Supper', 'To consume That which you should not', '', {
+    requires: 'Level == 10; trait: Gourmet; trait: Endless Hunger; no effect: heal; no effect: regeneration; no effect: drain; no effect: consecrate; no gain: Health; no gain: LimbHealth' }),
+  traitX('Devoured', "The last supper is eaten: a maw now. Consuming the dead gives it their max Health as health of its own, on top of what it has and with no limit; it never wears off (only damage takes it). Its max Health is 1 for good. It can grow past the usual last level (two more levels).", 'last-supper', { noEarn: true, stats: 'Health = 1', overMax: 'Health' }),
   // the pacifist's path (CORE-RULES-2.md): Pacifist (a flaw, level 1) > Disarm Specialist > Grappler > Peacekeeper at
   // level 10, for a body of pure strength that never learned to kill: no combat skill but Brawling, no magic, nothing
   // that changes its actions (PEACEKEEPER_BARS). Its hidden trial (the stone-vow effect): a Golem kept pinned
-  traitX('Peacekeeper', 'Holds, never harms: what it pins breaks free only with a Body roll at minus half its Brawling.', 'peacekeeper; stone-vow', {
-    requires: 'Level >= 10; Body >= 14; trait: Pacifist; trait: Disarm Specialist; trait: Grappler; not race: Part-golem; not race: Golem' }),
+  traitX('Peacekeeper', 'Hold hands with your own visage', 'stone-vow', {
+    requires: 'Level == 10; Body >= 14; trait: Pacifist; trait: Disarm Specialist; trait: Grappler; not race: Part-golem; not race: Golem' }),
   traitX('Clubbish hands', "Hands of stone like clubs: it can't hold anything (no weapon, shield or item in hand). Unarmed it fights on.", 'no-hold', { kind: 'negative', noEarn: true }),
   traitX('Part stone disfigurement', 'Half its face and body are grey stone: -20 Appearance.', '', { kind: 'negative', noEarn: true, stats: 'Appearance -20' }),
-  traitX('Half-stone', 'Turning to stone, and there is no going back.', 'stone-bound', { hidden: true, noEarn: true }),
-  traitX('Broken Vow', 'The hold was lost before the stone was done: it stays part golem, and its ascension is gone for good.', '', { hidden: true, noEarn: true }),
-  traitX('Unbroken', 'The hold outlasted the stone: a golem now, but one that was a person. It can grow past the usual last level (two more levels).', '', { noEarn: true }),
+  traitX('Unbroken', 'The hold outlasted the stone: a golem now, but one that was a person. Holds, never harms: what it pins breaks free only with a Body roll at minus half its Brawling. It can grow past the usual last level (two more levels).', 'peacekeeper', { noEarn: true }),
   traitX('Monster', 'Seen as a monster: adventurers seek it out to kill it, and town folk and villagers take it for a beast made to kill them (the AI plays it).', '', { kind: 'negative', noEarn: true }),
   traitX('Lichdom', 'The Ritual is done: flesh torn away, a lich risen from it. It can grow past the usual last level (two more levels).', '', { noEarn: true }),
 ];
+
+// the level 10 perks (asking level 10 exactly: the most important pick of a character): a color of their own, purple
+export const LEVEL10_COLOR = '#b026ff';
+for (const t of CORE_TRAITS) if (String(t.requires || '').split(';').some(x => /^level\s*==\s*10$/i.test(x.trim()))) t.color = LEVEL10_COLOR;
+// what What a horrid mess becomes when taken again: in its place, the same purple
+CORE_TRAITS.find(t => t.name === 'Are you... Serious?').color = LEVEL10_COLOR;
 
 /**
  * The attribute each earnable positive trait needs (5 is average, 5/5/5; a level-1 character specializes by moving
@@ -459,11 +474,13 @@ const TRAIT_SECTIONS = {
   Physical: ['Tough', 'Fleet-footed', 'Nimble', 'Thick-skinned', 'Tireless', 'Hardy', 'Regenerating', 'Thorn-hide', 'Feral', 'Healthy boy', 'Big brain',
     "Can't catch me!", 'I am the wind!', 'Shipped', 'Mail order bride!', 'The Last Supper'],
   Magic: [MAGIC_TRAIT, 'Double-spells', 'Arcane Conduit', 'Focused Caster (Fire)', 'Focused Caster (Cold)', 'Focused Caster (Shock)',
-    'Focused Caster (Primal)', 'Focused Caster (Arcane)', 'Focused Caster (Necrotic)', 'Focused Caster (Holy)', 'Spellwarded', 'Armored Caster',
-    'Controlled Chaos', 'Magic Synergy', 'Need Friends', 'Caretaker', 'Necromancer', 'Sold Soul', 'Patron Contract', 'Archmage', 'Spellsword', 'The Ritual', 'Divinity'],
-  'Skills and knowledge': ['Pathfinder', 'Alert', 'Quick Study', 'Sneakily', 'Learned', 'Field medic', 'Madman'],
-  'Social and will': ['Iron Will', 'Silver-tongued', 'Devout', 'Blessed', 'Blessed Virgin', 'Performer', 'Fortunous', 'Magic trick'],
-  'Creature nature': ['Devoured', 'Half-stone', 'Broken Vow', 'Unbroken', 'Summoned', 'Short-lived', 'Immaterial', 'Undead', 'Construct', 'Frost-born', 'Flame-born', 'Necrotic Blood', 'Charm-immune', 'Many Heads', 'Awesome Beast', 'Web-walk', 'Legendary', 'Lichdom', 'Ascended', 'Incarnate', 'Matryoshka', 'Deathless', 'Doll-body', 'Nesting Shell'],
+    'Focused Caster (Primal)', 'Focused Caster (Arcane)', 'Focused Caster (Necrotic)', 'Focused Caster (Holy)',
+    'Signature School (Fire)', 'Signature School (Cold)', 'Signature School (Shock)', 'Signature School (Primal)', 'Signature School (Arcane)',
+    'Signature School (Necrotic)', 'Signature School (Holy)', 'Spellwarded', 'Armored Caster',
+    'Controlled Chaos', 'Magic Synergy', 'Need Friends', 'Caretaker', 'Necromancer', 'Sold Soul', 'Patron Contract', 'Archmage', 'Spellsword', 'The Ritual', 'Blessed Virgin'],
+  'Skills and knowledge': ['Pathfinder', 'Alert', 'Quick Study', 'Sneakily', 'Learned', 'Field medic', 'Madman', 'What a horrid mess', 'Are you... Serious?'],
+  'Social and will': ['Iron Will', 'Silver-tongued', 'Devout', 'Blessed', 'Divinity', 'Performer', 'Fortunous', 'Magic trick'],
+  'Creature nature': ['Devoured', 'Unbroken', 'Summoned', 'Short-lived', 'Immaterial', 'Undead', 'Construct', 'Frost-born', 'Flame-born', 'Necrotic Blood', 'Charm-immune', 'Many Heads', 'Awesome Beast', 'Beyond Return', 'Web-walk', 'Legendary', 'Lichdom', 'Ascended', 'Incarnate', 'Living Doll', 'Deathless', 'Doll-body', 'Matryoshka'],
   'Physical flaws': ['Clubbish hands', 'Part stone disfigurement', 'Frail', 'Sluggish', 'Heavy-feet', 'Hemophiliac', 'Clumsy', 'Brittle Bones', 'Weak Constitution', 'Allergic to Metal', 'Missing Arm', 'Missing Leg', 'Missing Eye', 'Near-sighted'],
   'Mental flaws': ['Monster', 'Cowardly', 'Unsettling', 'Berserker', 'Gourmet', 'Endless Hunger', 'Claustrophobic', 'Jinxed', 'Honourbound', 'Pacifist', 'Weak Willed', 'Loner', 'Corrupted', 'Mage-phobic', "War God's Curse", 'Insanity'],
   'Magic flaws': ['Mana-drained', 'Blood Magic', 'Magic Anomaly'],
@@ -499,6 +516,8 @@ const innate = (name, skill, dmg, type, o = {}) => ({
  * skills and abilities are library names or whole rows. All of it is free at creation and locked on the sheet.
  * playable: a player can pick it (the others are creatures, for NPCs).
  */
+// undead bones (Skeleton, Lich): a lost limb or head is picked up and put back (Combat effect regrow)
+const reattach = () => power('Reattach', '', { aim: 'self', effects: 'regrow', notes: 'Puts its lost bones back: every severed or crippled limb (its head too) is whole again.' });
 const race = (name, playable, effect, o = {}) => ({ name, playable, effect, stats: o.stats || '', effects: o.effects || '', traits: o.traits || [], skills: o.skills || [], abilities: o.abilities || [], ...(o.noArms ? { noArms: true } : {}) });
 /** A creature without arms (a wolf, a bear): no unarmed attacks, only its natural ones. */
 // no arms: no weapons or armor, and hit locations without arms (Combat Mode's `body beast`: head, torso, four legs)
@@ -550,7 +569,7 @@ export const CORE_RACES = [
     abilities: [innate('Claws', 'Brawling', '1d8', 'cut', { effects: 'burn', notes: 'Burning claws set the one hit on fire.' })] }),
   race('Ghost', false, 'Ghost: an immaterial dead spirit; weapons pass through it.', { stats: 'Body -2; Move +2', skills: ['Stealth', 'Intimidation'], traits: ['Immaterial', 'Undead'],
     abilities: [innate('Chilling Touch', 'Brawling', '1d6', 'cold', { effects: 'chill', notes: 'A cold that numbs: Chilled.' }), innate('Wail', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear', notes: 'Frightened for 2 turns (resisted with Personality).' })] }),
-  race('Skeleton', false, 'Skeleton: animated bones; arrows and blades find little to hit.', { stats: 'Mind -2', effects: 'resist pierce', traits: ['Undead'] }),
+  race('Skeleton', false, 'Skeleton: animated bones; arrows and blades find little to hit. Losing its head does not stop it, and it can put lost bones back (Reattach).', { stats: 'Mind -2', effects: 'resist pierce; survive-sever: head', traits: ['Undead'], abilities: [reattach()] }),
   race('Zombie', false, 'Zombie: a shambling animated corpse.', { stats: 'Mind -3; Health +2', traits: ['Undead', 'Sluggish'], skills: ['Brawling'],
     abilities: [innate('Bite', 'Brawling', '1d4', 'pierce', { effects: 'rot', notes: 'A rotting bite: Rotting for 3 turns.' })] }),
   race('Fire Elemental', false, 'Fire elemental: living flame; water and cold hurt it.', { stats: 'Move +2', traits: ['Flame-born', 'Construct'],
@@ -591,12 +610,12 @@ export const CORE_RACES = [
   race('Celestial', false, 'Celestial: a being of the heavens; holy fire and healing, and necrotic power wounds it.', { stats: 'Body +2; Personality +3; Health +4; Appearance +20', effects: 'immune holy; weak necrotic; death-ward', skills: ['Holy Magic', 'Blades', 'Persuasion'], traits: [MAGIC_TRAIT, 'Iron Will'],
     abilities: ['Holy Spark', 'Mend', 'Bless'] }),
   // batch 14: the ascensions' race templates (a character keeps its own rows on top)
-  race('War God Incarnate', false, 'War god incarnate: the war god made flesh; no instant death takes it.', { stats: 'Body +4; Personality +2; Health +10; LimbHealth +2', skills: ['Blades', 'Axes and Maces', 'Polearms', 'Intimidation'], traits: ['Deathless', 'Iron Will'] }),
-  race('Russian Doll', false, 'Russian doll: a painted doll come alive, hollow and lovely; it moves as if it weighs nothing.', { stats: 'Appearance +20', traits: ['Doll-body', 'Nesting Shell'] }),
+  race('War God Incarnate', false, 'War god incarnate: the war god made flesh; no instant death takes it. Its wounds never heal back: a lost limb stays lost, even when it rises from death. Losing its head is the end: nothing ever brings it back.', { stats: 'Body +4; Personality +2; Health +10; LimbHealth +2', effects: 'no-regrow; final-sever: head', skills: ['Blades', 'Axes and Maces', 'Polearms', 'Intimidation'], traits: ['Deathless', 'Iron Will'] }),
+  race('Russian Doll', false, 'Russian doll: a painted doll come alive, hollow and lovely; it moves as if it weighs nothing.', { stats: 'Appearance +20', traits: ['Doll-body', 'Matryoshka'] }),
   // The Last Supper's ascension: no limbs, no eyes, one gigantic mouth with hundreds of razor teeth (Combat Mode's maw
   // body: nothing to aim at but the maw). An old maw that ate its way through the centuries is an awesome beast: nothing
   // kills it outright while its health is above 30 (ancient-maw)
-  race('Maw', false, 'Maw: no limbs, no eyes, only one gigantic mouth ringed with hundreds of razor teeth. Nothing but hunger.', { noArms: true, effects: 'body maw; ancient-maw 30',
+  race('Maw', false, 'Maw: no limbs, no eyes, only one gigantic mouth ringed with hundreds of razor teeth. Nothing but hunger.', { noArms: true, effects: 'body maw; ancient-maw 60 30',
     abilities: [innate('Bite', 'Brawling', '3d6', 'pierce', { effects: 'bleed', notes: 'Hundreds of razor teeth: Bleeding.' }),
       innate('Tongue', 'Brawling', '', '', { use: 'ranged', range: 6, effects: 'minor-action; pull 6; pin', notes: 'A tongue lashes out up to 6 yards and drags the one it catches right into the mouth: Pinned.' })] }),
   race('Spirit', false, 'Spirit: a primal celestial, a nature spirit of wood and beast; no body to cut, primal magic in its voice.', { stats: 'Mind +2; Personality +2; Move +3', effects: 'immune poison; weak necrotic', skills: ['Primal Magic', 'Perception'], traits: ['Immaterial', MAGIC_TRAIT],
@@ -606,10 +625,10 @@ export const CORE_RACES = [
     abilities: [innate('Bite', 'Brawling', '1d8', 'pierce')] }),
   race('Golem', false, 'Golem: a giant of animated stone; slow, heavy and very hard to hurt.', { stats: 'Body +5; Mind -3; Health +6; LimbHealth +2', effects: 'resist cut; resist pierce', traits: ['Construct', 'Sluggish'], skills: ['Brawling'],
     abilities: [innate('Slam', 'Brawling', '1d10', 'blunt', { effects: 'knockdown', notes: 'A stone fist knocks the target down.' })] }),
-  // the pacifist's step of no return (Progression's stone-vow milestone): turning to stone, for good
-  race('Part-golem', false, 'Part-golem: half flesh, half stone; slow, club-handed and disfigured, and still turning.', { stats: 'Mind -2', traits: ['Sluggish', 'Part stone disfigurement', 'Clubbish hands', 'Half-stone'] }),
-  race('Lich', false, 'Lich: an undead sorcerer who cheated death; necrotic and cold magic, and holy power burns it.', { stats: 'Mind +3; Personality +2; Health +2', skills: ['Necrotic Magic', 'Cold Magic', 'Lore'], traits: ['Undead', MAGIC_TRAIT],
-    abilities: ['Life Drain', 'Dread', 'Frost Shard', 'Raise Dead'] }),
+  // the pacifist's failed trial (Progression's part-golem milestone): the hold broke after 5 turns, half stone for good
+  race('Part-golem', false, 'Part-golem: half flesh, half stone; slow, club-handed and disfigured, left halfway for good.', { stats: 'Mind -2', traits: ['Sluggish', 'Part stone disfigurement', 'Clubbish hands'] }),
+  race('Lich', false, 'Lich: an undead sorcerer who cheated death; necrotic and cold magic, and holy power burns it. Losing its head does not stop it, and it can put lost limbs back (Reattach).', { stats: 'Mind +3; Personality +2; Health +2', effects: 'survive-sever: head', skills: ['Necrotic Magic', 'Cold Magic', 'Lore'], traits: ['Undead', MAGIC_TRAIT],
+    abilities: ['Life Drain', 'Dread', 'Frost Shard', 'Raise Dead', reattach()] }),
   race('Wraith', false, 'Wraith: a stronger ghost, a shade of hate; immaterial, a chilling touch, a wail, and Blight.', { stats: 'Mind +1; Personality +2; Move +2; Health +2', skills: ['Stealth', 'Intimidation', 'Necrotic Magic'], traits: ['Immaterial', 'Undead'],
     abilities: [innate('Chilling Touch', 'Brawling', '1d8', 'cold', { effects: 'chill', notes: 'A cold that numbs: Chilled.' }), innate('Wail', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear; mental', notes: 'Frightened for 2 turns (resisted with Personality).' }), 'Blight'] }),
   // ── third batch (CORE-RULES-2.md): what the new spells bring ──

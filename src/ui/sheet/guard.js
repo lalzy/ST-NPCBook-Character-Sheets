@@ -2,7 +2,7 @@
 //   prerequisites (always): a skill, trait or ability whose `requires` the character doesn't meet can't be picked
 //   character creation (the New character window's draft only): an edit that takes the character over the rules'
 //   starting budget is undone. A sheet itself is never checked against the budget (it can grow past it by level-ups).
-import { shieldPopup, shieldNewest, confirmShielded } from '../popupShield.js';
+import { shieldPopup, shieldNewest } from '../popupShield.js';
 import { unmetRequires, traitLock, creationRules, creationAllows, checkCreation, trade, tradeId, sheetTrades, secondaryList } from '../../engine/index.js';
 import { num } from '../../utils/number.js';
 import { ctx } from '../../core/context.js';

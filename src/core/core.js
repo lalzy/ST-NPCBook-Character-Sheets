@@ -2,7 +2,7 @@
 // Plays with Roll Dice's "Core d100" pack and Combat Mode's "Core rules".
 //
 //   Body, Mind, Personality: 5 = average (no maximum). An attribute rolls at score x 5 on 1d100 (roll at or under).
-//   Health = 5 + Body · Limb Health = Health / 3 (each arm and leg) · Max Fatigue = 10 + (Body + Mind) / 2
+//   Health = 5 + Body · Limb Health = Health / 3 (each arm and leg) · Max Fatigue = 10 + Mind (Body gives none)
 //   Appearance: -20, 0 or +20 on social rolls · Move: 5 yards
 //   Skills: training only, a new skill 5, at most 99. The skill's attribute adds (attribute - 5) x 5 to its rolls
 //   (never to the level): Perception 5 with Mind 8 rolls at 20. A very low attribute costs more: 2 is a further -10,
@@ -25,7 +25,7 @@ export const CORE_RULES = {
     secondary: [
         { key: 'Health', label: 'Health', base: '5 + Body', step: 1, roll: '' },
         { key: 'LimbHealth', label: 'Limb Health', base: 'floor(Health / 3)', step: 1, roll: '' },
-        { key: 'Fatigue', label: 'Max Fatigue', base: '10 + floor((Body + Mind) / 2)', step: 1, roll: '' },
+        { key: 'Fatigue', label: 'Max Fatigue', base: '10 + Mind', step: 1, roll: '' },
         { key: 'Initiative', label: 'Initiative (Body + Mind)', base: 'Body + Mind', step: 1, roll: '' },
         { key: 'Move', label: 'Move (yards)', base: '5', step: 1, roll: '' },
         { key: 'Appearance', label: 'Appearance (social)', base: '0', step: 20, roll: '' },

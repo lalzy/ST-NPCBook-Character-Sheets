@@ -8,16 +8,15 @@ import { esc } from '../../../utils/html.js';
 import { rollDice } from '../../../integrations/rollDice/index.js';
 import {
     skillAttrs, statLabel, itemBlocks, modTargets, modTargetLabel, MOD_WHEN, ammoCandidates, chargesOf,
-    ammoOf, ammoTypes, ammoTypesUsed, ammoItemsOf, loadedAmmo, combatActions, resourceNames, consumablePools, rules, ABILITY_AIMS, USES_SHOWN, HITS, hitsOf, SAVE_RESULTS, resistAttrs, damageTypes, isWeapon, isHoldable, isSlotted, wornOf, armorSlots, equipFlag, equipFlagOn,
+    ammoOf, ammoTypes, ammoTypesUsed, ammoItemsOf, loadedAmmo, combatActions, resourceNames, consumablePools, rules, HITS, hitsOf, isHoldable, isSlotted, wornOf, armorSlots, equipFlag, equipFlagOn,
 } from '../../../engine/index.js';
 import { emptyRow } from '../widgets.js';
-import { effectsDatalist } from '../effectsPicker.js';
 import { isLibraryDraft } from '../../library.js';
 import { library } from '../../../library/store.js';
 import { inventoryLabel, encumbranceLine } from '../labels.js';
 import { HITS_LABEL, dmgTypeField, dmgTypesDatalist } from './abilities.js';
 import { abilityEditor } from '../abilityEditor.js';
-import { effectBlocks, effectAddButton } from '../effectBlocks.js';
+import { effectBlocks, effectAddButton, effectNamesDatalist } from '../effectBlocks.js';
 import { libSaveBtn } from '../cards.js';
 import { pendingOpt } from '../pending.js';
 
@@ -57,7 +56,6 @@ const field = (label, inner, hint = '', cls = '') => `<label class="gs-fld ${cls
 
 const bIn = (b, f, attrs = '', ph = '') => `<input class="text_pole gs-bf" data-field="${f}" value="${esc(b[f] ?? '')}" ${ph ? `placeholder="${esc(ph)}"` : ''} ${attrs}>`;
 const bSel = (f, inner, attrs = '') => `<select class="text_pole gs-bf" data-field="${f}" ${attrs}>${inner}</select>`;
-const dis = (on) => (on ? '' : 'disabled');
 
 /** Skill / attribute choice: (auto) first, then the rules' attributes and secondary stats, then the sheet's skills. */
 function skillOptions(data, selected, autoLabel = '(auto)') {
@@ -102,12 +100,6 @@ function attackRoll(data, b) {
     ${shownOpt(b, 'skill', skill) ? field(`Skill used${optRm('skill')}`, `<input class="text_pole gs-bf" data-field="skill" list="gs-skilllist" value="${esc(skill)}" placeholder="search skills">`, skill.trim() && !known ? 'Not on this sheet or in the skills library: the attribute (or untrained) is used.' : 'A skill on the sheet. Without it: the attribute.') : ''}
     ${shownOpt(b, 'attr', attr) ? field(`Attribute${optRm('attr')}`, bSel('attr', `<option value="">—</option>${opts(skillAttrs(), attr, statLabel)}`), 'Used when the wielder lacks the skill.') : ''}`;
 }
-
-const rollFields = (data, b) => `
-    ${field('Rolled against', bSel('roll', opts(['skill', 'fixed'], b.roll || 'skill', x => (x === 'fixed' ? 'Fixed number / formula' : "Wielder's skill / attribute"))), 'What the roll uses.')}
-    ${b.roll === 'fixed'
-        ? field('Level / target', bIn(b, 'level', '', 'e.g. 15 or Dex+2'), 'A number or formula from your rules.')
-        : field('Skill used', bSel('skill', skillOptions(data, b.skill)), 'Auto: a skill named like the item or its category.')}`;
 
 const subIn = (key, val, attrs = '', ph = '') => `<input class="text_pole gs-subf" data-field="${key}" value="${esc(val ?? '')}" ${ph ? `placeholder="${esc(ph)}"` : ''} ${attrs}>`;
 const subSel = (key, inner) => `<select class="text_pole gs-subf" data-field="${key}">${inner}</select>`;
@@ -366,7 +358,7 @@ const libraryItems = () => { try { return library('items'); } catch { return [];
 
 /** The lists the item fields offer (effects, damage types, skills, categories, slots). */
 export const inventoryDatalists = (data) => `
-            ${effectsDatalist()}
+            ${effectNamesDatalist()}
             ${dmgTypesDatalist()}
             ${skillDatalist(data)}
             <datalist id="gs-ammotypes">${ammoTypes(data.equipment, libraryItems()).map(x => `<option>${esc(x)}</option>`).join('')}</datalist>

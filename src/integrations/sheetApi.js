@@ -251,7 +251,7 @@ export function formCharacter(key, race, { keepOwn = false } = {}) {
         if (!libraryEntry('races', race)) return null;
         const g = normalizeSheet(copy(f.data));
         delete g.current;
-        setRace(g, race);
+        setRace(g, race, { keepSkills: true });
         return entryFor(g, key, '', '');
     }
     const form = formSheet(f.data, race);

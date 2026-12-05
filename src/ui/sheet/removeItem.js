@@ -6,13 +6,12 @@ import { removeItem } from './mutations.js';
 
 /**
  * Ask "Remove X from the inventory?" inline, after `anchor`'s row (an item card, a tile, the item view). Resolves true
- * on yes. Without a DOM (tests) it resolves true.
+ * on yes.
  */
 export function confirmRemoveItem(item, anchor) {
     const name = String(item?.name ?? '').trim() || 'this unnamed item';
     const qty = Number(item?.qty ?? 1);
-    const $a = anchor && globalThis.$ ? $(anchor) : null;
-    if (!$a || !$a.length) return Promise.resolve(true);
+    const $a = $(anchor);
     const row = $a.closest('.gs-card, .gs-invtile, .gs-itemview, .gs-chead').first();
     const where = row.length ? row : $a;
     where.parent().find('> .gs-confirm').remove();

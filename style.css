@@ -141,11 +141,6 @@
 .gs-addblocks .menu_button { margin: 0; padding: 2px 8px; min-width: 0; font-size: .85em; }
 
 /* Effects picker (Combat Mode's effects library) */
-.gs-fxpick { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
-.gs-fxpick .gs-fxadd { flex: 1 1 140px; min-width: 120px; }
-.gs-fxchip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--SmartThemeBorderColor, #555); font-size: 0.9em; }
-.gs-fxchip.gs-fxbad { border-color: var(--warning, #c84); opacity: 0.8; text-decoration: line-through dotted; }
-.gs-fxchip .gs-fxrm { background: none; border: none; color: inherit; cursor: pointer; padding: 0 2px; }
 
 /* Items and abilities libraries */
 .gs-libraries { display: flex; flex-direction: column; gap: 8px; }

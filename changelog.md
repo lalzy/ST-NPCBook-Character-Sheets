@@ -1,3 +1,8 @@
+# 0.8.6
+- Fixing leftover code
+- fixing unit tests
+- Balance changes to core ruleset
+
 # 0.8.5
 - Balancing for Core rules
 - Fixed core ruleset bugs

@@ -11,8 +11,6 @@ export function parseDice(s) {
     return m ? { n: Number(m[1]), sides: m[2] ? Number(m[2]) : 6, add: Number(m[3] || 0), sidesText: m[2] || '' } : null;
 }
 
-const diceText = (n, sidesText, add) => `${n}d${sidesText}${add ? (add > 0 ? `+${add}` : add) : ''}`;
-
 /**
  * Damage from a stat like "2d+1 fire", "sw+2 type", "thr type" and the character's thrust/swing dice.
  * The damage type is any word after the dice; without one, the rules' default type is used.
@@ -68,20 +66,6 @@ export function typedDamage(dmg, type) {
     return { ...dmg, type: t, text };
 }
 
-/** Armor value from a stat such as "DR 2" or "armor 2". */
-export function parseDR(stat) {
-    const m = String(stat ?? '').match(/\b(?:DR|armou?r)\s*(\d+)/i);
-    return m ? Number(m[1]) : 0;
-}
-
-/** Does an item's category count toward armor? The rules' armorCategories, else categories with "armor" in them. */
-export function armorItem(e) {
-    const cat = String(e?.category || '').toLowerCase();
-    const list = rules().armorCategories;
-    if (!list.length) return /armou?r/.test(cat);
-    return list.some(w => cat.split(/[^a-z0-9]+/).includes(w) || cat === w);
-}
-
 /**
  * Defense bonuses from gear and traits: every active modifier aimed at one of the rules' defenses.
  * Returns { [defense key]: bonus }.
@@ -90,16 +74,6 @@ export function gearBonuses(sheet) {
     const sh = normalizeSheet(sheet);
     const mods = [...scalePenalties(activeMods(sh.equipment), penaltyScales(sh.traits, sh.skills)), ...traitMods(sh.traits, sh.skills, [], { Level: sh.level })]; // trait stats too ("Dodge +1")
     return Object.fromEntries(defenseList().map(d => [d.key, modSum(mods, d.key)]));
-}
-
-/**
- * Where an armor item is worn: the words after "covers" in its stat text ("DR 4 covers torso, groin"), split on commas,
- * slashes, "&" and "and". [] when it says nothing (Combat Mode then counts it everywhere, unless its rules say otherwise).
- */
-export function armorCovers(stat) {
-    const m = /\bcovers?\s*:?\s*([^;.()\d]+)/i.exec(String(stat ?? ''));
-    if (!m) return [];
-    return m[1].split(/\s*(?:,|\/|&|\band\b)\s*/i).map(x => x.trim().toLowerCase()).filter(Boolean);
 }
 
 /**

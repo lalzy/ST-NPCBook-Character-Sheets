@@ -12,8 +12,6 @@
 // put on a sheet by hand or by the AI.
 import { attrKeys, secondaryList, statLabel } from '../rules/ruleset.js';
 
-/** Requirement block types, in the order the [+] buttons show them. */
-export const REQ_TYPES = ['attr', 'skill', 'trait', 'ability', 'any'];
 
 const str = (v) => String(v ?? '').trim();
 const lc = (v) => str(v).toLowerCase();

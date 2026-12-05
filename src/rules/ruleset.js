@@ -352,5 +352,3 @@ export const traitSections = (rows) => sectionsOf(rows, active.traitCategories);
 export const abilitySections = (rows) => sectionsOf(rows, active.abilityCategories);
 /** The rules' defenses, all of them or those from one source (self / weapon / shield / passive). */
 export const defenseList = (from = '') => active.defenses.filter(d => !from || d.from === from);
-/** The passive defense (a fixed number attacks must reach), or null. */
-export const passiveDefense = () => active.defenses.find(d => d.from === 'passive') || null;

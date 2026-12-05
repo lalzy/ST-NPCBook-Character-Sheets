@@ -1,0 +1,91 @@
+// The balance pass (CORE-RULES-2.md): level 10 perks only at level 10, Archmage with a school focus, the schools'
+// signatures, Resurrect rolled (Beyond Return), Meteors 2d6 outside, Wrath of the Heavens, The Ritual for any race, the
+// Russian Doll's Shed Shell, the Maw at 60 / 30, the war god's scars, and Max Fatigue from Mind only.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { setRules, canTake, setRace, compute } from '../../src/engine/index.js';
+import { CORE_RULES } from '../../src/core/core.js';
+import { CORE_TRAITS, CORE_ABILITIES, CORE_RACES } from '../../src/library/core.js';
+import { seedCoreLibraries, libraryEntry, libraryRow } from '../../src/library/store.js';
+import { resetLibraries } from '../setup-st.mjs';
+
+const look = (kind, name) => { const e = libraryEntry(kind, name); return e ? libraryRow(kind, e) : null; };
+const setup = () => { setRules(CORE_RULES); resetLibraries(); seedCoreLibraries(); };
+const T = (name) => look('traits', name);
+const SCHOOLS = ['Fire', 'Cold', 'Shock', 'Primal', 'Arcane', 'Necrotic', 'Holy'];
+const sheet = (o = {}) => ({ enabled: true, created: true, level: 10, attrs: { Body: 5, Mind: 5, Personality: 5 }, skills: [], traits: [], abilities: [], reactions: [], equipment: [], ...o });
+
+test('every level 10 perk asks level 10 exactly: none can be taken past it (an ascended 11 or 12)', () => {
+    const ten = CORE_TRAITS.filter(t => /\bLevel\b/.test(t.requires || ''));
+    assert.ok(ten.length >= 14, ten.map(t => t.name).join());
+    for (const t of ten) {
+        assert.doesNotMatch(t.requires, /Level >= 10/, t.name);
+        assert.match(t.requires, /Level == 10/, t.name);
+    }
+});
+
+test('Signature School: one per school, level 10 exactly, magic and the school; its Combat effect names the school', () => {
+    setup();
+    for (const s of SCHOOLS) {
+        const t = T(`Signature School (${s})`);
+        assert.ok(t, s);
+        assert.equal(t.effects, `signature-school: ${s} Magic`);
+        assert.equal(t.category, 'Magic');
+        const mage = (o = {}) => sheet({ skills: [{ name: `${s} Magic`, attr: 'Mind', level: 50 }], traits: [T('Magic Capacity')], ...o });
+        assert.equal(canTake(mage(), 'traits', t).allowed, true, `${s}: ${canTake(mage(), 'traits', t).reason}`);
+        assert.equal(canTake(mage({ level: 9 }), 'traits', t).allowed, false, `${s}: level 9`);
+        assert.equal(canTake(mage({ level: 11 }), 'traits', t).allowed, false, `${s}: level 11`);
+        assert.equal(canTake(mage({ traits: [] }), 'traits', t).allowed, false, `${s}: no magic`);
+        assert.equal(canTake(mage({ skills: [] }), 'traits', t).allowed, false, `${s}: not the school`);
+    }
+});
+
+test('Resurrect is rolled (direct: no defense); Meteors 2d6 under the open sky; Wrath of the Heavens', () => {
+    const R = CORE_ABILITIES.find(a => a.name === 'Resurrect');
+    assert.equal(R.hits, 'direct');
+    assert.match(R.effects, /resurrect 0\.25/);
+    assert.match(R.effect, /Beyond Return/);
+    const M = CORE_ABILITIES.find(a => a.name === 'Meteors');
+    assert.match(M.effects, /meteors 2d6 20/);
+    assert.match(M.effects, /\boutdoors\b/);
+    const W = CORE_ABILITIES.find(a => a.name === 'Wrath of the Heavens');
+    assert.equal(W.skill, 'Shock Magic');
+    assert.equal(W.cost, 8);
+    assert.equal(W.castTime, 3);
+    assert.equal(W.aim, 'self');
+    assert.match(W.effects, /damage 3d6 damage-shock/);
+    assert.match(W.effects, /heaven-wrath 3d6/);
+    assert.match(W.effects, /\boutdoors\b/);
+    assert.match(W.requires, /Shock Magic >= 80/, 'tier 3');
+});
+
+test('Beyond Return: a flaw nobody takes; Awesome Beast is tagged for Wrath of the Heavens', () => {
+    const B = CORE_TRAITS.find(t => t.name === 'Beyond Return');
+    assert.equal(B.kind, 'negative');
+    assert.equal(B.noEarn, true);
+    assert.equal(B.effects, 'no-resurrect');
+    assert.match(CORE_TRAITS.find(t => t.name === 'Awesome Beast').effects, /awesome-beast/);
+});
+
+test('The Ritual: any race; Archmage: a school focus is fine', () => {
+    assert.doesNotMatch(CORE_TRAITS.find(t => t.name === 'The Ritual').requires, /race: Human/);
+    assert.doesNotMatch(CORE_TRAITS.find(t => t.name === 'Archmage').requires, /Focused Caster/);
+});
+
+test('Matryoshka comes with Shed Shell; the Maw is an awesome beast at 60 down to 30; the war god never regrows', () => {
+    const N = CORE_TRAITS.find(t => t.name === 'Matryoshka');
+    assert.equal(N.grants?.[0]?.name, 'Shed Shell');
+    assert.equal(N.grants[0].effects, 'shed-shell');
+    assert.match(CORE_RACES.find(r => r.name === 'Maw').effects, /ancient-maw 60 30/);
+    assert.match(CORE_RACES.find(r => r.name === 'War God Incarnate').effects, /no-regrow/);
+});
+
+test('Max Fatigue is 10 + Mind: Body gives none', () => {
+    setup();
+    const a = compute(sheet({ attrs: { Body: 9, Mind: 3, Personality: 5 } }));
+    const b = compute(sheet({ attrs: { Body: 3, Mind: 9, Personality: 5 } }));
+    assert.equal(a.values?.Fatigue ?? a.secondary?.Fatigue, 13);
+    assert.equal(b.values?.Fatigue ?? b.secondary?.Fatigue, 19);
+    const c = sheet({ attrs: { Body: 5, Mind: 5, Personality: 5 } }); setRace(c, 'Human');
+    assert.equal(compute(c).values?.Fatigue ?? compute(c).secondary?.Fatigue, 15, 'the average character as before');
+});

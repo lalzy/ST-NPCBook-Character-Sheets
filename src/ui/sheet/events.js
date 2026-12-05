@@ -1,11 +1,10 @@
 // Delegated DOM event handlers for a rendered sheet.
-import { combatActions, attrBase, spendUse, rules, skillAttrs, setEquipFlag, restoreCurrent, setLoadedWith } from '../../engine/index.js';
+import { combatActions, attrBase, spendUse, rules, setEquipFlag, restoreCurrent, setLoadedWith } from '../../engine/index.js';
 import { bindDescriptions } from './description.js';
 import { num } from '../../utils/number.js';
 import { rollFromSheet, rollablesFor } from '../../integrations/rollDice/index.js';
 import { setSecFromValue, stepValue, setListField, addRow, removeRow, addGroup, rollHp, addItem, addBlock, removeBlock, setBlockField, startSkillAtBase, stepSkill, canStepSkill } from './mutations.js';
 import { openItems, ITEM_PRESETS } from './sections/inventory.js';
-import { bindEffectsPickers } from './effectsPicker.js';
 import { bindRowBlocks } from './rowBlocks.js';
 import { bindRequirements } from './requirements.js';
 import { bindAbilityEditor } from './abilityEditor.js';
@@ -20,7 +19,7 @@ import { creationLocked, viewOnly } from './viewOnly.js';
 import { traitLocksChanged } from '../../integrations/npcBook/register.js';
 
 /** Edits that change which rows/options exist need a full redraw. */
-const REDRAW_ON_CHANGE = '.gs-fxval, select.gs-f, .gs-f[data-list="equipment"][data-field="name"], .gs-f[data-list="equipment"][data-field="qty"], select.gs-bf, .gs-bf[data-field="name"], .gs-bf[data-field="dc"], .gs-bf[data-field="left"], .gs-f[data-list="equipment"][data-field="category"], .gs-f[data-list="skills"][data-field="name"], .gs-f[data-list="skills"][data-field="points"], .gs-f[data-list="abilities"][data-field="name"], .gs-f[data-list="equipment"][data-field="ammoType"], .gs-bf[data-field="ammo"], .gs-subf[data-field="consumes.ammo"], .gs-g[data-field="mod"]';
+const REDRAW_ON_CHANGE = 'select.gs-f, .gs-f[data-list="equipment"][data-field="name"], .gs-f[data-list="equipment"][data-field="qty"], select.gs-bf, .gs-bf[data-field="name"], .gs-bf[data-field="dc"], .gs-bf[data-field="left"], .gs-f[data-list="equipment"][data-field="category"], .gs-f[data-list="skills"][data-field="name"], .gs-f[data-list="skills"][data-field="points"], .gs-f[data-list="abilities"][data-field="name"], .gs-f[data-list="equipment"][data-field="ammoType"], .gs-bf[data-field="ammo"], .gs-subf[data-field="consumes.ammo"], .gs-g[data-field="mod"]';
 
 export function bindSheetEvents(host, data, who, { draw, refresh }) {
     const reactionOf = (el) => data.reactions[Number($(el).closest('.gs-reaction').data('i'))];
@@ -231,7 +230,6 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
     host.on('input.gs', '.gs-bf', (e) => {
         const el = $(e.target);
         const bi = Number(el.closest('.gs-block').data('bi'));
-        const blk = data.equipment[itemIndex(el)]?.blocks?.[bi];
         setBlockField(data, itemIndex(el), bi, el.data('field'), e.target.value);
         refresh();
     });
@@ -289,7 +287,6 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         if (row) Promise.resolve(saveToLibrary(kind, row)).then(() => draw());
     });
 
-    bindEffectsPickers(host);
     bindRowBlocks(host, data, draw);
     bindRequirements(host, data, draw);
     bindAbilityEditor(host, data, draw);

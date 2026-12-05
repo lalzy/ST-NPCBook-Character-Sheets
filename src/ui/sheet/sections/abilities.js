@@ -4,7 +4,7 @@ import { resourceNames, damageTypes } from '../../../engine/index.js';
 import { esc } from '../../../utils/html.js';
 import { rollDice } from '../../../integrations/rollDice/index.js';
 import { emptyRow } from '../widgets.js';
-import { effectsDatalist } from '../effectsPicker.js';
+import { effectNamesDatalist } from '../effectBlocks.js';
 import { isLibraryDraft } from '../../library.js';
 import { abilityLevelLabel } from '../labels.js';
 import { isOpen, cardToggle, cardLine, libSaveBtn, outline, delBtn } from '../cards.js';
@@ -54,7 +54,7 @@ export const abilities = (data, c) => `
           <section>
             <h5>Abilities <span class="gs-dim">spells, psionics, powers…</span></h5>
             ${c.abilities.map(abilityRow(data)).join('') || emptyRow('None. Abilities are spells, psionics, powers or natural attacks that are not inventory items. Add only the blocks an ability needs: a cost, its success roll, what it does (its effects), a DC, a story note…')}
-            ${effectsDatalist()}
+            ${effectNamesDatalist()}
             ${dmgTypesDatalist()}
             <button class="menu_button gs-add" data-list="abilities" title="A new ability, made here">+ Create ability</button>
             ${isLibraryDraft(data) ? '' : '<button class="menu_button gs-libadd" data-kind="abilities" title="Pick from the abilities library">+ Ability</button>'}

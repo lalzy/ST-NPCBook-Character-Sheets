@@ -10,7 +10,7 @@
 // (itemModal.js: its info, its quantity, the rules' carry-state toggle when they define an equipFlag, Loaded with,
 // Remove, and its editor). The scene card stays open behind it.
 // On a scene character this is where the inventory lives: the character sheet of an instance has no Inventory section.
-import { rules, itemBlocks, normalizeSheet, holdable, heldOf, handLabels, handednessOf, setHeld, twoOf, armorSlots, wearable, wornOf, setWorn, combatActions, isSlotted, compute, equipFlag, equipFlagOn, setEquipFlag } from '../../engine/index.js';
+import { rules, itemBlocks, normalizeSheet, holdable, heldOf, handLabels, handednessOf, setHeld, twoOf, armorSlots, wearable, wornOf, setWorn, compute, equipFlagOn } from '../../engine/index.js';
 import { esc } from '../../utils/html.js';
 import { summary, ITEM_PRESETS, equipStateLabel } from './sections/inventory.js';
 import { openItemModal, itemModalOpen } from './itemModal.js';
