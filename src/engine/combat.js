@@ -1,5 +1,5 @@
 // Combat actions for the Roll Dice "Combat" mode. Every rule number comes from the user's rules config.
-import { rules, woundMult, defaultAttr, skillAttrs, defenseList, materialCosts, targetAnywhere } from '../rules/ruleset.js';
+import { rules, woundMult, defaultAttr, skillAttrs, defenseList, materialCosts, targetAnywhere, isSpell } from '../rules/ruleset.js';
 import { evalFormula } from '../rules/formula.js';
 import { normalizeSheet } from './sheet.js';
 import { compute } from './compute.js';
@@ -270,7 +270,8 @@ function abilityActions(sh, c) {
         const note = [kind, a.via, a.dmg?.text, a.resist ? `${a.dc !== null ? `${a.resist} save DC ${a.dc}` : `resisted by ${a.resist}`}` : '', where, a.cost ? `${a.cost} ${a.resource || ''}`.trim() : '',
             ...(mats.materials || []).map(m => `${m.qty} ${m.item}`), String(a.targets ?? '').trim() ? `${String(a.targets).trim()} charges` : ''].filter(Boolean).join(' · ');
         actions.push({
-            group: 'Abilities', kind: 'roll', name: a.name, target: a.level, note, ability: kind,
+            // with the rules' spellKinds, spells are their own group (Spells), apart from the other Abilities
+            group: isSpell(a) ? 'Spells' : 'Abilities', kind: 'roll', name: a.name, target: a.level, note, ability: kind,
             attack: true, // usable in combat (Combat Mode keeps attack: false rows as plain rolls)
             use: a.use, aim: a.aim, resist: a.resist,
             ranged: a.use !== 'melee',

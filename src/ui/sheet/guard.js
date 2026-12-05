@@ -3,7 +3,7 @@
 //   character creation (the New character window's draft only): an edit that takes the character over the rules'
 //   starting budget is undone. A sheet itself is never checked against the budget (it can grow past it by level-ups).
 import { shieldPopup, shieldNewest } from '../popupShield.js';
-import { unmetRequires, traitLock, creationRules, creationAllows, checkCreation, trade, tradeId, sheetTrades, secondaryList } from '../../engine/index.js';
+import { unmetRequires, pickableAbility, traitLock, creationRules, creationAllows, checkCreation, trade, tradeId, sheetTrades, secondaryList } from '../../engine/index.js';
 import { num } from '../../utils/number.js';
 import { ctx } from '../../core/context.js';
 import { libraryEntry } from '../../library/store.js';
@@ -36,6 +36,17 @@ const joinAnd = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join('
 export const nonEarnable = (row) => row?.noEarn === true || libraryEntry('traits', str(row?.name))?.noEarn === true;
 
 /**
+ * An ability a new character can't take: the rules split spells (spellKinds) and it is not one. Its own kind, else its
+ * library entry's; one with no kind yet (made by hand, the kind not picked) waits for the Create character check.
+ */
+export const unpickable = (row, final = false) => {
+    if (!row || row.grantedBy || str(row.race)) return false;
+    const k = str(row.kind) ? row : libraryEntry('abilities', str(row.name));
+    if (!k || (!final && !str(k.kind))) return false;
+    return !pickableAbility(k);
+};
+
+/**
  * Prerequisites of `row` (a skill, trait or ability going onto `data`): its own `requires`, else its library entry's.
  * Met (or nothing to check): true. Not met: a popup ("You need the trait Magic Capacity to have this skill.") and false.
  */
@@ -46,6 +57,11 @@ export function prereqOk(data, kind, row) {
     // a new character (the New character window) can't take a non-earnable trait
     if (kind === 'traits' && enforcing(data) && nonEarnable(row)) {
         tell(`${name} can't be taken by a new character (non-earnable). Add it on the sheet afterwards for a unique character.`);
+        return false;
+    }
+    // a new character can't take an ability that is not a spell when the rules split spells: those are earned
+    if (kind === 'abilities' && enforcing(data) && unpickable(row)) {
+        tell(`${name} can't be taken by a new character: only spells can be picked (it is earned). Add it on the sheet afterwards.`);
         return false;
     }
     // another trait shuts the rest out (locksTraits: a sold soul)

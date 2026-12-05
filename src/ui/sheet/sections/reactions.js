@@ -2,7 +2,7 @@ import { esc } from '../../../utils/html.js';
 import { reactionGroups } from '../../../rules/ruleset.js';
 import { emptyRow } from '../widgets.js';
 import { isLibraryDraft } from '../../library.js';
-import { libSaveBtn, reactionSign } from '../cards.js';
+import { libSaveBtn, reactionSign, delBtn } from '../cards.js';
 
 
 const groupChip = (g, gi) => `
@@ -18,11 +18,11 @@ const signCls = (r) => { const s = reactionSign(r); return s > 0 ? ' gs-react-po
 const reactionRow = (lib) => (r, i) => `
               <div class="gs-reaction${signCls(r)}" data-i="${i}">
                 <div class="gs-row">
-                  <input class="text_pole gs-f" data-list="reactions" data-field="name" value="${esc(r.name)}" placeholder="Source, e.g. Friendly face">
+                  <input class="text_pole gs-f" data-list="reactions" data-field="name" value="${esc(r.name)}" placeholder="Source, e.g. Friendly face"${r.race ? ' disabled' : ''}>
                   <input class="text_pole gs-f gs-effect" data-list="reactions" data-field="effect" value="${esc(r.effect || '')}" placeholder="Notes (sent to the AI)">
                   <button class="menu_button gs-addgroup" title="Add group">+ group</button>
                   ${lib ? '' : libSaveBtn('reactions', r)}
-                  <button class="menu_button gs-del" data-list="reactions" title="Remove">✕</button>
+                  ${delBtn('reactions', r)}
                 </div>
                 <div class="gs-groups">${(r.groups || []).map(groupChip).join('')}</div>
               </div>`;

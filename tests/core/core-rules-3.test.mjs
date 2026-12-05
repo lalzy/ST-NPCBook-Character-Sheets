@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { setRules, compute, applyPatch, raceSheet } from '../../src/engine/index.js';
 import { CORE_RULES } from '../../src/core/core.js';
 import { CORE_ABILITIES, CORE_RACES } from '../../src/library/core.js';
-import { seedCoreLibraries } from '../../src/library/store.js';
+import { seedCoreLibraries, libraryEntry } from '../../src/library/store.js';
 import { resetLibraries } from '../setup-st.mjs';
 import { setRace } from '../../src/engine/race.js';
 
@@ -40,7 +40,8 @@ test('Ice Wall and Living Tree: set Health, no Move; the tree roots 8 yards away
     assert.equal(mv(ct), 0);
     const T = CORE_RACES.find(r => r.name === 'Living Tree');
     assert.ok(T.effects.includes('extra-primary') && T.effects.includes('weak fire') && T.effects.includes('solid'));
-    assert.ok(T.abilities.find(a => a.name === 'Root-bind').effects.includes('reach 7'));
+    assert.ok(T.abilities.includes('Root-bind'));
+    assert.ok(libraryEntry('abilities', 'Root-bind').effects.includes('reach 7'));
     assert.ok(CORE_RACES.find(r => r.name === 'Ice Wall').effects.includes('wall'));
     assert.ok(CORE_RACES.find(r => r.name === 'Greater Lightning Elemental'));
 });

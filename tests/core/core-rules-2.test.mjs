@@ -4,7 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setRules, checkCreation, compute, canTake, applyPatch, unmetRequires, wearable, wornOf, setWorn } from '../../src/engine/index.js';
 import { CORE_RULES } from '../../src/core/core.js';
-import { CORE_TRAITS, CORE_SKILLS, CORE_RACES } from '../../src/library/core.js';
+import { CORE_TRAITS, CORE_SKILLS, CORE_RACES, CORE_ABILITIES } from '../../src/library/core.js';
+import { seedCoreLibraries } from '../../src/library/store.js';
+import { resetLibraries } from '../setup-st.mjs';
 import { CORE_ITEMS } from '../../src/library/items.js';
 
 const T = (n) => structuredClone(CORE_TRAITS.find(t => t.name === n));
@@ -13,7 +15,7 @@ const sheet = (o = {}) => ({ enabled: true, attrs: { Body: 5, Mind: 5, Personali
 const left = (sh, k) => checkCreation(sh).pools.find(p => p.key === k).left;
 
 test('Fortunous costs 1 trait (like any other) and is creation-only: no level-up gives it', () => {
-    setRules(CORE_RULES);
+    setRules(CORE_RULES); resetLibraries(); seedCoreLibraries();
     assert.equal(left(sheet({ traits: [T('Fortunous')] }), 'traits'), 1);
     assert.equal(left(sheet({ traits: [T('Tough')] }), 'traits'), 1);
     const r = canTake(sheet({ attrs: { Body: 5, Mind: 5, Personality: 8 } }), 'traits', T('Fortunous'), { Level: 3 });
@@ -22,19 +24,19 @@ test('Fortunous costs 1 trait (like any other) and is creation-only: no level-up
 });
 
 test('Learned: two more abilities at creation', () => {
-    setRules(CORE_RULES);
+    setRules(CORE_RULES); resetLibraries(); seedCoreLibraries();
     assert.equal(left(sheet({ traits: [T('Learned')] }), 'abilities'), 2);
     assert.equal(left(sheet({ traits: [T('Learned')], abilities: [{ name: 'Firebolt' }] }), 'abilities'), 1);
 });
 
 test('Insanity: Mind counts as 1 whatever the attribute', () => {
-    setRules(CORE_RULES);
+    setRules(CORE_RULES); resetLibraries(); seedCoreLibraries();
     assert.equal(compute(sheet({ attrs: { Body: 5, Mind: 9, Personality: 5 }, traits: [T('Insanity')] })).attrs.Mind, 1);
     assert.equal(compute(sheet({ attrs: { Body: 5, Mind: 9, Personality: 5 } })).attrs.Mind, 9);
 });
 
 test('granted abilities: a trait brings its abilities, free, and they go with it', () => {
-    setRules(CORE_RULES);
+    setRules(CORE_RULES); resetLibraries(); seedCoreLibraries();
     const sh = sheet({ attrs: { Body: 9, Mind: 5, Personality: 5 }, skills: [{ ...S('Brawling'), level: 20 }], traits: [T('Grappler')] });
     const c = compute(sh);
     const pin = c.abilities.find(a => a.name === 'Pin');
@@ -46,7 +48,7 @@ test('granted abilities: a trait brings its abilities, free, and they go with it
 });
 
 test('Sold Soul: counts as Magic Capacity, locks out other traits (not the race\'s), shuts Holy and Primal', () => {
-    setRules(CORE_RULES);
+    setRules(CORE_RULES); resetLibraries(); seedCoreLibraries();
     const sh = sheet({ attrs: { Body: 5, Mind: 7, Personality: 7 }, traits: [T('Sold Soul')] });
     assert.deepEqual(unmetRequires(sh, S('Fire Magic').requires), []);
     assert.ok(unmetRequires(sh, S('Holy Magic').requires).length);
@@ -61,7 +63,7 @@ test('Sold Soul: counts as Magic Capacity, locks out other traits (not the race\
 });
 
 test('school oppositions: Fire shuts Cold out, Magic Synergy opens it', () => {
-    setRules(CORE_RULES);
+    setRules(CORE_RULES); resetLibraries(); seedCoreLibraries();
     const base = sheet({ attrs: { Body: 5, Mind: 8, Personality: 5 }, traits: [T('Magic Capacity')], skills: [{ ...S('Fire Magic'), level: 20 }] });
     assert.ok(unmetRequires(base, S('Cold Magic').requires).length);
     assert.deepEqual(unmetRequires({ ...base, traits: [...base.traits, T('Magic Synergy')] }, S('Cold Magic').requires), []);
@@ -69,7 +71,7 @@ test('school oppositions: Fire shuts Cold out, Magic Synergy opens it', () => {
 });
 
 test("forbidden armor: War God's Favor wears none, Claustrophobic no helmet", () => {
-    setRules(CORE_RULES);
+    setRules(CORE_RULES); resetLibraries(); seedCoreLibraries();
     const item = (n) => ({ ...structuredClone(CORE_ITEMS.find(e => e.name === n)), equipped: false });
     const sh = sheet({ equipment: [item('Leather cap'), item('Leather jerkin')] });
     assert.deepEqual(wearable({ ...sh, traits: [T('Claustrophobic')] }, 'head'), []);
@@ -91,7 +93,8 @@ test('Core data: Relentless Body 10, Combat Reflexes Body 8, Parry only with Due
     const wolf = CORE_RACES.find(r => r.name === 'Beastkin (Wolf)');
     assert.ok(wolf.traits.includes('Mana-drained'));
     assert.ok(wolf.skills.includes('Brawling'));
-    assert.equal(wolf.abilities[0].effects, 'damage 1d6+1 damage-pierce; minor-action; beast-weapon');
+    assert.deepEqual(wolf.abilities, ['Bite (Wolfkin)']);
+    assert.equal(CORE_ABILITIES.find(a => a.name === 'Bite (Wolfkin)').effects, 'damage 1d6+1 damage-pierce; minor-action; beast-weapon');
     assert.match(CORE_RACES.find(r => r.name === 'Elf').effects, /aim-bonus skill-bows 10/);
     assert.match(CORE_RACES.find(r => r.name === 'Wolf').effects, /\banimal\b/);
     assert.doesNotMatch(CORE_RACES.find(r => r.name === 'Dragon').effects, /\banimal\b/);
@@ -101,7 +104,7 @@ test('Core data: Relentless Body 10, Combat Reflexes Body 8, Parry only with Due
 });
 
 test('Arrogant: -5 reaction and -10 to its own social skills', () => {
-    setRules(CORE_RULES);
+    setRules(CORE_RULES); resetLibraries(); seedCoreLibraries();
     const arrogant = { name: 'Arrogant', groups: [{ who: 'everyone', mod: -5 }], stats: 'Persuasion -10; Deception -10; Intimidation -10' };
     const c = compute(sheet({ skills: [{ ...S('Persuasion'), level: 30 }], reactions: [arrogant] }));
     assert.equal(c.skills.find(s => s.name === 'Persuasion').level, 20);

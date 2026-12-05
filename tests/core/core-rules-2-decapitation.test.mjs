@@ -18,7 +18,8 @@ test('Skeleton and Lich: fight on without a head (survive-sever: head) and Reatt
     for (const r of ['Skeleton', 'Lich']) {
         const race = libraryEntry('races', r);
         assert.match(race.effects, /survive-sever: head/, r);
-        const re = race.abilities.find(a => a?.name === 'Reattach');
+        assert.ok(race.abilities.includes('Reattach'), r);
+        const re = libraryEntry('abilities', 'Reattach');
         assert.equal(re.effects, 'regrow', r);
         assert.equal(re.aim, 'self', r);
     }
@@ -54,6 +55,7 @@ test('a race change for good (an ascension): the old race\'s traits and abilitie
     assert.equal(r.ok, true, r.error);
     const names = (k) => r.sheet[k].map(x => x.name);
     assert.ok(!names('traits').some(n => ['Beastkin (Wolf)', 'Unsettling', 'Mana-drained'].includes(n)), names('traits').join());
+    assert.ok(!names('reactions').includes('Unsettling'), 'its race\'s reaction modifier goes');
     assert.ok(!names('abilities').includes('Bite'), 'its race\'s natural attack goes');
     assert.ok(names('traits').includes('Iron Will') && names('traits').includes('Lichdom') && names('traits').includes('Undead'));
     assert.ok(names('abilities').includes('Firebolt') && names('abilities').includes('Reattach'));

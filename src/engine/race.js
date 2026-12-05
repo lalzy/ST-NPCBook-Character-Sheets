@@ -8,7 +8,7 @@
 // point; a negative one gives nothing back) and locked (it can't be removed). A skill of the race starts at the rules'
 // baseline (skillBase) and can be raised, never lowered below it.
 // A race entry: { name, playable (true: a player can pick it; false: creatures, for NPCs only), effect, stats, effects,
-// traits, skills, abilities }.
+// traits, skills, abilities, reactions (reaction modifiers: an Orc's Unsettling) }.
 import { library, libraryEntry } from '../library/store.js';
 import { bestMatch } from '../library/match.js';
 import { normalizeSheet, defaultSheet } from './sheet.js';
@@ -20,7 +20,7 @@ const lc = (v) => str(v).toLowerCase();
 const copy = (o) => JSON.parse(JSON.stringify(o));
 
 /** The sheet lists a race fills. */
-export const RACE_LISTS = ['traits', 'skills', 'abilities'];
+export const RACE_LISTS = ['traits', 'skills', 'abilities', 'reactions'];
 
 /** True for a row a race put on the sheet (free at creation, locked). */
 export const isRaceRow = (row) => !!str(row?.race);
@@ -46,10 +46,10 @@ function rowOf(kind, x, name) {
     return { ...row, race: name };
 }
 
-/** Every row a race (a races library entry) puts on a sheet: { traits, skills, abilities }. */
+/** Every row a race (a races library entry) puts on a sheet: { traits, skills, abilities, reactions }. */
 export function raceRows(race) {
     const name = str(race?.name);
-    const out = { traits: [], skills: [], abilities: [] };
+    const out = { traits: [], skills: [], abilities: [], reactions: [] };
     if (!name) return out;
     const own = ownTrait(race);
     if (own) out.traits.push(own);

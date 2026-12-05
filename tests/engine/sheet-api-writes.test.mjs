@@ -209,7 +209,9 @@ test('getRequirements: blocks, earnable, unknown entry null', () => {
     assert.equal(r.earnable, true);
     assert.deepEqual(r.requires.map(b => b.type), ['attr', 'skill', 'trait']);
     assert.equal(api.getRequirements('traits', 'Born Noble').earnable, false);
-    assert.equal(api.getRequirements('abilities', { name: 'Raw', noEarn: true }).earnable, true); // only traits can be unearnable
+    // an ability set as not learnable (noEarn) is never given by a level-up: a trait or a race gives it
+    assert.equal(api.getRequirements('abilities', { name: 'Raw', noEarn: true }).earnable, false);
+    assert.equal(api.getRequirements('abilities', { name: 'Raw' }).earnable, true);
     assert.equal(api.getRequirements('traits', 'Nope'), null);
     assert.deepEqual(api.canAcquire('user', 'traits', 'Nope'), { allowed: false, reason: '"Nope" is not in the traits library' });
 });

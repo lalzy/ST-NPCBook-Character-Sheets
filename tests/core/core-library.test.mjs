@@ -11,16 +11,18 @@ import { resetLibraries } from '../setup-st.mjs';
 test('every spell rolls a magic school skill, costs Fatigue and has a tier', () => {
     const schools = new Set(CORE_SKILLS.filter(s => / Magic$/.test(s.name)).map(s => s.name));
     assert.deepEqual([...schools].map(s => s.split(' ')[0].toLowerCase()).sort(), ['arcane', 'cold', 'fire', 'holy', 'necrotic', 'primal', 'shock']);
-    for (const a of CORE_ABILITIES) {
-        assert.equal(a.kind, 'spell', a.name);
+    // the spells (the library also has the abilities traits and races bring: those are not spells)
+    const spells = CORE_ABILITIES.filter(a => a.kind === 'spell');
+    assert.ok(spells.length >= 91);
+    for (const a of spells) {
         assert.ok(schools.has(a.skill), `${a.name}: ${a.skill}`);
         assert.equal(a.resource, 'Fatigue');
         assert.ok(a.cost >= 1 && a.cost <= 10, a.name);
         assert.match(a.effect, /^Tier [123] /, a.name);
         if (a.damage) assert.equal(a.dmgType, a.skill.split(' ')[0].toLowerCase());
     }
-    for (const tier of ['Tier 1', 'Tier 2', 'Tier 3']) assert.ok(CORE_ABILITIES.filter(a => a.effect.startsWith(tier)).length >= 10, tier);
-    assert.ok(CORE_ABILITIES.filter(a => /^summon /.test(a.effects)).length >= 5);
+    for (const tier of ['Tier 1', 'Tier 2', 'Tier 3']) assert.ok(spells.filter(a => a.effect.startsWith(tier)).length >= 10, tier);
+    assert.ok(spells.filter(a => /^summon /.test(a.effects)).length >= 5);
 });
 
 test('seeded once: a deleted core entry does not come back', () => {
@@ -122,7 +124,7 @@ test('core reaction modifiers: a library like the others; a negative one gives 5
     setRules(CORE_RULES);
     resetLibraries();
     seedCoreLibraries();
-    assert.deepEqual(library('reactions').map(r => [r.name, r.groups[0].mod]), [['Ugly', -10], ['Beautiful', 10], ['Life of the crowd', 10], ['Socially awkward', -10], ['Severely disfigured', -20], ['Poor hygiene', -5], ['Arrogant', -5]]);
+    assert.deepEqual(library('reactions').map(r => [r.name, r.groups[0].mod]), [['Ugly', -10], ['Beautiful', 10], ['Life of the crowd', 10], ['Socially awkward', -10], ['Severely disfigured', -20], ['Poor hygiene', -5], ['Arrogant', -5], ['Unsettling', -10]]);
     const pool = (sh) => checkCreation({ enabled: true, ...sh }).pools.find(p => p.key === 'skills').left;
     const by = (n) => CORE_REACTIONS.find(r => r.name === n);
     assert.equal(pool({ reactions: [by('Beautiful')] }), 25);

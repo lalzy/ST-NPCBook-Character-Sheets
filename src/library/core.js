@@ -252,10 +252,9 @@ export const CORE_TRAITS = [
   trait('Sluggish', 'Slow to react and move: -2 Initiative and -1 yard Move.', '', 'negative', 'Initiative -2; Move -1'),
   trait('Cowardly', 'Easily terrified: -15 Intimidation and takes double necrotic damage.', 'weak necrotic', 'negative', 'Intimidation -15'),
   trait('Hemophiliac', 'Wounds refuse to clot: takes double damage from cutting attacks.', 'weak cut', 'negative'),
-  trait('Unsettling', 'Off-putting or scarred demeanor: -20 Appearance and -10 Persuasion.', '', 'negative', 'Appearance -20; Persuasion -10'),
   trait('Clumsy', 'Poor coordination: -15 Athletics (including Dodge) and -15 Stealth.', '', 'negative', 'Athletics -15; Stealth -15'),
-  trait('Mana-drained', 'Cut off from magic: can never gain Magic Capacity (so no magic school and no spell).', '', 'negative', '', false, `not trait: ${MAGIC_TRAIT}`),
-  trait('Berserker', 'Blood-frenzy: goes Berserk (+10 attack, fixated until target dies) whenever anyone starts bleeding.', 'berserk', 'negative'),
+  trait('Mana-drained', 'Cut off from magic: can never gain Magic Capacity (so no magic school and no spell).', '', 'negative', '', true, `not trait: ${MAGIC_TRAIT}`),
+  trait('Berserker', 'Blood-frenzy: whenever anyone else starts bleeding it goes Berserk (+10 attack, +3 damage) and must fight that one, ally or not, until it is dead.', 'berserk', 'negative'),
 
   // ── creature & ancestry ──
   nature('Immaterial', 'Has no solid body: physical damage (cut, pierce, blunt, plain weapons) passes through it, and it can do no physical damage itself. Magic and other kinds of damage still work both ways.', 'immaterial'),
@@ -267,37 +266,37 @@ export const CORE_TRAITS = [
   nature('Flame-born', 'Creature of flame: immune to fire and Burning, takes double cold damage.', 'immune fire; no-condition Burning; weak cold'),
   // ── audit additions (CORE-RULES-2.md) ──
   traitX("Smith's Prodigy", 'Forge-strong arms: a blunt hit that does at least 3/4 of the target\'s Limb Health stuns it. Comes with Smash (a strike with the weapon in hand that pushes 1 yard; primary action).', 'smith-stun', {
-    requires: 'Body >= 10', grants: [power('Smash', 'Axes and Maces', { effects: 'with-weapon; push 1', notes: 'A strike with the weapon in hand that throws the target back 1 yard.' })] }),
+    requires: 'Body >= 10', grants: ['Smash'] }),
   traitX('Iron Fist', 'Hands like hammers: +4 damage unarmed, and it can parry with empty hands (Brawling).', 'iron-fist 4', { requires: 'Body >= 8; skill: Brawling' }),
   traitX('Grappler', 'A wrestler: comes with Pin (empty hands, one at a time: Pinned, rooted and -20 to attacks and skills until it breaks free with its primary action).', '', {
-    requires: 'Body >= 8; skill: Brawling', grants: [power('Pin', 'Brawling', { effects: 'pin', notes: 'Pins the one hit: rooted and -20 until it breaks free (its primary action). Empty hands; one at a time.' })] }),
+    requires: 'Body >= 8; skill: Brawling', grants: ['Pin'] }),
   traitX('Gangster', 'Shoot and step back: once a turn, after a ranged attack, it steps 3 yards back (free; the step draws no opportunity attack).', 'step-back 3', { requires: 'Level == 10; Body >= 8; skill: Bows >= 99 | skill: Throwing >= 99' }),
   traitX('Bridge-cover', 'Holds the line with a polearm: a reaction attack on each enemy that comes into the reach of its polearm; the first a round is free, each after it costs 1 Fatigue (free again from its own turn).', 'bridge-cover', { requires: 'Level == 10; Body >= 8; skill: Polearms >= 99' }),
   traitX('Trigger-discipline', 'Finger on the trigger: once a fight, a reaction shot (bow or thrown) at an enemy that moves.', 'trigger-discipline', { requires: 'skill: Bows >= 99 | skill: Throwing >= 99' }),
   traitX('Fast batter', 'Swings at anything that turns its back: an opportunity attack on every enemy that steps away from it, every time, without being asked.', 'fast-batter', { requires: 'Body >= 12; skill: Blades >= 99 | skill: Axes and Maces >= 99 | skill: Polearms >= 99' }),
   traitX('Devout', 'Faithful: comes with Prayer (the primary and the minor action): its next holy spell has one more die.', '', {
-    grants: [power('Prayer', '', { kind: 'prayer', aim: 'self', effects: 'full-action; prayer', notes: 'Its next holy spell has one more die.' })] }),
+    grants: ['Prayer'] }),
   traitX('Sneakily', 'Hard to see: comes with Hide (a Stealth roll, primary action): -40 to attacks against it until it attacks.', '', {
-    requires: 'skill: Stealth >= 50', grants: [power('Hide', 'Stealth', { aim: 'self', hits: 'direct', effects: 'hide', notes: '-40 to attacks against it until it attacks (2 turns).' })] }),
+    requires: 'skill: Stealth >= 50', grants: ['Hide'] }),
   traitX('Assassin', 'Strikes from the shadows: its attack rolls hit for sure while it is not seen (Hidden or Invisible), aimed shots (a headshot) too.', 'assassin', { requires: 'Level == 10; Mind >= 8; Body >= 10; skill: Stealth >= 99' }),
   traitX(SOLD_SOUL, 'A pact with a dark power: it counts as Magic Capacity, but no other trait can be taken (its race\'s don\'t count), and Holy and Primal Magic are shut to it. Comes with Grant Success (no action, twice a fight): its next necrotic spell is cast at once.', '', {
     countsAs: MAGIC_TRAIT, locksTraits: true, requires: 'not skill: Holy Magic; not skill: Primal Magic',
-    grants: [power('Grant Success', '', { aim: 'self', effects: 'free-action; grant-success', notes: 'Its next necrotic spell is cast at once (a spell of several turns in one). Twice a fight.' })] }),
+    grants: ['Grant Success'] }),
   traitX('Bulwark', 'A wall with a shield: +10 to resist a hooked shield or a disarm. Comes with Shield Bash (the minor action, shield in hand, 1 Fatigue): 1d4, knocks down and pushes 1 yard.', 'shield-hold 10', {
-    requires: 'Body >= 8; skill: Shield >= 50', grants: [power('Shield Bash', 'Shield', { damage: '1d4', type: 'blunt', cost: 1, effects: 'minor-action; shield-bash; knockdown; push 1', notes: 'Knocks the target down and 1 yard back.' })] }),
+    requires: 'Body >= 8; skill: Shield >= 50', grants: ['Shield Bash'] }),
   traitX("War God's Favor", "The war god's chosen: +2 Body, +5 Health, +1 Limb Health and one more damage die on melee attacks, but it can't block, parry or dodge and wears no armor.", 'no-defense-reactions; melee-die 1', {
     requires: 'Body >= 8', stats: 'Body +2; Health +5; LimbHealth +1', forbids: 'armor' }),
   traitX('Armored Caster', 'Used to casting in armor: armor hinders its spells 10 less (light none, medium -10, heavy -30).', 'armored-caster', { requires: `trait: ${MAGIC_TRAIT}` }),
   traitX('Strategist', 'Commands the field: comes with Command (the minor action, once a turn, 2 Fatigue): an ally gets an extra minor action on its next turn.', '', {
-    requires: 'Mind >= 10', grants: [power('Command', '', { use: 'ranged', aim: 'ally', range: 20, cost: 2, effects: 'minor-action; command', notes: 'An ally gets an extra minor action on its next turn. Once a turn.' })] }),
+    requires: 'Mind >= 10', grants: ['Command'] }),
   traitX('Feral', 'More beast than most: its natural bites and claws go through armor.', 'feral', { requires: 'trait: Beastkin (Wolf) | trait: Beastkin (Cat)' }),
   traitX('Controlled Chaos', 'Shapes its spells around friends: its spells never harm its own side or itself.', 'spare-allies spell', { requires: `Mind >= 12; trait: ${MAGIC_TRAIT}` }),
   traitX(SYNERGY_TRAIT, 'Balances opposed forces: it can learn opposed schools (Fire and Cold, Necrotic and Holy, Arcane and Primal).', '', { requires: `trait: ${MAGIC_TRAIT}` }),
   traitX('Disarm Specialist', 'Takes the weapon, not the life: comes with Disarm (a strike with the weapon in hand, no damage: the target drops its weapon unless it makes a roll with it).', '', {
-    grants: [power('Disarm', '', { effects: 'with-weapon; disarm-strike', notes: 'A weapon roll against its Defense: no damage, the target drops its weapon (it resists with the weapon\'s skill).' })] }),
+    grants: ['Disarm'] }),
   traitX('Performer', 'A show that stops a fight: comes with Distraction (a Persuasion roll, primary action): the target loses its next turn (resisted with Mind).', '', {
-    grants: [power('Distraction', 'Persuasion', { use: 'ranged', range: 10, hits: 'direct', effects: 'distract; mental', notes: 'The target loses its next turn (resisted with Mind; a strong mind, a dragon\'s, rarely falls for it).' })] }),
-  traitX('Learned', 'Well taught: starts with two more abilities.', '', { requires: 'Mind >= 10', pools: 'Abilities +2' }),
+    grants: ['Distraction'] }),
+  traitX('Learned', 'Well taught: starts with two more spells.', '', { requires: 'Mind >= 10', pools: 'Abilities +2' }),
   traitX('Ambidextrous', 'Both hands alike: using the off-hand weapon (or its item ability) is a minor action.', 'ambidextrous', { requires: 'Body >= 8' }),
   traitX('Need Friends', 'Never fights alone: what it summons stays 5 rounds longer and has +10 Health.', 'summoner 5 10', { requires: `trait: ${MAGIC_TRAIT}; Personality >= 8` }),
   traitX('Quick Hands', 'Fast fingers: using a consumable (a potion, a bomb) is a minor action.', 'quick-hands'),
@@ -307,8 +306,7 @@ export const CORE_TRAITS = [
 
   // ── audit additions: flaws (negative) ──
   traitX('Gourmet', 'A taste for flesh: when anyone starts bleeding (itself too) it must bite them. Comes with Eat Corpse (primary: 2d6 temporary Health from a fresh corpse) and Bite (minor, 1d3, 25% Poison, Brawling). Out of a fight the craving shows too (the AI plays it).', 'gourmet', {
-    kind: 'negative', grants: [power('Eat Corpse', '', { range: 1, aim: 'any', effects: 'eat-corpse', notes: 'Eats from a fresh corpse within reach: 2d6 temporary Health.' }),
-      power('Bite', 'Brawling', { damage: '1d3', type: 'pierce', effects: 'minor-action; venom-chance 25', notes: 'A festering bite: 25% chance to Poison.' })] }),
+    kind: 'negative', grants: ['Eat Corpse', 'Bite'] }),
   traitX('Claustrophobic', 'Walls close in: -10 to every roll inside, and it wears no helmet.', 'claustrophobic', { kind: 'negative', forbids: 'armor: Head' }),
   traitX('Brittle Bones', 'Breaks easily: takes double blunt damage and -1 Limb Health.', 'weak blunt', { kind: 'negative', stats: 'LimbHealth -1', requires: 'LimbHealth > 1' }),
   traitX('Jinxed', 'Bad luck all round: its rolls fail critically on 96-100, and so do rolls made against it.', 'jinxed', { kind: 'negative' }),
@@ -317,7 +315,7 @@ export const CORE_TRAITS = [
   traitX('Blood Magic', 'Pays in blood: its spells cost Health instead of Fatigue.', 'blood-magic', { kind: 'negative', requires: `trait: ${MAGIC_TRAIT}` }),
   traitX('Magic Anomaly', 'Wild magic: half its spells backfire (a harmful one hits the caster, a heal hurts).', 'magic-anomaly 50', { kind: 'negative', requires: `trait: ${MAGIC_TRAIT}` }),
   traitX('Allergic to Metal', 'Metal burns its skin: worn metal armor hurts it 1d6 a turn, and a metal weapon does 1d6 more to it.', 'metal-allergy', { kind: 'negative' }),
-  traitX('Pacifist', 'Will not harm: deals no damage (control and help are fine).', 'pacifist', { kind: 'negative', requires: 'not race: Orc' }),
+  traitX('Pacifist', 'Will not harm: deals no damage, nor does anything it summons, raises or places (control and help are fine).', 'pacifist', { kind: 'negative', requires: 'not race: Orc' }),
   traitX('Weak Willed', 'Easily overwhelmed: one minor action less each turn.', 'fewer-minor', { kind: 'negative' }),
   traitX('Loner', 'Works alone: -20 to every roll while it has allies in the fight (summons not counted).', 'loner', { kind: 'negative' }),
   traitX('Corrupted', 'Tainted: no magic heals it.', 'corrupted', { kind: 'negative' }),
@@ -327,7 +325,7 @@ export const CORE_TRAITS = [
   traitX('Missing Leg', 'Only one leg: -2 yards Move.', 'missing leg', { kind: 'negative', stats: 'Move -2' }),
   traitX('Missing Eye', 'One eye: -10 to ranged attacks and -10 Perception.', 'one-eyed', { kind: 'negative', stats: 'Perception -10' }),
   traitX('Mage-phobic', 'Distrusts magic: will not use magic items or magic consumables.', 'mage-phobic', { kind: 'negative' }),
-  traitX("War God's Curse", 'Cursed to fight: never flees or surrenders.', 'no-retreat', { kind: 'negative' }),
+  traitX("War God's Curse", 'Cursed to fight: never flees or surrenders, and moves only toward its nearest enemy, never away from it or past it.', 'no-retreat; must-fight', { kind: 'negative' }),
   // ── batch 8 ──
   traitX('Healthy boy', 'Built to last: +1 Health for every level (+10 at level 10).', '', { stats: 'Health +1 per Level' }),
   traitX('Big brain', 'A deep well of focus: +1 Max Fatigue for every level (+10 at level 10).', '', { stats: 'Fatigue +1 per Level' }),
@@ -336,13 +334,13 @@ export const CORE_TRAITS = [
   traitX('Shipped', 'Speed beyond reason: Move becomes 20 yards (set, whatever else changes it).', '', { stats: 'Move = 20', requires: 'race: Human; trait: I am the wind!; trait: Heavy-feet' }),
   // batch 12: holy gifts of the faithful (Sermon, Maiden Song)
   traitX('Blessed', 'Touched by the divine: comes with Sermon (once a fight): everyone on its side within 4 yards, itself too, heals 3d6 Health.', '', {
-    requires: 'race: Human; trait: Devout', grants: [power('Sermon', '', { aim: 'self', effects: 'burst-allies 4; heal 3d6; once-a-fight', notes: 'Its own side within 4 yards (itself too) heals 3d6 Health. Once a fight.' })] }),
+    requires: 'race: Human; trait: Devout', grants: ['Sermon'] }),
   // Blessed Virgin (hidden, the level-10 step of the celestial path; it swapped with Divinity): summoning its patron, if the
   // patron is a Celestial (the hidden clause), it tries to win it over (Combat effect divinity: a Persuasion roll, signal
   // "divinity"; Progression's milestone answers: the Celestial, and Divinity in its place)
   traitX('Blessed Virgin', 'Are you truly devoted?', 'divinity', {
     hidden: true, requires: 'race: Human | race: Celestial; card: gender = female; card: sexual experience = virgin; trait: Blessed; Level == 10' }),
-  traitX('Archmage', 'Master of three schools: gains six abilities (picked on the level-up it is taken).', '', { requires: `Mind >= 12; Level == 10; 3 of: ${CORE_SKILLS.filter(x => / Magic$/.test(x.name)).map(x => `skill: ${x.name} >= 99`).join(' | ')}` }),
+  traitX('Archmage', 'Master of three schools: gains six spells (picked on the level-up it is taken).', '', { requires: `Mind >= 12; Level == 10; 3 of: ${CORE_SKILLS.filter(x => / Magic$/.test(x.name)).map(x => `skill: ${x.name} >= 99`).join(' | ')}` }),
   // the level 10 fallback: only when no other level 10 perk can be taken. Its workings are Progression's (Core Threshold
   // XP's respec): once in a lifetime, taking it sends the character back to level 1, its Experience back, to level up
   // again to 10. Taken again after that, it is Are you... Serious? instead (nothing)
@@ -353,18 +351,15 @@ export const CORE_TRAITS = [
   traitX('It was so fluffy...', 'Its attacks cost no Fatigue (Bunny lover\'s neither), and its melee damage rolls one more die.', 'so-fluffy; melee-die 1', { requires: 'Level == 10; trait: Bunny lover; Mind < 2; not trait: Relentless' }),
   // ── batch 9 ──
   traitX('Let me just put that back...', 'A surgeon of the battlefield: Field Surgery (1 Fatigue: an ally gains 2d6 temporary health, every bleeding stops) and Transplant (4 Fatigue: a fresh limb in place of one an ally lost this round or the last; it is left numb).', '',
-    { requires: 'Level == 10; Mind >= 12; skill: First Aid >= 99', grants: [
-      power('Field Surgery', '', { aim: 'ally', cost: 1, effects: 'field-surgery', notes: 'An ally gains 2d6 temporary health, and every bleeding stops (a severed limb\'s too).' }),
-      power('Transplant', '', { aim: 'ally', cost: 4, effects: 'transplant', notes: 'A fresh limb in place of an arm or leg another lost this round or the last. It is left with Numbness of that limb; never a second numb arm, or leg.' })] }),
+    { requires: 'Level == 10; Mind >= 12; skill: First Aid >= 99', grants: ['Field Surgery', 'Transplant'] }),
   traitX('Field medic', 'Quick with a bandage: one bandage a turn is a free action (on itself or anyone in reach).', 'field-medic', { requires: 'skill: First Aid >= 50' }),
   traitX('Magic trick', 'Sleight of hand in a fight: comes with Feint (the minor action, 2 Fatigue): a Deception roll against the target\'s Defense, and the target can\'t block, parry or dodge for a turn.', '', {
-    requires: 'skill: Deception >= 50', grants: [power('Feint', 'Deception', { cost: 2, effects: 'minor-action; feint', notes: "A Deception roll against the target's Defense: on a success it can't block, parry or dodge for a turn." })] }),
+    requires: 'skill: Deception >= 50', grants: ['Feint'] }),
   traitX('Juggler', 'Throws straight from the belt: a thrown weapon or item needn\'t be in hand.', 'juggler', { requires: 'skill: Throwing >= 50' }),
   traitX('Ninja', 'Throwing is the minor action.', 'ninja', { requires: 'trait: Juggler; skill: Throwing >= 90' }),
   traitX('Spellsword', 'Magic through the blade: comes with Channel <school> to weapon (a spell, the minor action, 2 Fatigue: +1d6 of that school\'s damage on its melee hits for 3 turns) for each of Fire, Cold, Shock, Arcane and Holy Magic it has at 50 or more.', '', {
     requires: `trait: ${MAGIC_TRAIT}; ${SPELLSWORD_SCHOOLS.map(x => `skill: ${x} Magic >= 50`).join(' | ')}; skill: Blades >= 50 | skill: Axes and Maces >= 50`,
-    grants: SPELLSWORD_SCHOOLS.map(x => ({ ...power(`Channel ${x} to weapon`, `${x} Magic`, { kind: 'spell', aim: 'self', hits: 'direct', cost: 2, effects: `minor-action; channel-${x.toLowerCase()}`,
-      notes: `Tier 2 ${x.toLowerCase()} spell, 2 Fatigue. The weapon in hand does +1d6 ${x.toLowerCase()} on its melee hits for 3 turns.` }), requires: `skill: ${x} Magic >= 50`, category: `${x} Magic`, color: SCHOOL_COLOR[x] })) }),
+    grants: SPELLSWORD_SCHOOLS.map(x => `Channel ${x} to weapon`) }),
   traitX('Standing-wall', "Nobody gets past: enemies can't walk past it (on a map, an enemy next to it can't move away) while it stands.", 'standing-wall', { requires: 'trait: Guardian' }),
   traitX('Madman', 'Drinks and daubs without a second thought: drinking a potion or coating a weapon is a free action.', 'madman', { requires: 'skill: Lore >= 30; Mind < 4 | Mind > 12' }),
   traitX('Insanity', "A broken mind: its Mind counts as 1, and 25% of its turns are lost to madness (a d6 table: hits itself, hits an ally, flees, drops its weapon, stands still, or gives up). Its non-holy spells roll twice (the best counts) and have one more damage die.", 'insanity', { kind: 'negative', stats: 'Mind = 1' }),
@@ -374,7 +369,7 @@ export const CORE_TRAITS = [
   traitX('Necrotic Blood', 'Dead blood: necrotic damage heals it, and healing hurts it.', 'necrotic-blood', { noEarn: true }),
   traitX('Charm-immune', "Its mind is its own: it can't be charmed or turned to the other side.", 'no-condition Charmed; no-condition Charmed animal', { noEarn: true }),
   traitX('Patron Contract', 'Bound to a patron (a twin trait: the patron has it too). Comes with Summon Patron (no school): the patron answers for 5 rounds (a Bestiary creature named in the notes; set it on the ability).', '', {
-    noEarn: true, grants: [power('Summon Patron', '', { aim: 'self', cost: 6, effects: 'summon Patron, 1, 5', notes: 'The patron (a Bestiary creature named Patron: rename it on the ability) fights for the summoner for 5 rounds.' })] }),
+    noEarn: true, grants: ['Summon Patron'] }),
   traitX('Many Heads', 'A hydra: one bite per head each turn, and it dies only when every head is cut off.', 'heads 3', { noEarn: true }),
   traitX('Awesome Beast', 'Too mighty to fall in one stroke: it is never frozen solid, shattered or otherwise killed outright.', 'deathless; awesome-beast', { noEarn: true }),
   // a failed resurrection (Combat Mode puts it on the sheet after the fight): nothing ever brings it back to life
@@ -390,7 +385,7 @@ export const CORE_TRAITS = [
     hidden: true, requires: `ability: All Life Must End; not trait: ${SOLD_SOUL}; skill: Necrotic Magic >= 99; Level == 10` }),
   // Divinity (it swapped with Blessed Virgin): what replaces Blessed Virgin once the celestial patron raised it up
   traitX('Divinity', 'Chosen of the divine: comes with Maiden Song (once a week): every fallen ally within 4 yards whose body can still be raised lives again, and lost limbs grow back.', '', { noEarn: true,
-    grants: [power('Maiden Song', '', { aim: 'self', effects: 'raise-fallen 4 0.25; regrow; once-a-week', notes: 'Every fallen ally within 4 yards (fresh or decayed body) lives again with a quarter of its Health; severed and crippled limbs grow back. Once a week.' })] }),
+    grants: ['Maiden Song'] }),
   traitX('Ascended', 'The calling is answered: raised up by its patron, a celestial now. It can grow past the usual last level (two more levels).', '', { noEarn: true }),
   // War God's Trial (hidden): dying against an ancient boss (a foe of level 30 or more) or alone against lethal odds (its
   // foes' levels together 3 times its own) sends "war-gods-trial" (Combat effect war-gods-trial): the War God Incarnate
@@ -405,7 +400,7 @@ export const CORE_TRAITS = [
   traitX('Deathless', "Can't be killed outright: no instant-death ability (frozen solid, shattered, life ended, rotted away) kills it.", 'deathless', { noEarn: true }),
   traitX('Doll-body', 'A doll, not a living thing: moving toward or away is a free action.', 'non-living; free-moves', { noEarn: true }),
   traitX('Matryoshka', 'Once a fight, the first time it drops to 0 HP, its porcelain shell shatters and a smaller doll pops out at half Health, +10 Defense, every condition gone, and whole: a limb the outer shell lost or had crippled is back. Comes with Shed Shell: it can shed the shell by choice (the same, once its shell is still on). Growing the outer shell back will take 2 full rests (no rest rules yet).', 'nesting-shell', { noEarn: true,
-    grants: [power('Shed Shell', '', { aim: 'self', effects: 'shed-shell', notes: 'Sheds its porcelain shell by choice: a smaller doll steps out at half Health, +10 Defense, every condition gone, and whole (lost and crippled limbs back). Only while it still has its shell.' })] }),
+    grants: ['Shed Shell'] }),
   // the ghoul's path (CORE-RULES-2.md): Endless Hunger (a flaw on top of Gourmet: no healing, no temporary health),
   // The Last Supper (level 10, an ascension perk: no effect of its own). Its ascension is told by the story, never
   // fought: having had all four limbs, it cuts off three of its own and eats them (Progression's narrative milestone
@@ -501,7 +496,7 @@ const TRAIT_SECTIONS = {
   'Social and will': ['Iron Will', 'Silver-tongued', 'Devout', 'Blessed', 'Divinity', 'Performer', 'Fortunous', 'Magic trick'],
   'Creature nature': ['Devoured', 'Unbroken', 'Summoned', 'Short-lived', 'Immaterial', 'Undead', 'Construct', 'Frost-born', 'Flame-born', 'Necrotic Blood', 'Charm-immune', 'Many Heads', 'Awesome Beast', 'Beyond Return', 'Web-walk', 'Legendary', 'Lichdom', 'Ascended', 'Incarnate', 'Living Doll', 'Deathless', 'Doll-body', 'Matryoshka'],
   'Physical flaws': ['Clubbish hands', 'Part stone disfigurement', 'Frail', 'Sluggish', 'Heavy-feet', 'Hemophiliac', 'Clumsy', 'Brittle Bones', 'Weak Constitution', 'Allergic to Metal', 'Missing Arm', 'Missing Leg', 'Numbness (arm)', 'Numbness (leg)', 'Missing Eye', 'Near-sighted'],
-  'Mental flaws': ['Monster', 'Cowardly', 'Unsettling', 'Berserker', 'Gourmet', 'Endless Hunger', 'Claustrophobic', 'Jinxed', 'Honourbound', 'Pacifist', 'Weak Willed', 'Loner', 'Corrupted', 'Mage-phobic', "War God's Curse", 'Insanity'],
+  'Mental flaws': ['Monster', 'Cowardly', 'Berserker', 'Gourmet', 'Endless Hunger', 'Claustrophobic', 'Jinxed', 'Honourbound', 'Pacifist', 'Weak Willed', 'Loner', 'Corrupted', 'Mage-phobic', "War God's Curse", 'Insanity'],
   'Magic flaws': ['Mana-drained', 'Blood Magic', 'Magic Anomaly'],
 };
 for (const [category, names] of Object.entries(TRAIT_SECTIONS)) for (const n of names) { const t = CORE_TRAITS.find(x => x.name === n); if (t) t.category = category; }
@@ -516,6 +511,8 @@ export const CORE_REACTIONS = [
     reaction('Severely disfigured', -20, 'Terrible scars or deformities.'),
     reaction('Poor hygiene', -5, 'Smells, and looks it.'),
     { ...reaction('Arrogant', -5, 'Looks down on everyone: -10 to its own social skill rolls too.'), stats: 'Persuasion -10; Deception -10; Intimidation -10' },
+    // an Orc's and a wolf beastkin's (their race brings it)
+    reaction('Unsettling', -10, 'Something about it is off: people are wary of it.'),
 ];
 
 /**
@@ -537,7 +534,7 @@ const innate = (name, skill, dmg, type, o = {}) => ({
  */
 // undead bones (Skeleton, Lich): a lost limb or head is picked up and put back (Combat effect regrow)
 const reattach = () => power('Reattach', '', { aim: 'self', effects: 'regrow', notes: 'Puts its lost bones back: every severed or crippled limb (its head too) is whole again.' });
-const race = (name, playable, effect, o = {}) => ({ name, playable, effect, stats: o.stats || '', effects: o.effects || '', traits: o.traits || [], skills: o.skills || [], abilities: o.abilities || [], ...(o.noArms ? { noArms: true } : {}) });
+const race = (name, playable, effect, o = {}) => ({ name, playable, effect, stats: o.stats || '', effects: o.effects || '', traits: o.traits || [], skills: o.skills || [], abilities: o.abilities || [], reactions: o.reactions || [], ...(o.noArms ? { noArms: true } : {}) });
 /** A creature without arms (a wolf, a bear): no unarmed attacks, only its natural ones. */
 // no arms: no weapons or armor, and hit locations without arms (Combat Mode's `body beast`: head, torso, four legs)
 // an animal (the animal tag: Charm Animal works on it); o.notAnimal: a beast that is no animal (a dragon)
@@ -551,78 +548,66 @@ export const CORE_RACES = [
   race('Human', true, ''),
   race('Elf', true, 'Elf: keen-minded and fair, an archer born (aimed bow shots lose 10 less), but slight of build.', { stats: 'Mind +1; Appearance +20', effects: 'aim-bonus skill-bows 10', skills: ['Bows'], traits: ['Frail'] }),
   race('Dwarf', true, 'Dwarf: stout and hard to poison, gruff, at home with axe and hammer, but slow.', { stats: 'Body +1; Personality -1; LimbHealth +1', effects: 'resist poison', skills: ['Axes and Maces'], traits: ['Sluggish'] }),
-  race('Orc', true, 'Orc: big and strong, quick to threaten, but dull and off-putting to others.', { stats: 'Body +2; Mind -1; Personality -1; Health +2', skills: ['Intimidation'], traits: ['Unsettling'] }),
+  race('Orc', true, 'Orc: big and strong, quick to threaten, but dull, off-putting to others, and blood sends it berserk.', { stats: 'Body +2; Mind -1; Personality -1; Health +6', skills: ['Intimidation'], traits: ['Berserker'], reactions: ['Unsettling'] }),
   // beastkin: a wolf or a cat made humanoid (hands, speech, weapons), with a little of the beast left
   // no magic (Mana-drained); the bite or claws are a real weapon (Brawling, the minor action), stopped by medium or heavy armor
-  race('Beastkin (Wolf)', true, 'Wolf beastkin: a wolf made humanoid; keen nose, sharp teeth, unsettling to others, and no magic.', { stats: 'Body +1; Mind -1; Move +1', skills: ['Brawling', 'Survival', 'Perception'], traits: ['Unsettling', 'Mana-drained'],
-    abilities: [beastkinWeapon('Bite', 'pierce')] }),
+  race('Beastkin (Wolf)', true, 'Wolf beastkin: a wolf made humanoid; keen nose, sharp teeth, unsettling to others, and no magic.', { stats: 'Body +1; Mind -1; Move +1', skills: ['Brawling', 'Survival', 'Perception'], traits: ['Mana-drained'], reactions: ['Unsettling'],
+    abilities: ['Bite (Wolfkin)'] }),
   race('Beastkin (Cat)', true, 'Cat beastkin: a cat made humanoid; quick, quiet and clawed, but slight, and no magic.', { stats: 'Move +1; Initiative +1', skills: ['Brawling', 'Stealth', 'Athletics'], traits: ['Frail', 'Mana-drained'],
-    abilities: [beastkinWeapon('Claws', 'cut')] }),
+    abilities: ['Claws (Catkin)'] }),
 
   // ── creatures (not playable) ──
   race('Goblin', false, 'Goblin: small, quick and sneaky; weak in a fair fight.', { stats: 'Body -1; Move +1; Appearance -20', skills: ['Stealth'] }),
   beast('Wolf', 'Wolf: a fast pack hunter. No hands: no weapons or armor, does not speak.', { stats: 'Move +4; Initiative +2', skills: ['Brawling', 'Survival', 'Perception'],
-    abilities: [innate('Bite', 'Brawling', '1d6', 'pierce', { effects: 'knockdown', notes: 'Drags the one bitten to the ground.' })] }),
+    abilities: ['Bite (Wolf)'] }),
   beast('Bear', 'Bear: huge and strong, thick-hided. No hands: no weapons or armor, does not speak.', { stats: 'Body +3; Mind -2; Health +4', skills: ['Brawling', 'Survival'], traits: ['Thick-skinned'],
-    abilities: [innate('Claws', 'Brawling', '1d8', 'cut'), innate('Bite', 'Brawling', '1d6', 'pierce', { effects: 'grapple', notes: 'Holds on: Grappled.' })] }),
+    abilities: ['Claws (Bear)', 'Bite (Bear)'] }),
   beast('Cat', 'Cat: small, silent and quick. No hands: no weapons or armor, does not speak.', { stats: 'Body -3; Move +3; Initiative +2', skills: ['Stealth', 'Athletics', 'Perception'], traits: ['Nimble'],
-    abilities: [innate('Claws', 'Brawling', '1d3', 'cut')] }),
+    abilities: ['Claws (Cat)'] }),
   beast('Bird', 'Bird (crow, raven, hawk): tiny and flying, hard to hit. No hands: no weapons or armor.', { stats: 'Body -4; Move +10; Defense +15', skills: ['Perception'],
-    abilities: [innate('Peck', 'Brawling', '1d3', 'pierce')] }),
+    abilities: ['Peck'] }),
   beast('Rat', 'Rat (a giant one): small, sneaky, comes in swarms. No hands.', { stats: 'Body -3; Move +1', skills: ['Stealth', 'Brawling'],
-    abilities: [innate('Bite', 'Brawling', '1d4', 'pierce', { effects: 'bleed', notes: 'A dirty bite that bleeds.' })] }),
+    abilities: ['Bite (Rat)'] }),
   beast('Snake', 'Snake: silent and venomous. No hands.', { stats: 'Body -2', skills: ['Stealth', 'Brawling'],
-    abilities: [innate('Venomous Bite', 'Brawling', '1d4', 'pierce', { effects: 'poison', notes: 'Poisoned for 3 turns.' })] }),
+    abilities: ['Venomous Bite (Snake)'] }),
   beast('Spider', 'Giant spider: venomous, spins webs, climbs anywhere; no web holds it. No hands.', { stats: 'Body +1; Move +2', skills: ['Stealth', 'Athletics', 'Brawling'], traits: ['Web-walk'],
-    abilities: [innate('Venomous Bite', 'Brawling', '1d6', 'pierce', { effects: 'poison', notes: 'Poisoned for 3 turns.' }),
-      innate('Web', 'Athletics', '', '', { use: 'ranged', range: 10, effects: 'bind; web', notes: 'Shoots a sticky web: Rooted for 2 rounds (spiders and arachne walk webs: Web-walk).' })] }),
+    abilities: ['Venomous Bite (Spider)', 'Web'] }),
   beast('Boar', 'Boar: stubborn and charging. No hands.', { stats: 'Body +1; Health +2', skills: ['Brawling', 'Survival'],
-    abilities: [innate('Tusks', 'Brawling', '1d6', 'pierce', { effects: 'knockdown', notes: 'A goring charge knocks the target down.' })] }),
+    abilities: ['Tusks'] }),
   race('Ogre', false, 'Ogre: huge, brutish and dull; swings clubs and fists.', { stats: 'Body +4; Mind -2; Health +4; Appearance -20', skills: ['Axes and Maces', 'Brawling', 'Intimidation'], traits: ['Sluggish'],
-    abilities: [innate('Slam', 'Brawling', '1d6', 'blunt', { effects: 'knockdown', notes: 'A huge fist knocks the target down.' })] }),
+    abilities: ['Slam (Ogre)'] }),
   race('Troll', false, 'Troll: tall, clawed and regenerating; fire stops its healing.', { stats: 'Body +4; Mind -2; Health +3', skills: ['Brawling', 'Intimidation'], traits: ['Regenerating'],
-    abilities: [innate('Claws', 'Brawling', '1d8', 'cut')] }),
+    abilities: ['Claws (Troll)'] }),
   race('Giant', false, 'Giant: as tall as a house; every blow throws people around.', { stats: 'Body +6; Mind -1; Health +6; LimbHealth +2', skills: ['Brawling', 'Intimidation', 'Throwing'], traits: ['Sluggish'],
-    abilities: [innate('Stomp', 'Brawling', '2d6', 'blunt', { effects: 'knockdown; push 3', notes: 'Throws the target 3 yards and down.' })] }),
+    abilities: ['Stomp'] }),
   race('Demon', false, 'Demon: a fiend of fire and fear; holy power burns it.', { stats: 'Body +2; Personality +1; Health +2', effects: 'immune fire; no-condition Burning; weak holy', skills: ['Brawling', 'Intimidation', 'Deception'],
-    abilities: [innate('Claws', 'Brawling', '1d8', 'cut', { effects: 'burn', notes: 'Burning claws set the one hit on fire.' })] }),
+    abilities: ['Claws (Demon)'] }),
   race('Ghost', false, 'Ghost: an immaterial dead spirit; weapons pass through it.', { stats: 'Body -2; Move +2', skills: ['Stealth', 'Intimidation'], traits: ['Immaterial', 'Undead'],
-    abilities: [innate('Chilling Touch', 'Brawling', '1d6', 'cold', { effects: 'chill', notes: 'A cold that numbs: Chilled.' }), innate('Wail', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear', notes: 'Frightened for 2 turns (resisted with Personality).' })] }),
-  race('Skeleton', false, 'Skeleton: animated bones; arrows and blades find little to hit. Losing its head does not stop it, and it can put lost bones back (Reattach).', { stats: 'Mind -2', effects: 'resist pierce; survive-sever: head', traits: ['Undead'], abilities: [reattach()] }),
+    abilities: ['Chilling Touch (Ghost)', 'Wail (Ghost)'] }),
+  race('Skeleton', false, 'Skeleton: animated bones; arrows and blades find little to hit. Losing its head does not stop it, and it can put lost bones back (Reattach).', { stats: 'Mind -2', effects: 'resist pierce; survive-sever: head', traits: ['Undead'], abilities: ['Reattach'] }),
   race('Zombie', false, 'Zombie: a shambling animated corpse.', { stats: 'Mind -3; Health +2', traits: ['Undead', 'Sluggish'], skills: ['Brawling'],
-    abilities: [innate('Bite', 'Brawling', '1d4', 'pierce', { effects: 'rot', notes: 'A rotting bite: Rotting for 3 turns.' })] }),
+    abilities: ['Bite (Zombie)'] }),
   race('Fire Elemental', false, 'Fire elemental: living flame; water and cold hurt it.', { stats: 'Move +2', traits: ['Flame-born', 'Construct'],
-    abilities: [innate('Burning Touch', 'Brawling', '1d6', 'fire', { effects: 'burn', notes: 'Sets the one touched on fire.' })] }),
+    abilities: ['Burning Touch'] }),
   race('Ice Elemental', false, 'Ice elemental: living ice; fire melts it.', { stats: 'Move +1', traits: ['Frost-born', 'Construct'],
-    abilities: [innate('Frost Touch', 'Brawling', '1d6', 'cold', { effects: 'chill', notes: 'Numbs the one touched: Chilled.' }),
-      innate('Ice Shard', 'Throwing', '1d6', 'cold', { use: 'ranged', range: 15 })] }),
+    abilities: ['Frost Touch', 'Ice Shard'] }),
   race('Water Elemental', false, 'Water elemental: a body of water; crushes, drowns and sweeps away. Lightning runs through it.', { stats: 'Move +1', effects: 'resist fire', traits: ['Construct'],
-    abilities: [innate('Engulf', 'Brawling', '1d6', 'blunt', { effects: 'grapple', notes: 'Pulls the one hit inside to drown: Grappled.' }),
-      innate('Water Jet', 'Throwing', '1d4', 'blunt', { use: 'ranged', range: 15, effects: 'push 2', notes: 'A blast of water throws the target back 2 yards.' }),
-      innate('Crashing Wave', 'Brawling', '1d6', 'blunt', { use: 'ranged', range: 10, hits: 'direct', anywhere: true, cost: 3, effects: 'blast 2; push 3; knockdown', notes: 'A wave over everyone near the spot: thrown 3 yards and down (3 Fatigue).' })] }),
+    abilities: ['Engulf', 'Water Jet', 'Crashing Wave'] }),
   race('Earth Elemental', false, 'Earth elemental: living stone and soil; slow, heavy, and the earth itself grabs and poisons.', { stats: 'Body +3; Health +4', traits: ['Construct', 'Thick-skinned', 'Sluggish'],
-    abilities: [innate('Slam', 'Brawling', '1d8', 'blunt', { effects: 'knockdown', notes: 'A stone fist knocks the target down.' }),
-      innate('Grasping Earth', 'Brawling', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'bind', notes: 'The ground closes on the target\'s feet: Rooted for 2 rounds.' }),
-      innate('Spore Burst', 'Brawling', '', '', { use: 'ranged', range: 10, hits: 'direct', anywhere: true, cost: 3, effects: 'blast 2; poison', notes: 'Poisonous spores from the soil: everyone near the spot is Poisoned (3 Fatigue).' })] }),
+    abilities: ['Slam (Earth Elemental)', 'Grasping Earth', 'Spore Burst'] }),
   race('Lightning Elemental', false, 'Lightning elemental: living lightning; fast, and every touch stuns.', { stats: 'Move +4; Initiative +3', effects: 'immune shock; bloodless; immune poison',
-    abilities: [innate('Shock Touch', 'Brawling', '1d6', 'shock', { effects: 'stun', notes: 'The one touched loses its next primary action.' }),
-      innate('Lightning Arc', 'Throwing', '1d8', 'shock', { use: 'ranged', range: 20, effects: 'armor-pierce 10', notes: 'Goes through armor.' })] }),
+    abilities: ['Shock Touch', 'Lightning Arc'] }),
   race('Air Elemental', false, 'Air elemental: living wind, with no body to cut or pierce; it hits with force and throws people around.', { stats: 'Body -1; Move +6; Defense +10', effects: 'immune physical; bloodless; immune poison',
-    abilities: [innate('Gust', 'Brawling', '1d4', 'blunt', { use: 'ranged', range: 10, effects: 'push 4; knockdown', notes: 'A blast of wind throws the target 4 yards and down.' }),
-      innate('Whirlwind', 'Brawling', '1d6', 'blunt', { use: 'ranged', range: 10, hits: 'direct', anywhere: true, cost: 3, effects: 'blast 2; push 3', notes: 'A whirlwind at a spot: everyone near it is hit and thrown 3 yards (3 Fatigue).' })] }),
+    abilities: ['Gust', 'Whirlwind'] }),
   race('Lamia', false, 'Lamia: a woman above, a great snake below; a beguiling sorceress with a venomous bite.', { stats: 'Mind +2; Personality +1; Appearance +20', skills: ['Persuasion', 'Deception', 'Stealth'], traits: [MAGIC_TRAIT],
-    abilities: [innate('Venomous Bite', 'Brawling', '1d4', 'pierce', { effects: 'poison', notes: 'Poisoned for 3 turns.' }),
-      innate('Constrict', 'Brawling', '1d6', 'blunt', { effects: 'grapple', notes: 'Coils around the target: Grappled.' })] }),
+    abilities: ['Venomous Bite (Lamia)', 'Constrict'] }),
   race('Harpy', false, 'Harpy: a winged woman with a bird\'s talons; quick-witted, cruel, and hard to catch.', { stats: 'Body -1; Mind +2; Move +6; Defense +5', skills: ['Perception', 'Intimidation'], traits: [MAGIC_TRAIT],
-    abilities: [innate('Talons', 'Brawling', '1d6', 'cut'),
-      innate('Shriek', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear', notes: 'Frightened for 2 turns (resisted with Personality).' })] }),
+    abilities: ['Talons', 'Shriek'] }),
   race('Arachne', false, 'Arachne: a spider below, a human above; a cunning weaver of webs and spells; no web holds her.', { stats: 'Body +1; Mind +2; Move +1', skills: ['Stealth', 'Athletics'], traits: [MAGIC_TRAIT, 'Web-walk'],
-    abilities: [innate('Venomous Bite', 'Brawling', '1d6', 'pierce', { effects: 'poison', notes: 'Poisoned for 3 turns.' }),
-      innate('Web', 'Athletics', '', '', { use: 'ranged', range: 10, effects: 'bind; web', notes: 'Shoots a sticky web: Rooted for 2 rounds (spiders and arachne walk webs: Web-walk).' })] }),
+    abilities: ['Venomous Bite (Arachne)', 'Web'] }),
   // a dragon's mind is hard to sway (strong-mind: an ancient one more), and its fire spares its own side
   beast('Dragon', 'Dragon: an ancient winged terror; breathes fire. Its mind is hard to sway, and its breath spares its own side.', { notAnimal: true, stats: 'Body +6; Mind +2; Personality +2; Health +10; LimbHealth +2; Defense +10; Move +5', effects: 'immune fire; no-condition Burning; no-condition Frightened; strong-mind 30; spare-allies', skills: ['Brawling', 'Intimidation', 'Perception', 'Lore'], traits: ['Awesome Beast'],
-    abilities: [innate('Bite', 'Brawling', '2d6', 'pierce'), innate('Claws', 'Brawling', '1d8+2', 'cut'),
-      innate('Fire Breath', 'Brawling', '3d6', 'fire', { use: 'ranged', range: 15, hits: 'direct', cost: 4, anywhere: true, effects: 'blast 3; burn', notes: 'A cone of flame (4 Fatigue).' })] }),
+    abilities: ['Bite (Dragon)', 'Claws (Dragon)', 'Fire Breath'] }),
   // ── audit additions (CORE-RULES-2.md) ──
   race('Fairy', false, 'Fairy: tiny, winged and fey; hard to hit, quick with primal magic, frail.', { stats: 'Body -4; Mind +2; Personality +1; Move +6; Defense +15; Appearance +20', skills: ['Primal Magic', 'Perception', 'Stealth'], traits: [MAGIC_TRAIT, 'Frail'],
     abilities: ['Mushroom Cloud', 'Sleep Mist', 'Purge'] }),
@@ -635,27 +620,120 @@ export const CORE_RACES = [
   // body: nothing to aim at but the maw). An old maw that ate its way through the centuries is an awesome beast: nothing
   // kills it outright while its health is above 30 (ancient-maw)
   race('Maw', false, 'Maw: no limbs, no eyes, only one gigantic mouth ringed with hundreds of razor teeth. Nothing but hunger.', { noArms: true, effects: 'body maw; ancient-maw 60 30',
-    abilities: [innate('Bite', 'Brawling', '3d6', 'pierce', { effects: 'bleed', notes: 'Hundreds of razor teeth: Bleeding.' }),
-      innate('Tongue', 'Brawling', '', '', { use: 'ranged', range: 6, effects: 'minor-action; pull 6; pin', notes: 'A tongue lashes out up to 6 yards and drags the one it catches right into the mouth: Pinned.' })] }),
+    abilities: ['Bite (Maw)', 'Tongue'] }),
   race('Spirit', false, 'Spirit: a primal celestial, a nature spirit of wood and beast; no body to cut, primal magic in its voice.', { stats: 'Mind +2; Personality +2; Move +3', effects: 'immune poison; weak necrotic', skills: ['Primal Magic', 'Perception'], traits: ['Immaterial', MAGIC_TRAIT],
     abilities: ['Toxic Dart', 'Purge', 'Summon Wolf'] }),
   // the hydra body (Combat Mode: heads that can be cut off, one bite each; it dies only when they are all gone)
   race('Hydra', false, 'Hydra: a many-headed serpent; one bite for every head, and it dies only when the last head is cut off. No hands.', { noArms: true, stats: 'Body +4; Mind -2; Health +6; LimbHealth +1', effects: 'animal', skills: ['Brawling', 'Perception'], traits: ['Many Heads', 'Awesome Beast', 'Regenerating'],
-    abilities: [innate('Bite', 'Brawling', '1d8', 'pierce')] }),
+    abilities: ['Bite (Hydra)'] }),
   race('Golem', false, 'Golem: a giant of animated stone; slow, heavy and very hard to hurt.', { stats: 'Body +5; Mind -3; Health +6; LimbHealth +2', effects: 'resist cut; resist pierce', traits: ['Construct', 'Sluggish'], skills: ['Brawling'],
-    abilities: [innate('Slam', 'Brawling', '1d10', 'blunt', { effects: 'knockdown', notes: 'A stone fist knocks the target down.' })] }),
+    abilities: ['Slam (Golem)'] }),
   // the pacifist's failed trial (Progression's part-golem milestone): the hold broke after 5 turns, half stone for good
   race('Part-golem', false, 'Part-golem: half flesh, half stone; slow, club-handed and disfigured, left halfway for good.', { stats: 'Mind -2', traits: ['Sluggish', 'Part stone disfigurement', 'Clubbish hands'] }),
   race('Lich', false, 'Lich: an undead sorcerer who cheated death; necrotic and cold magic, and holy power burns it. Losing its head does not stop it, and it can put lost limbs back (Reattach).', { stats: 'Mind +3; Personality +2; Health +2', effects: 'survive-sever: head', skills: ['Necrotic Magic', 'Cold Magic', 'Lore'], traits: ['Undead', MAGIC_TRAIT],
-    abilities: ['Life Drain', 'Dread', 'Frost Shard', 'Raise Dead', reattach()] }),
+    abilities: ['Life Drain', 'Dread', 'Frost Shard', 'Raise Dead', 'Reattach'] }),
   race('Wraith', false, 'Wraith: a stronger ghost, a shade of hate; immaterial, a chilling touch, a wail, and Blight.', { stats: 'Mind +1; Personality +2; Move +2; Health +2', skills: ['Stealth', 'Intimidation', 'Necrotic Magic'], traits: ['Immaterial', 'Undead'],
-    abilities: [innate('Chilling Touch', 'Brawling', '1d8', 'cold', { effects: 'chill', notes: 'A cold that numbs: Chilled.' }), innate('Wail', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear; mental', notes: 'Frightened for 2 turns (resisted with Personality).' }), 'Blight'] }),
+    abilities: ['Chilling Touch (Wraith)', 'Wail (Wraith)', 'Blight'] }),
   // ── third batch (CORE-RULES-2.md): what the new spells bring ──
   race('Greater Lightning Elemental', false, 'Greater lightning elemental: a storm given a body; faster and deadlier than a lightning elemental, and every touch stuns.', { stats: 'Body +2; Move +5; Initiative +4; Health +6', effects: 'immune shock; bloodless; immune poison',
-    abilities: [innate('Storm Touch', 'Brawling', '2d6', 'shock', { effects: 'stun', notes: 'The one touched loses its next primary action.' }),
-      innate('Lightning Bolt', 'Throwing', '2d6', 'shock', { use: 'ranged', range: 30, effects: 'armor-pierce 10', notes: 'Goes through armor.' })] }),
+    abilities: ['Storm Touch', 'Lightning Bolt (Greater Lightning Elemental)'] }),
   beast('Ice Wall', 'Ice wall: a block of ice one yard wide; nothing passes through it. It does not move or act.', { notAnimal: true, stats: 'Health = 15; Move = 0', effects: 'wall; immune cold; immune poison; bloodless' }),
   beast('Living Tree', 'Living tree: an angry tree, rooted for good and solid (only the immaterial pass through it); it binds with its roots and slams with its branches, two attacks a turn. Fire hurts it.', { notAnimal: true, stats: 'Body +3; Health = 30; Move = 0', effects: 'solid; weak fire; extra-primary; bloodless', skills: ['Brawling'],
-    abilities: [innate('Root-bind', 'Brawling', '', '', { effects: 'bind; reach 7', notes: 'Roots burst up under someone up to 8 yards away: Rooted.' }),
-      innate('Branch-slam', 'Brawling', '1d6', 'blunt', { notes: 'A heavy branch.' })] }),
+    abilities: ['Root-bind', 'Branch-slam'] }),
 ];
+
+// ── the abilities traits and races bring (every ability is in the library; a trait's grants and a race's abilities name
+// them). None of them is a spell that can be picked: a trait or a race gives them.
+/** The abilities traits bring (their grants). */
+const TRAIT_ABILITIES = [
+  power('Smash', 'Axes and Maces', { effects: 'with-weapon; push 1', notes: 'A strike with the weapon in hand that throws the target back 1 yard.' }),
+  power('Pin', 'Brawling', { effects: 'pin', notes: 'Pins the one hit: rooted and -20 until it breaks free (its primary action). Empty hands; one at a time.' }),
+  power('Prayer', '', { kind: 'prayer', aim: 'self', effects: 'full-action; prayer', notes: 'Its next holy spell has one more die.' }),
+  power('Hide', 'Stealth', { aim: 'self', hits: 'direct', effects: 'hide', notes: '-40 to attacks against it until it attacks (2 turns).' }),
+  power('Grant Success', '', { aim: 'self', effects: 'free-action; grant-success', notes: 'Its next necrotic spell is cast at once (a spell of several turns in one). Twice a fight.' }),
+  power('Shield Bash', 'Shield', { damage: '1d4', type: 'blunt', cost: 1, effects: 'minor-action; shield-bash; knockdown; push 1', notes: 'Knocks the target down and 1 yard back.' }),
+  power('Command', '', { use: 'ranged', aim: 'ally', range: 20, cost: 2, effects: 'minor-action; command', notes: 'An ally gets an extra minor action on its next turn. Once a turn.' }),
+  power('Disarm', '', { effects: 'with-weapon; disarm-strike', notes: 'A weapon roll against its Defense: no damage, the target drops its weapon (it resists with the weapon\'s skill).' }),
+  power('Distraction', 'Persuasion', { use: 'ranged', range: 10, hits: 'direct', effects: 'distract; mental', notes: 'The target loses its next turn (resisted with Mind; a strong mind, a dragon\'s, rarely falls for it).' }),
+  power('Eat Corpse', '', { range: 1, aim: 'any', effects: 'eat-corpse', notes: 'Eats from a fresh corpse within reach: 2d6 temporary Health.' }),
+  power('Bite', 'Brawling', { damage: '1d3', type: 'pierce', effects: 'minor-action; venom-chance 25', notes: 'A festering bite: 25% chance to Poison.' }),
+  power('Sermon', '', { aim: 'self', effects: 'burst-allies 4; heal 3d6; once-a-fight', notes: 'Its own side within 4 yards (itself too) heals 3d6 Health. Once a fight.' }),
+  power('Field Surgery', '', { aim: 'ally', cost: 1, effects: 'field-surgery', notes: 'An ally gains 2d6 temporary health, and every bleeding stops (a severed limb\'s too).' }),
+  power('Transplant', '', { aim: 'ally', cost: 4, effects: 'transplant', notes: 'A fresh limb in place of an arm or leg another lost this round or the last. It is left with Numbness of that limb; never a second numb arm, or leg.' }),
+  power('Feint', 'Deception', { cost: 2, effects: 'minor-action; feint', notes: "A Deception roll against the target's Defense: on a success it can't block, parry or dodge for a turn." }),
+  power('Summon Patron', '', { aim: 'self', cost: 6, effects: 'summon Patron, 1, 5', notes: 'The patron (a Bestiary creature named Patron: rename it on the ability) fights for the summoner for 5 rounds.' }),
+  power('Maiden Song', '', { aim: 'self', effects: 'raise-fallen 4 0.25; regrow; once-a-week', notes: 'Every fallen ally within 4 yards (fresh or decayed body) lives again with a quarter of its Health; severed and crippled limbs grow back. Once a week.' }),
+  power('Shed Shell', '', { aim: 'self', effects: 'shed-shell', notes: 'Sheds its porcelain shell by choice: a smaller doll steps out at half Health, +10 Defense, every condition gone, and whole (lost and crippled limbs back). Only while it still has its shell.' }),
+  // Spellsword's Channel <school> to weapon: spells, but never learned (only Spellsword gives them, each while its school is at 50)
+  ...SPELLSWORD_SCHOOLS.map(x => ({ ...power(`Channel ${x} to weapon`, `${x} Magic`, { kind: 'spell', aim: 'self', hits: 'direct', cost: 2, effects: `minor-action; channel-${x.toLowerCase()}`,
+    notes: `Tier 2 ${x.toLowerCase()} spell, 2 Fatigue. The weapon in hand does +1d6 ${x.toLowerCase()} on its melee hits for 3 turns.` }), requires: `skill: ${x} Magic >= 50`, category: `${x} Magic`, color: SCHOOL_COLOR[x], noEarn: true })),
+];
+/**
+ * The abilities races bring: natural attacks and innate powers. A name several races share with other numbers is
+ * named after its race ("Bite (Wolf)", "Bite (Rat)").
+ */
+const RACE_ABILITIES = [
+  beastkinWeapon('Bite (Wolfkin)', 'pierce'),
+  beastkinWeapon('Claws (Catkin)', 'cut'),
+  innate('Bite (Wolf)', 'Brawling', '1d6', 'pierce', { effects: 'knockdown', notes: 'Drags the one bitten to the ground.' }),
+  innate('Claws (Bear)', 'Brawling', '1d8', 'cut'),
+  innate('Bite (Bear)', 'Brawling', '1d6', 'pierce', { effects: 'grapple', notes: 'Holds on: Grappled.' }),
+  innate('Claws (Cat)', 'Brawling', '1d3', 'cut'),
+  innate('Peck', 'Brawling', '1d3', 'pierce'),
+  innate('Bite (Rat)', 'Brawling', '1d4', 'pierce', { effects: 'bleed', notes: 'A dirty bite that bleeds.' }),
+  innate('Venomous Bite (Snake)', 'Brawling', '1d4', 'pierce', { effects: 'poison', notes: 'Poisoned for 3 turns.' }),
+  innate('Venomous Bite (Spider)', 'Brawling', '1d6', 'pierce', { effects: 'poison', notes: 'Poisoned for 3 turns.' }),
+  innate('Web', 'Athletics', '', '', { use: 'ranged', range: 10, effects: 'bind; web', notes: 'Shoots a sticky web: Rooted for 2 rounds (spiders and arachne walk webs: Web-walk).' }),
+  innate('Tusks', 'Brawling', '1d6', 'pierce', { effects: 'knockdown', notes: 'A goring charge knocks the target down.' }),
+  innate('Slam (Ogre)', 'Brawling', '1d6', 'blunt', { effects: 'knockdown', notes: 'A huge fist knocks the target down.' }),
+  innate('Claws (Troll)', 'Brawling', '1d8', 'cut'),
+  innate('Stomp', 'Brawling', '2d6', 'blunt', { effects: 'knockdown; push 3', notes: 'Throws the target 3 yards and down.' }),
+  innate('Claws (Demon)', 'Brawling', '1d8', 'cut', { effects: 'burn', notes: 'Burning claws set the one hit on fire.' }),
+  innate('Chilling Touch (Ghost)', 'Brawling', '1d6', 'cold', { effects: 'chill', notes: 'A cold that numbs: Chilled.' }),
+  innate('Wail (Ghost)', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear', notes: 'Frightened for 2 turns (resisted with Personality).' }),
+  reattach(),
+  innate('Bite (Zombie)', 'Brawling', '1d4', 'pierce', { effects: 'rot', notes: 'A rotting bite: Rotting for 3 turns.' }),
+  innate('Burning Touch', 'Brawling', '1d6', 'fire', { effects: 'burn', notes: 'Sets the one touched on fire.' }),
+  innate('Frost Touch', 'Brawling', '1d6', 'cold', { effects: 'chill', notes: 'Numbs the one touched: Chilled.' }),
+  innate('Ice Shard', 'Throwing', '1d6', 'cold', { use: 'ranged', range: 15 }),
+  innate('Engulf', 'Brawling', '1d6', 'blunt', { effects: 'grapple', notes: 'Pulls the one hit inside to drown: Grappled.' }),
+  innate('Water Jet', 'Throwing', '1d4', 'blunt', { use: 'ranged', range: 15, effects: 'push 2', notes: 'A blast of water throws the target back 2 yards.' }),
+  innate('Crashing Wave', 'Brawling', '1d6', 'blunt', { use: 'ranged', range: 10, hits: 'direct', anywhere: true, cost: 3, effects: 'blast 2; push 3; knockdown', notes: 'A wave over everyone near the spot: thrown 3 yards and down (3 Fatigue).' }),
+  innate('Slam (Earth Elemental)', 'Brawling', '1d8', 'blunt', { effects: 'knockdown', notes: 'A stone fist knocks the target down.' }),
+  innate('Grasping Earth', 'Brawling', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'bind', notes: 'The ground closes on the target\'s feet: Rooted for 2 rounds.' }),
+  innate('Spore Burst', 'Brawling', '', '', { use: 'ranged', range: 10, hits: 'direct', anywhere: true, cost: 3, effects: 'blast 2; poison', notes: 'Poisonous spores from the soil: everyone near the spot is Poisoned (3 Fatigue).' }),
+  innate('Shock Touch', 'Brawling', '1d6', 'shock', { effects: 'stun', notes: 'The one touched loses its next primary action.' }),
+  innate('Lightning Arc', 'Throwing', '1d8', 'shock', { use: 'ranged', range: 20, effects: 'armor-pierce 10', notes: 'Goes through armor.' }),
+  innate('Gust', 'Brawling', '1d4', 'blunt', { use: 'ranged', range: 10, effects: 'push 4; knockdown', notes: 'A blast of wind throws the target 4 yards and down.' }),
+  innate('Whirlwind', 'Brawling', '1d6', 'blunt', { use: 'ranged', range: 10, hits: 'direct', anywhere: true, cost: 3, effects: 'blast 2; push 3', notes: 'A whirlwind at a spot: everyone near it is hit and thrown 3 yards (3 Fatigue).' }),
+  innate('Venomous Bite (Lamia)', 'Brawling', '1d4', 'pierce', { effects: 'poison', notes: 'Poisoned for 3 turns.' }),
+  innate('Constrict', 'Brawling', '1d6', 'blunt', { effects: 'grapple', notes: 'Coils around the target: Grappled.' }),
+  innate('Talons', 'Brawling', '1d6', 'cut'),
+  innate('Shriek', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear', notes: 'Frightened for 2 turns (resisted with Personality).' }),
+  innate('Venomous Bite (Arachne)', 'Brawling', '1d6', 'pierce', { effects: 'poison', notes: 'Poisoned for 3 turns.' }),
+  innate('Bite (Dragon)', 'Brawling', '2d6', 'pierce'),
+  innate('Claws (Dragon)', 'Brawling', '1d8+2', 'cut'),
+  innate('Fire Breath', 'Brawling', '3d6', 'fire', { use: 'ranged', range: 15, hits: 'direct', cost: 4, anywhere: true, effects: 'blast 3; burn', notes: 'A cone of flame (4 Fatigue).' }),
+  innate('Bite (Maw)', 'Brawling', '3d6', 'pierce', { effects: 'bleed', notes: 'Hundreds of razor teeth: Bleeding.' }),
+  innate('Tongue', 'Brawling', '', '', { use: 'ranged', range: 6, effects: 'minor-action; pull 6; pin', notes: 'A tongue lashes out up to 6 yards and drags the one it catches right into the mouth: Pinned.' }),
+  innate('Bite (Hydra)', 'Brawling', '1d8', 'pierce'),
+  innate('Slam (Golem)', 'Brawling', '1d10', 'blunt', { effects: 'knockdown', notes: 'A stone fist knocks the target down.' }),
+  innate('Chilling Touch (Wraith)', 'Brawling', '1d8', 'cold', { effects: 'chill', notes: 'A cold that numbs: Chilled.' }),
+  innate('Wail (Wraith)', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear; mental', notes: 'Frightened for 2 turns (resisted with Personality).' }),
+  innate('Storm Touch', 'Brawling', '2d6', 'shock', { effects: 'stun', notes: 'The one touched loses its next primary action.' }),
+  innate('Lightning Bolt (Greater Lightning Elemental)', 'Throwing', '2d6', 'shock', { use: 'ranged', range: 30, effects: 'armor-pierce 10', notes: 'Goes through armor.' }),
+  innate('Root-bind', 'Brawling', '', '', { effects: 'bind; reach 7', notes: 'Roots burst up under someone up to 8 yards away: Rooted.' }),
+  innate('Branch-slam', 'Brawling', '1d6', 'blunt', { notes: 'A heavy branch.' }),
+];
+/**
+ * The abilities of Combat Mode's Core creatures (its Bestiary): an older dragon's breath, in place of the Dragon race's
+ * Fire Breath (the creature's build names it with `replaces`).
+ */
+const breath = (age, dice, range, cost, blast, notes) => innate(`Fire Breath (${age})`, 'Brawling', dice, 'fire', { use: 'ranged', range, hits: 'direct', cost, anywhere: true, effects: `blast ${blast}; burn`, notes });
+const CREATURE_ABILITIES = [
+  breath('Young Dragon', '4d6', 20, 4, 4, 'A cone of flame (4 Fatigue).'),
+  breath('Adult Dragon', '5d6', 25, 5, 5, 'A cone of flame (5 Fatigue).'),
+  breath('Ancient Dragon', '6d6', 30, 8, 5, 'A storm of flame (8 Fatigue).'),
+];
+CORE_ABILITIES.push(...TRAIT_ABILITIES, ...RACE_ABILITIES, ...CREATURE_ABILITIES);
+

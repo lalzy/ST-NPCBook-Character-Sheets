@@ -52,27 +52,29 @@ test('Dwarf: resist poison, +1 Body, -1 Personality, +1 Limb Health, Axes and Ma
     resetLibraries();
 });
 
-test('Orc: Body +2, Mind -1, Personality -1, Health +2, Intimidation; Unsettling (-20 Appearance, -10 Persuasion)', () => {
+test('Orc: Body +2, Mind -1, Personality -1, Health +6, Intimidation; Berserker; Unsettling (reaction modifier -10)', () => {
     fresh();
     const { sh, c } = as('Orc');
-    assert.deepEqual(c.attrs, { Body: 7, Mind: 4, Personality: 4 });
-    assert.equal(c.values.Health, 5 + 7 + 2);
-    assert.equal(c.values.Appearance, -20);
-    assert.deepEqual(names(sh.traits), ['Orc', 'Unsettling']);
+    assert.deepEqual(c.attrs, { Body: 7, Mind: 4, Personality: 4 }, 'the race -1 only');
+    assert.equal(c.values.Health, 5 + 7 + 6);
+    assert.equal(c.values.Appearance, 0);
+    assert.deepEqual(names(sh.traits), ['Orc', 'Berserker']);
     assert.deepEqual(names(sh.skills), ['Intimidation']);
-    assert.match(libraryEntry('traits', 'Unsettling').stats, /Persuasion -10/);
+    assert.deepEqual(sh.reactions.map(r => [r.name, r.groups[0].who, r.groups[0].mod]), [['Unsettling', 'everyone', -10]]);
+    assert.ok(isRaceRow(sh.reactions[0]), 'the race brings it');
+    assert.equal(libraryEntry('traits', 'Unsettling'), null, 'no longer a trait');
     resetLibraries();
 });
 
-test('Beastkin (Wolf): Body +1, Mind -1, Move +1, Survival, Perception, Bite (innate); Unsettling', () => {
+test('Beastkin (Wolf): Body +1, Mind -1, Move +1, Survival, Perception, Bite (innate); Unsettling (reaction modifier)', () => {
     fresh();
     const { sh, c } = as('Beastkin (Wolf)');
     assert.deepEqual(c.attrs, { Body: 6, Mind: 4, Personality: 5 });
     assert.equal(c.values.Move, 6);
-    assert.equal(c.values.Appearance, -20, 'Unsettling');
+    assert.equal(c.values.Appearance, 0);
     for (const s of ['Survival', 'Perception']) assert.ok(names(sh.skills).includes(s), s);
-    assert.deepEqual(names(sh.abilities), ['Bite']);
-    assert.ok(names(sh.traits).includes('Unsettling'));
+    assert.deepEqual(names(sh.abilities), ['Bite (Wolfkin)']);
+    assert.deepEqual(names(sh.reactions), ['Unsettling']);
     resetLibraries();
 });
 
@@ -85,7 +87,7 @@ test('Beastkin (Cat): Move +1, Initiative +1, Stealth, Athletics, Claws (innate)
     assert.equal(c.values.Health, 8, 'Frail');
     assert.equal(c.values.LimbHealth, 1, 'Frail');
     for (const s of ['Stealth', 'Athletics']) assert.ok(names(sh.skills).includes(s), s);
-    assert.deepEqual(names(sh.abilities), ['Claws']);
+    assert.deepEqual(names(sh.abilities), ['Claws (Catkin)']);
     assert.ok(names(sh.traits).includes('Frail'));
     resetLibraries();
 });

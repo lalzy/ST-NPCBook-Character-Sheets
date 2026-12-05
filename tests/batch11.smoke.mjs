@@ -22,7 +22,10 @@ setRules(CORE_RULES); seedCoreLibraries();
 const { renderSheet } = await import(`${S}/src/ui/sheet/index.js`);
 const { createLibraryEntry } = await import(`${S}/src/ui/library.js`);
 const { renderInventoryTab } = await import(`${S}/src/ui/sheet/inventoryTab.js`);
-const { openLibrary } = await import(`${S}/src/ui/library.js`);
+const { mountLibrary } = await import(`${S}/src/ui/library.js`);
+const libHost = document.createElement('div'); document.body.appendChild(libHost);
+mountLibrary(libHost, 'traits', () => {});
+const openLibrary = () => click(libHost.querySelector('.lbw-open'));
 const tick = () => new Promise(r => setTimeout(r, 20));
 const ok = (c, m) => { if (!c) throw new Error('FAIL ' + m); console.log('ok -', m); };
 const click = (el) => el.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -46,11 +49,11 @@ for (const sel of ['.gs-add[data-list="traits"]', '.gs-libadd[data-kind="traits"
 ok(!host.find('button').toArray().some(b => b.disabled && shown(b)), 'no greyed-out button is left showing');
 ok(!host.find('.gs-addblocks, .gs-optadds').toArray().some(el => shown(el) && !$(el).find('button').toArray().some(shown)), 'no empty button row ("Create item:", "Add block:") is left');
 ok(shown(host.find('.gs-libadd[data-kind="items"]')[0]) && !host.find('.gs-libadd[data-kind="items"]')[0].disabled, '+ Item (from the library) still shows and works');
-ok(['.gs-desctoggle', '.gs-cardtoggle'].every(s => shown(host.find(s)[0])) && host.find('.gs-roll').toArray().every(shown), 'the Descriptions toggle, card toggles and rolls still show');
+ok(['.gs-loretoggle', '.gs-cardtoggle'].every(s => shown(host.find(s)[0])) && host.find('.gs-roll').toArray().every(shown), 'the Lore toggle, card toggles and rolls still show');
 ok(shown(host.find('.gs-f[data-field="name"]')[0]) && host.find('.gs-f[data-field="name"]')[0].readOnly, 'fields still show, read-only');
 
 // the library window: no New in Playmode
-openLibrary('traits', () => {}); await tick();
+openLibrary(); await tick();
 const lw = popups.at(-1).dlg;
 ok(lw.querySelector('.lbw-new').style.display === 'none', 'library window: no New in Playmode');
 popups.at(-1).answer(1); await tick();
@@ -65,7 +68,7 @@ ok(!inv.find('.gs-inv-create').length && inv.find('.gs-inv-lib').length === 1, '
 context.extensionSettings.NPC_Book_character_sheet = { ...(context.extensionSettings.NPC_Book_character_sheet || {}), playmode: false };
 renderSheet(host, data, { prefix: '', key: 'user' }, { inventory: true });
 ok(!host.find('.gs-pm-hide').length && shown(host.find('.gs-add[data-list="traits"]')[0]), 'Playmode off: the buttons are back');
-openLibrary('traits', () => {}); await tick();
+openLibrary(); await tick();
 ok(popups.at(-1).dlg.querySelector('.lbw-new').style.display === '', 'Playmode off: the library window has New');
 popups.at(-1).answer(1); await tick();
 const inv2 = $('<div>').appendTo(document.body);

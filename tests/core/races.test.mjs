@@ -57,9 +57,11 @@ test('Dwarf and Orc: their stats, effects, skill and flaw', () => {
     setRace(o, 'Orc');
     const co = compute(o);
     assert.deepEqual([co.attrs.Body, co.attrs.Mind, co.attrs.Personality], [7, 4, 4]);
-    // Health 5 + Body (7) + 2 from the race
-    assert.equal(co.values.Health, 14);
-    assert.deepEqual(names(o.traits), ['Orc', 'Unsettling']);
+    // Health 5 + Body (7) + 6 from the race
+    assert.equal(co.values.Health, 18);
+    assert.deepEqual(names(o.traits), ['Orc', 'Berserker']);
+    assert.deepEqual(names(o.reactions), ['Unsettling']);
+    assert.ok(isRaceRow(o.reactions[0]));
     assert.deepEqual(names(o.skills), ['Intimidation']);
     resetLibraries();
 });
@@ -83,7 +85,7 @@ test('another race replaces the old race\'s rows; a bought row of the same name 
     const sh = sheet({ skills: [{ name: 'Intimidation', attr: 'Personality', level: 24 }, { name: 'Stealth', attr: 'Body', level: '' }] });
     setRace(sh, 'Elf');
     setRace(sh, 'Orc');
-    assert.deepEqual(names(sh.traits), ['Orc', 'Unsettling']);
+    assert.deepEqual(names(sh.traits), ['Orc', 'Berserker']);
     assert.deepEqual(names(sh.skills), ['Intimidation', 'Stealth']);
     assert.equal(sh.skills[0].race, 'Orc');
     assert.equal(sh.skills[0].level, 24);
@@ -99,7 +101,7 @@ test('creatures bring natural attacks and abilities: a bear\'s claws, a spider\'
     const b = sheet();
     setRace(b, 'Bear');
     assert.ok(names(b.skills).includes('Survival'));
-    const claws = b.abilities.find(a => a.name === 'Claws');
+    const claws = b.abilities.find(a => a.name === 'Claws (Bear)');
     assert.equal(claws.kind, 'innate');
     assert.equal(claws.use, 'melee');
     assert.match(claws.effects, /damage 1d8 damage-cut/);
@@ -128,7 +130,7 @@ test('the AI\'s sheet: its race (best match) is applied; the XML names it', () =
     fresh();
     const sh = sheetFromLLM({ Body: 6, race: 'dire wolf', skills: [['Brawling', 30]] });
     assert.equal(sh.race, 'Wolf');
-    assert.ok(sh.abilities.some(a => a.name === 'Bite' && a.race === 'Wolf'));
+    assert.ok(sh.abilities.some(a => a.name === 'Bite (Wolf)' && a.race === 'Wolf'));
     // the AI's Brawling is the race's now, at the AI's level
     assert.equal(sh.skills.filter(s => s.name === 'Brawling').length, 1);
     assert.equal(sh.skills.find(s => s.name === 'Brawling').race, 'Wolf');
@@ -140,6 +142,7 @@ test('the AI\'s sheet: its race (best match) is applied; the XML names it', () =
 test('Mana-drained: can never gain Magic Capacity (and the other way round)', () => {
     fresh();
     const md = CORE_TRAITS.find(t => t.name === 'Mana-drained');
+    assert.equal(md.noEarn, true, 'non-earnable: no free flaw for a non-mage (the Beastkin races still have it)');
     assert.equal(md.kind, 'negative');
     assert.equal(md.stats, '');
     const mc = CORE_TRAITS.find(t => t.name === MAGIC_TRAIT);
@@ -165,7 +168,7 @@ test('a race without arms has no unarmed attack; one with arms has', () => {
     const w = sheet();
     setRace(w, 'Wolf');
     assert.ok(!combatActions(w).some(a => a.unarmed));
-    assert.ok(combatActions(w).some(a => a.name === 'Bite'));
+    assert.ok(combatActions(w).some(a => a.name === 'Bite (Wolf)'));
     const h = sheet();
     setRace(h, 'Human');
     assert.ok(combatActions(h).some(a => a.unarmed));
@@ -180,7 +183,7 @@ test('formSheet: the character as a bear: its attributes and skills, the bear\'s
     const b = formSheet(mage, 'Bear');
     assert.equal(b.race, 'Bear');
     assert.deepEqual(names(b.traits), ['Bear', 'Thick-skinned']);
-    assert.deepEqual(names(b.abilities), ['Claws', 'Bite']);
+    assert.deepEqual(names(b.abilities), ['Claws (Bear)', 'Bite (Bear)']);
     assert.deepEqual(b.equipment, []);
     assert.equal(b.held.primary, '');
     // its own Fire Magic stays; the elf's Bows goes; the bear's skills come

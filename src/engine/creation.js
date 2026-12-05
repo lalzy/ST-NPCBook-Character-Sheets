@@ -74,7 +74,7 @@ export function creationNeeds(sheet, cr = creationRules()) {
         }
         return out;
     }
-    const mod = (Array.isArray(sh.reactions) ? sh.reactions : []).reduce((t, r) => t + reactionMod(r), 0);
+    const mod = bought(sh.reactions).reduce((t, r) => t + reactionMod(r), 0);
     const steps = mod / c.reactionStep;
     out.reaction = steps >= 0 ? Math.ceil(steps) : -Math.floor(-steps);
     return out;

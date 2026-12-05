@@ -46,6 +46,8 @@ const BLOCKS = [
     { k: 'multi', label: 'Charges per cast', hint: 'How many charges one cast makes, each aimed at its own target (a number, or a formula with {LEVEL} and {N})', shown: (r) => !!str(r.targets), del: (r) => { delete r.targets; } },
     // a row's own outline (an ability on the sheet or in the library; an item's ability block has none)
     { k: 'color', label: 'Color', hint: 'An outline in this color around its card, to tell it apart (a fire spell red…)', offer: (r) => r.type !== 'ability', shown: (r) => !!str(r.color), add: (r) => { r.color = '#888888'; }, del: (r) => { delete r.color; } },
+    // never learned (+ Spell, creation, level-ups): only a trait or a race gives it (Spellsword's Channel Fire to weapon)
+    { k: 'nolearn', label: 'Not learnable', hint: 'It is never learned (+ Spell, character creation, a level-up): only a trait or a race gives it', offer: (r) => r.type !== 'ability', shown: (r) => r.noEarn === true, add: (r) => { r.noEarn = true; }, del: (r) => { delete r.noEarn; } },
     { k: 'notes', label: 'Story note', hint: 'What it does in the story, limits, special cases (sent to the AI)', shown: (r) => !!str(r.effect), del: (r) => { r.effect = ''; } },
 ];
 
@@ -94,6 +96,7 @@ export function abilityEditor(raw, bind, o) {
         save: () => sel('save', opts(SAVE_RESULTS, raw.save === 'half' ? 'half' : 'none', v => SAVE_LABEL[v])),
         anywhere: () => `<small class="gs-dim">${targetAnywhere() ? 'Aimed at a target, or at a spot a number of yards away (in range)' : 'Off: the rules don\'t allow targeting anywhere'}</small>`,
         multi: () => `<input class="text_pole gs-abx gs-num" data-x="targets" value="${esc(raw.targets ?? '')}" placeholder="e.g. 2+{LEVEL}" title="A number, or a formula with {LEVEL} and {N}">`,
+        nolearn: () => '<small class="gs-dim">Never learned: only a trait or a race gives it</small>',
         notes: () => inp('effect', '', 'What it does in the story, limits, special cases… (sent to the AI)'),
         color: () => `<input type="color" class="gs-abx gs-color" data-x="color" value="${esc(/^#[0-9a-f]{6}$/i.test(str(raw.color)) ? raw.color : '#888888')}" title="The outline color">`,
     };

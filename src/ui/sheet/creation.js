@@ -7,7 +7,7 @@ import { library } from '../../library/store.js';
 import { esc } from '../../utils/html.js';
 import { renderSheet } from './index.js';
 import { setOwner } from '../../integrations/npcBook/owner.js';
-import { creationDrafts, tell, nonEarnable, dropUnmet, tellDropped } from './guard.js';
+import { creationDrafts, tell, nonEarnable, unpickable, dropUnmet, tellDropped } from './guard.js';
 import { shieldPopup } from '../popupShield.js';
 import { ctx } from '../../core/context.js';
 import { sheetFromLLM } from '../../engine/llm.js';
@@ -71,6 +71,8 @@ export async function openCreation(data, who = { prefix: '', key: 'user' }) {
             if (!r.fits) { tell(`Character creation: ${r.reason}`); return false; }
             const unearned = draft.traits.filter(t => !isRaceRow(t) && nonEarnable(t)).map(t => t.name);
             if (unearned.length) { tell(`Character creation: ${unearned.join(', ')} can't be taken by a new character (non-earnable). Add it on the sheet afterwards for a unique character.`); return false; }
+            const earned = draft.abilities.filter(a => unpickable(a, true)).map(a => a.name || 'an unnamed ability');
+            if (earned.length) { tell(`Character creation: ${earned.join(', ')} can't be taken by a new character: only spells can be picked (the rest are earned). Add it on the sheet afterwards.`); return false; }
             return true;
         },
     });

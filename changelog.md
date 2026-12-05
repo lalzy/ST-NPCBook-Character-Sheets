@@ -4,6 +4,7 @@
 - Balance changes to core ruleset
 - Changed how traits are displayed.
 - Adding/changing traits for more T10. T10 is now an Signature trait set (Which define your build and truly make you peak).
+- Changed (innate) abilities to actual real abilities, and spells to spells (instead of as 'abilities')
 
 # 0.8.5
 - Balancing for Core rules

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setRules, normalizeSheet, compute, unmetRequires, canTake, applyPatch, setRace, defaultSheet } from '../../src/engine/index.js';
 import { CORE_RULES } from '../../src/core/core.js';
-import { CORE_TRAITS } from '../../src/library/core.js';
+import { CORE_TRAITS, CORE_ABILITIES } from '../../src/library/core.js';
 import { seedCoreLibraries } from '../../src/library/store.js';
 import { resetLibraries } from '../setup-st.mjs';
 
@@ -102,7 +102,8 @@ test('Bunny lover: Mind under 2, counting the race (an Elf with Mind 1 is Mind 2
 });
 
 test('Shield Bash (Bulwark): 1 Fatigue, pushes 1 yard', () => {
-    const bash = T('Bulwark').grants.find(g => g.name === 'Shield Bash');
+    assert.deepEqual(T('Bulwark').grants, ['Shield Bash']);
+    const bash = CORE_ABILITIES.find(a => a.name === 'Shield Bash');
     assert.equal(bash.cost, 1);
     assert.match(bash.effects, /push 1(;|$)/);
 });

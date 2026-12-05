@@ -3,12 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setRules, normalizeSheet, canTake, unmetRequires, combatActions, setRace } from '../../src/engine/index.js';
 import { CORE_RULES } from '../../src/core/core.js';
-import { CORE_TRAITS } from '../../src/library/core.js';
+import { CORE_TRAITS, CORE_ABILITIES } from '../../src/library/core.js';
 import { seedCoreLibraries } from '../../src/library/store.js';
 import { resetLibraries } from '../setup-st.mjs';
 
 const fresh = () => { setRules(CORE_RULES); resetLibraries(); seedCoreLibraries(); };
 const T = (name) => { const t = CORE_TRAITS.find(x => x.name === name); assert.ok(t, name); return t; };
+const A = (name) => { const a = CORE_ABILITIES.find(x => x.name === name); assert.ok(a, name); return a; };
 const sheet = (o = {}) => normalizeSheet({ enabled: true, attrs: { Body: 8, Mind: 10, Personality: 9 }, ...o });
 
 test('requirement forms: race: / not race: and card: field = value (case-insensitive, squashed field names)', () => {
@@ -45,8 +46,8 @@ test('Blessed: Human and Devout; grants Sermon (4 yd heal of its side, 3d6, once
     assert.equal(canTake(sheet({ race: 'Human' }), 'traits', b).allowed, false, 'needs Devout');
     assert.equal(canTake(sheet({ race: 'Human', traits: [T('Devout')] }), 'traits', b).allowed, true);
     assert.equal(canTake(sheet({ race: 'Elf', traits: [T('Devout')] }), 'traits', b).allowed, false);
-    const sermon = b.grants[0];
-    assert.equal(sermon.name, 'Sermon');
+    assert.deepEqual(b.grants, ['Sermon']);
+    const sermon = A('Sermon');
     assert.equal(sermon.effects, 'burst-allies 4; heal 3d6; once-a-fight');
 });
 
@@ -64,8 +65,8 @@ test('Blessed Virgin: Human female virgin, Blessed, level 10; the hidden calling
     assert.equal(bv.effects, 'divinity');
     const dv = T('Divinity');
     assert.equal(dv.noEarn, true);
-    assert.equal(dv.grants[0].name, 'Maiden Song');
-    assert.equal(dv.grants[0].effects, 'raise-fallen 4 0.25; regrow; once-a-week');
+    assert.deepEqual(dv.grants, ['Maiden Song']);
+    assert.equal(A('Maiden Song').effects, 'raise-fallen 4 0.25; regrow; once-a-week');
 });
 
 test('bare-handed: the unarmed skill (Brawling) counts when it is higher than Body * 5', () => {

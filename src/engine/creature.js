@@ -8,7 +8,8 @@
 // attrs are the allocated scores (the race's own stat changes still come on top); sec the steps bought on secondary
 // stats (a boss's extra Health), as the sheet's own `sec`. traits / abilities / reactions /
 // items are library names or whole rows (an item may be { name, qty }). A row named like one of the race's rows takes
-// that row's place and stays the race's (an adult hydra's Many Heads with five heads in place of three).
+// that row's place and stays the race's (an adult hydra's Many Heads with five heads in place of three); so does a row
+// with `replaces`: the name of the race's row it takes the place of ({ name: 'Fire Breath (Adult Dragon)', replaces: 'Fire Breath' }).
 import { libraryEntry, libraryRow } from '../library/store.js';
 import { raceSheet, isRaceRow } from './race.js';
 import { compute } from './compute.js';
@@ -28,9 +29,14 @@ function rowOf(kind, x) {
     return { ...(lib ? libraryRow(kind, lib) : {}), ...copy(x || {}) };
 }
 
-/** Put a row on a list: in place of a row of the same name (a race row stays the race's), else at the end. */
+/**
+ * Put a row on a list: in place of a row of the same name, or of the one it `replaces` (a race row stays the race's: an
+ * adult dragon's Fire Breath (Adult Dragon) in place of the Dragon race's Fire Breath), else at the end.
+ */
 function put(list, row) {
-    const i = list.findIndex(r => lc(r?.name) === lc(row.name));
+    const replaces = str(row.replaces);
+    delete row.replaces;
+    const i = list.findIndex(r => lc(r?.name) === lc(replaces || row.name));
     if (i < 0) { list.push(row); return; }
     list[i] = isRaceRow(list[i]) ? { ...list[i], ...row, race: list[i].race } : row;
 }

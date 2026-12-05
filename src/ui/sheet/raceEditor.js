@@ -1,5 +1,5 @@
 // The races library's editor (one race): name, Playable, notes, stat changes and effects (they go on the race's own
-// trait), then the traits, skills and abilities it brings, edited with the sheet's own sections. A row the same as a
+// trait), then the traits, skills, abilities and reaction modifiers it brings, edited with the sheet's own sections. A row the same as a
 // library entry is stored by its name (later changes to that entry count); one changed here is stored whole.
 import { compute, normalizeSheet, RACE_LISTS } from '../../engine/index.js';
 import { esc } from '../../utils/html.js';
@@ -9,6 +9,7 @@ import { sameAsLibrary } from './cards.js';
 import { traits } from './sections/traits.js';
 import { skills } from './sections/skills.js';
 import { abilities } from './sections/abilities.js';
+import { reactions } from './sections/reactions.js';
 import { bindSheetEvents } from './events.js';
 import { refreshComputed } from './refresh.js';
 
@@ -46,11 +47,12 @@ export function raceSection(host, draft) {
             <button class="menu_button gs-race-lib" data-kind="traits">+ Trait from library</button>
             <button class="menu_button gs-race-lib" data-kind="skills">+ Skill from library</button>
             <button class="menu_button gs-race-lib" data-kind="abilities">+ Ability from library</button>
+            <button class="menu_button gs-race-lib" data-kind="reactions">+ Reaction modifier from library</button>
           </div>
           <div class="gs-race-lists gs-sheet"></div>
         </div>`);
     const lists = host.find('.gs-race-lists');
-    const draw = () => { const c = compute(sub); lists.html(`${traits(sub, c)}${skills(sub, c)}${abilities(sub, c)}`); };
+    const draw = () => { const c = compute(sub); lists.html(`${traits(sub, c)}${skills(sub, c)}${abilities(sub, c)}${reactions(sub, c)}`); };
     bindSheetEvents(lists, sub, { prefix: '', key: 'library' }, { draw, refresh: () => refreshComputed(lists, sub) });
     draw();
     host.off('.gsrace');

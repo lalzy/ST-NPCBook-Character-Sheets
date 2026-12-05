@@ -90,7 +90,8 @@ test('the Maw: no limbs and no eyes (the maw body), Bite 3d6 and bleeding, Tongu
     assert.equal(M.noArms, true);
     assert.match(M.effects, /body maw/);
     assert.match(M.effects, /ancient-maw 60 30/);
-    const bite = M.abilities.find(a => a.name === 'Bite'), tongue = M.abilities.find(a => a.name === 'Tongue');
+    assert.deepEqual(M.abilities, ['Bite (Maw)', 'Tongue']);
+    const bite = libraryEntry('abilities', 'Bite (Maw)'), tongue = libraryEntry('abilities', 'Tongue');
     assert.match(bite.effects, /damage 3d6 damage-pierce; bleed/);
     assert.doesNotMatch(bite.effects, /minor-action/, 'the primary action');
     assert.match(tongue.effects, /minor-action; pull 6; pin/);

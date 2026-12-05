@@ -1,6 +1,6 @@
-// Abilities: spells, psionics, powers… Each row is Name | Kind | Cast time, then only the [+] blocks it needs
+// Abilities: spells, psionics, powers… (Spells and Abilities apart with the rules' spellKinds). Each row is Name | Kind | Cast time, then only the [+] blocks it needs
 // (see ../abilityEditor.js), then its requirement blocks.
-import { resourceNames, damageTypes } from '../../../engine/index.js';
+import { resourceNames, damageTypes, splitsSpells, isSpell } from '../../../engine/index.js';
 import { esc } from '../../../utils/html.js';
 import { rollDice } from '../../../integrations/rollDice/index.js';
 import { emptyRow } from '../widgets.js';
@@ -50,12 +50,36 @@ const abilityRow = (data) => (a, i) => {
               </div>`;
 };
 
-export const abilities = (data, c) => `
-          <section>
-            <h5>Abilities <span class="gs-dim">spells, psionics, powers…</span></h5>
-            ${c.abilities.map(abilityRow(data)).join('') || emptyRow('None. Abilities are spells, psionics, powers or natural attacks that are not inventory items. Add only the blocks an ability needs: a cost, its success roll, what it does (its effects), a DC, a story note…')}
+const abilityAdds = (data, { spells = false } = {}) => `
             ${effectNamesDatalist()}
             ${dmgTypesDatalist()}
             <button class="menu_button gs-add" data-list="abilities" title="A new ability, made here">+ Create ability</button>
-            ${isLibraryDraft(data) ? '' : '<button class="menu_button gs-libadd" data-kind="abilities" title="Pick from the abilities library">+ Ability</button>'}
+            ${isLibraryDraft(data) ? '' : `<button class="menu_button gs-libadd" data-kind="abilities" title="Pick from the ${spells ? 'spells in the abilities library' : 'abilities library'}">+ ${spells ? 'Spell' : 'Ability'}</button>`}`;
+
+/**
+ * Abilities. With the rules' spellKinds (Core: spell) the sheet lists them apart: Spells (picked: + Spell) and the other
+ * Abilities (earned: a trait's, a race's), each only when the character has one; the buttons stay below. Without it: one
+ * Abilities section, as always.
+ */
+export const abilities = (data, c) => {
+    const row = abilityRow(data);
+    if (!splitsSpells() || isLibraryDraft(data)) return `
+          <section>
+            <h5>Abilities <span class="gs-dim">spells, psionics, powers…</span></h5>
+            ${c.abilities.map(row).join('') || emptyRow('None. Abilities are spells, psionics, powers or natural attacks that are not inventory items. Add only the blocks an ability needs: a cost, its success roll, what it does (its effects), a DC, a story note…')}
+            ${abilityAdds(data)}
           </section>`;
+    // each row keeps its index in c.abilities (the sheet's own rows first, then the granted ones)
+    const all = c.abilities.map((a, i) => ({ a, i }));
+    const spells = all.filter(x => isSpell(x.a));
+    const others = all.filter(x => !isSpell(x.a));
+    const part = (title, list, cls) => (list.length ? `
+          <section class="${cls}">
+            <h5>${title}</h5>
+            ${list.map(x => row(x.a, x.i)).join('')}
+          </section>` : '');
+    return `${part('Spells', spells, 'gs-spells')}${part('Abilities', others, 'gs-abilities')}
+          <section class="gs-abilityadds">
+            ${abilityAdds(data, { spells: true })}
+          </section>`;
+};

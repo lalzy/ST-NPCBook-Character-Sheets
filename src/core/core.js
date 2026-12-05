@@ -47,6 +47,9 @@ export const CORE_RULES = {
     levels: { start: 1 },
     // an ability's Kind is picked from these
     abilityKinds: ['spell', 'prayer', 'power', 'innate'],
+    // spells are picked (creation, level-ups); every other ability (a prayer, a power, a natural attack) is earned: a
+    // trait's, a race's. The sheet lists them apart: Spells, Abilities
+    spellKinds: ['spell'],
     targetAnywhere: true,
     // the sections the Core traits are sorted into (each Core trait names one: library/core.js TRAIT_SECTIONS)
     // the sections the Core abilities are listed under: the magic schools (each Core spell names its school: library/core.js)

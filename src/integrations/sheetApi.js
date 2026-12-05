@@ -14,7 +14,7 @@
 // changes its race (a lich risen from The Ritual). Hidden traits (hidden: true) send their macros marked hidden.
 // v2 writes go to this chat's copy (an NPC's instance, your chat copy cloned from the persona's on first write), so a
 // swipe or a deleted message rolls them back; library cards are never changed.
-import { normalizeSheet, heldOf, holdable, handLabels, setHeld as putHeld, combatActions, compute, rules, secondaryList, skillsUsePoints, skillAttrs, resourceNames, relativeLevel, pointsForRelative, skillBaseLevel, canTake, applyPatch, parseRequires, formSheet, setRace, raceSheet as newRaceSheet, creatureSheet as newCreatureSheet, isEarnable, wornOf, setWorn as putWorn, armorSlots, setCurrent as putCurrent, setLoadedWith as putLoadedWith } from '../engine/index.js';
+import { normalizeSheet, heldOf, holdable, handLabels, setHeld as putHeld, combatActions, compute, rules, secondaryList, skillsUsePoints, skillAttrs, resourceNames, relativeLevel, pointsForRelative, skillBaseLevel, canTake, applyPatch, parseRequires, pickableAbility, formSheet, setRace, raceSheet as newRaceSheet, creatureSheet as newCreatureSheet, isEarnable, wornOf, setWorn as putWorn, armorSlots, setCurrent as putCurrent, setLoadedWith as putLoadedWith } from '../engine/index.js';
 import { sheetOfKey, storeSheetOfKey } from './npcBook/register.js';
 import { cardVarsOf } from './npcBook/owner.js';
 import { entryFor } from './rollDice/source.js';
@@ -159,6 +159,7 @@ export function getRules() {
         hpRoll: r.hpRoll,
         attrBase: r.attrBase,
         abilityKinds: r.abilityKinds,
+        spellKinds: r.spellKinds, // the ability kinds that are spells ([] = no split): only these can be picked
         equipFlag: r.equipFlag, // the per-item carry state ({ label, on, off, default }), or null
         skillBase: r.skillBase,
         levels: r.levels, // { start } when the game has character levels (the sheet's `level`), else null
@@ -200,12 +201,13 @@ export function canAcquire(key, kind, entryOrName, vars = {}, opts = {}) {
 /**
  * The requirements of a library entry (or a name in the library of `kind`), as blocks:
  * [{ type: 'attr', key, min } | { type: 'skill', name, min | null } | { type: 'trait' | 'ability', name } | { type: 'other', text }],
- * and whether a level-up may give it (`earnable`: false for a non-earnable trait). null when there is no such entry.
+ * and whether a level-up may give it (`earnable`: false for a non-earnable trait, and for an ability that is not a spell when
+ * the rules split spells). null when there is no such entry.
  */
 export function getRequirements(kind, entryOrName) {
     const entry = typeof entryOrName === 'string' ? libraryEntry(kind, entryOrName) : entryOrName;
     if (!entry) return null;
-    return { name: String(entry.name ?? ''), requires: parseRequires(entry.requires), earnable: kind !== 'traits' || isEarnable(entry) };
+    return { name: String(entry.name ?? ''), requires: parseRequires(entry.requires), earnable: kind === 'traits' ? isEarnable(entry) : kind !== 'abilities' || pickableAbility(entry) };
 }
 
 // ── v2: writes ──

@@ -74,8 +74,8 @@ test('The Ritual: any race; Archmage: a school focus is fine', () => {
 
 test('Matryoshka comes with Shed Shell; the Maw is an awesome beast at 60 down to 30; the war god never regrows', () => {
     const N = CORE_TRAITS.find(t => t.name === 'Matryoshka');
-    assert.equal(N.grants?.[0]?.name, 'Shed Shell');
-    assert.equal(N.grants[0].effects, 'shed-shell');
+    assert.deepEqual(N.grants, ['Shed Shell']);
+    assert.equal(CORE_ABILITIES.find(a => a.name === 'Shed Shell').effects, 'shed-shell');
     assert.match(CORE_RACES.find(r => r.name === 'Maw').effects, /ancient-maw 60 30/);
     assert.match(CORE_RACES.find(r => r.name === 'War God Incarnate').effects, /no-regrow/);
 });

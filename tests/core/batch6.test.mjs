@@ -5,29 +5,35 @@ import assert from 'node:assert/strict';
 import { setRules } from '../../src/engine/index.js';
 import { sheetMacros } from '../../src/engine/macros.js';
 import { CORE_RULES } from '../../src/core/core.js';
-import { CORE_TRAITS, CORE_RACES, CORE_SKILLS } from '../../src/library/core.js';
+import { CORE_TRAITS, CORE_RACES, CORE_SKILLS, CORE_ABILITIES } from '../../src/library/core.js';
+import { seedCoreLibraries } from '../../src/library/store.js';
+import { resetLibraries } from '../setup-st.mjs';
 
+const A = (name) => CORE_ABILITIES.find(a => a.name === name);
+const fresh = () => { setRules(CORE_RULES); resetLibraries(); seedCoreLibraries(); };
 const sheet = (o = {}) => ({ enabled: true, attrs: { Body: 12, Mind: 5, Personality: 5 }, skills: [], traits: [], abilities: [], reactions: [], equipment: [], ...o });
 
 test('an ability a trait grants sends its effects to Combat, under its own name', () => {
-    setRules(CORE_RULES);
-    const withGrants = CORE_TRAITS.filter(t => Array.isArray(t.grants) && t.grants.some(g => String(g.effects || '').trim()));
+    fresh();
+    // every grant names an ability of the library
+    for (const t of CORE_TRAITS) for (const g of t.grants || []) assert.ok(A(g), `${t.name} → ${g}`);
+    const withGrants = CORE_TRAITS.filter(t => Array.isArray(t.grants) && t.grants.some(g => String(A(g)?.effects || '').trim()));
     assert.ok(withGrants.length > 0);
     // batch 9: a granted row with its own requires (Spellsword's channels) needs it met, so every skill is at 99 here
     const skills = CORE_SKILLS.map(x => ({ name: x.name, attr: x.attr, level: 99 }));
     for (const t of withGrants) {
         const ms = sheetMacros(sheet({ traits: [t], skills }));
-        for (const g of t.grants.filter(x => String(x.effects || '').trim())) {
-            const mine = ms.filter(m => m.from === g.name && m.row === 'ability');
-            assert.ok(mine.length > 0, `${t.name} → ${g.name}: ${JSON.stringify(ms)}`);
+        for (const g of t.grants.filter(x => String(A(x)?.effects || '').trim())) {
+            const mine = ms.filter(m => m.from === g && m.row === 'ability');
+            assert.ok(mine.length > 0, `${t.name} → ${g}: ${JSON.stringify(ms)}`);
         }
     }
 });
 
 test('an ability the sheet has itself is not sent twice', () => {
-    setRules(CORE_RULES);
-    const t = CORE_TRAITS.find(x => x.grants?.some(g => g.name === 'Smash'));
-    const own = { ...t.grants.find(g => g.name === 'Smash') };
+    fresh();
+    const t = CORE_TRAITS.find(x => x.grants?.includes('Smash'));
+    const own = { ...A('Smash') };
     const ms = sheetMacros(sheet({ traits: [t], abilities: [own] }));
     const once = ms.filter(m => m.from === 'Smash' && m.name === 'push');
     assert.equal(once.length, 1, JSON.stringify(ms));

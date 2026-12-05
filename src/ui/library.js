@@ -3,7 +3,7 @@
 // ui/libraryWindow.js, the same as Combat Mode's effects library): search, New, Edit (the sheet's own editor for one
 // entry), Delete, import / export and Restore defaults.
 import { shieldPopup, confirmShielded } from './popupShield.js';
-import { normalizeSheet, itemBlocks, defaultAttr, rules, unmetRequires, traitLock, traitSections, abilitySections } from '../engine/index.js';
+import { normalizeSheet, itemBlocks, defaultAttr, rules, unmetRequires, pickableAbility, traitLock, traitSections, abilitySections } from '../engine/index.js';
 import { esc } from '../utils/html.js';
 import { TITLE } from '../core/constants.js';
 import { linkAttackSkills } from '../engine/index.js';
@@ -121,7 +121,9 @@ export async function pickFromLibrary(kind, sheet, onAdd, onRemove, canAdd) {
     const render = () => {
         const words = nameWords(dlg.querySelector('.gs-libq').value);
         const all = library(kind).map((r, i) => ({ r, i, why: whyNot(r), hay: `${nameWords(r.name).join(' ')} ${nameWords(entryLine(kind, r, !gated)).join(' ')} ${nameWords(r.lore).join(' ')} ${nameWords(r.description).join(' ')}` }))
-            .filter(x => !(gated && kind === 'traits' && x.r?.noEarn === true && !onSheet(x.r)));
+            .filter(x => !(gated && kind === 'traits' && x.r?.noEarn === true && !onSheet(x.r)))
+            // with the rules' spellKinds only spells are picked: the other abilities are earned (a trait's, a race's)
+            .filter(x => !(gated && kind === 'abilities' && !pickableAbility(x.r) && !onSheet(x.r)));
         if (gated) dlg.querySelector('.gs-libcount').textContent = `${all.filter(x => !x.why && !onSheet(x.r)).length} of ${all.filter(x => !onSheet(x.r)).length} available with your traits, skills and attributes (the rest are faded)`;
         // what can be added first, then what is on the sheet, then the faded rest; each by name
         const rank = (x) => (onSheet(x.r) ? 1 : x.why ? 2 : 0);

@@ -1,6 +1,6 @@
 // Advancement (Sheet API v2): prerequisites on library entries and one batch of sheet changes, applied to a copy.
 // Pure (no DOM, no storage): the API (integrations/sheetApi.js) looks up library entries and stores the result.
-import { attrKeys, attrBase, secondaryList, skillsUsePoints, skillAttrs, defaultAttr, rules } from '../rules/ruleset.js';
+import { attrKeys, attrBase, secondaryList, skillsUsePoints, skillAttrs, defaultAttr, rules, pickableAbility } from '../rules/ruleset.js';
 import { evalFormula } from '../rules/formula.js';
 import { normalizeSheet, defaultSheet } from './sheet.js';
 import { compute } from './compute.js';
@@ -187,7 +187,8 @@ export function unmetRequires(sheet, requires, vars = {}, first = false, compute
 
 /**
  * Can this sheet take `entry` (a library row of `kind`)? Its prerequisites, and: a trait / ability it already has
- * can't be taken again (skills can be raised); a non-earnable trait (noEarn) is never allowed. { allowed, reason? }
+ * can't be taken again (skills can be raised); a non-earnable trait (noEarn) is never allowed, nor an ability that is not a
+ * spell when the rules split spells (spellKinds). { allowed, reason? }
  */
 export function canTake(sheet, kind, entry, vars = {}) {
     if (!LIST_OF[kind]) return { allowed: false, reason: `Unknown kind "${kind}"` };
@@ -196,6 +197,8 @@ export function canTake(sheet, kind, entry, vars = {}) {
     if (!name) return { allowed: false, reason: 'No such entry' };
     if ((kind === 'traits' || kind === 'abilities') && has(sh, kind, name)) return { allowed: false, reason: `Already has ${name}` };
     if (kind === 'traits' && entry?.noEarn === true) return { allowed: false, reason: `${name} can't be earned (non-earnable trait)` };
+    // with the rules' spellKinds, only spells are picked: any other ability is earned (a trait's, a race's)
+    if (kind === 'abilities' && !pickableAbility(entry)) return { allowed: false, reason: `${name} can't be picked: only spells can (it is earned)` };
     // a creation-only trait (creationOnly: a gift of birth) is taken when the character is made, never on a level-up
     if (kind === 'traits' && entry?.creationOnly === true) return { allowed: false, reason: `${name} can only be taken when the character is made` };
     const locked = traitLock(sh, kind, entry);

@@ -3,7 +3,7 @@
 
 export { ABILITY_USES, USES_SHOWN, HITS, hitsOf, ABILITY_AIMS, SAVE_RESULTS, resistAttrs } from './rules.js';
 export { macrosIn, sheetMacros } from './macros.js';
-export { EMPTY_RULES, BLANK_TEMPLATE, normalizeRules, setRules, rules, skillsUsePoints, diffBase, rulesConfigured, attrBase, secondaryList, attrKeys, statLabel, role, defaultAttr, skillAttrs, woundMult, damageTypes, abilityKinds, traitCategories, traitSections, abilityCategories, abilitySections, sectionsOf, materialCosts, targetAnywhere, equipFlag, defenseList, DEFENSE_FROM } from '../rules/ruleset.js';
+export { EMPTY_RULES, BLANK_TEMPLATE, normalizeRules, setRules, rules, skillsUsePoints, diffBase, rulesConfigured, attrBase, secondaryList, attrKeys, statLabel, role, defaultAttr, skillAttrs, woundMult, damageTypes, abilityKinds, spellKinds, splitsSpells, isSpell, pickableAbility, traitCategories, traitSections, abilityCategories, abilitySections, sectionsOf, materialCosts, targetAnywhere, equipFlag, defenseList, DEFENSE_FROM } from '../rules/ruleset.js';
 export { evalFormula, formulaError } from '../rules/formula.js';
 export { abilityUse, abilityAim, abilityLevel, untrainedLevel, computeAbilities, abilityReachText, resourceNames, resourceOf } from './abilities.js';
 export { defaultSheet, normalizeSheet } from './sheet.js';

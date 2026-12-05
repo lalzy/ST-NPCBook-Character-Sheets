@@ -47,6 +47,9 @@ export const EMPTY_RULES = Object.freeze({
     armorSlots: [],          // the Equipment tab's paperdoll slots for armor: ["Head", "Torso"…] or [{ key, label }]. An armor item's
                              // `slots` name them; [] = no paperdoll armor (armor is equipped on the Inventory)
     abilityKinds: [],        // the Kind choices of an ability ("spell", "prayer"…): picked from this list, never typed in
+    spellKinds: [],          // the ability kinds that are spells (["spell"]): set, the sheet splits Spells from the other
+                             // Abilities, and only spells can be picked (library, creation, level-up); the rest are earned
+                             // (a trait's, a race's, given by the GM). [] = no split: every ability is one, and can be picked
     materialCosts: false,    // true: an ability's Cost may also use up inventory items ([+] Item: a material component)
     targetAnywhere: false,   // true: abilities offer [+] Can target anywhere (aimed at a spot, a number of yards away)
     reactionGroups: [],      // the groups a reaction modifier can name, offered on the sheet ("everyone", "same race"…)
@@ -92,6 +95,7 @@ export const BLANK_TEMPLATE = {
     armorSlots: [''],
     equipFlag: null,
     abilityKinds: [''],
+    spellKinds: [''],
     materialCosts: false,
     targetAnywhere: false,
     reactionGroups: [''],
@@ -263,6 +267,7 @@ export function normalizeRules(r) {
         library: Object.fromEntries(['items', 'abilities', 'traits', 'skills', 'reactions', 'races'].map(k => [k, arr(o.library?.[k]).filter(x => plainObj(x) && str(x.name)).map(x => JSON.parse(JSON.stringify(x)))])),
         armorSlots: armorSlotList(o.armorSlots),
         abilityKinds: wordList(o.abilityKinds),
+        spellKinds: wordList(o.spellKinds).map(x => x.toLowerCase()),
         materialCosts: o.materialCosts === true,
         targetAnywhere: o.targetAnywhere === true,
         reactionGroups: wordList(o.reactionGroups),
@@ -319,6 +324,17 @@ export const diffBase = (name) => active.skillDifficulties.find(d => d.name.toLo
 
 /** The ability kinds the rules allow (an ability's Kind is picked from these). */
 export const abilityKinds = () => active.abilityKinds;
+/** The ability kinds that are spells (the rules' spellKinds, lower case); [] = no split. */
+export const spellKinds = () => active.spellKinds || [];
+/** True when the rules split spells from the other abilities (spellKinds set). */
+export const splitsSpells = () => spellKinds().length > 0;
+/** Is this ability a spell (its kind is one of spellKinds)? Without a split: false. */
+export const isSpell = (a) => splitsSpells() && spellKinds().includes(String(a?.kind ?? '').trim().toLowerCase());
+/**
+ * Can this ability be learned (picked: + Spell, creation, a level-up)? Not one set as not learnable (`noEarn`), and with a
+ * split only a spell; the rest only come from a trait or a race (or by hand).
+ */
+export const pickableAbility = (a) => a?.noEarn !== true && (!splitsSpells() || isSpell(a));
 /** True when an ability's Cost may also use up inventory items (the rules' materialCosts). */
 export const materialCosts = () => active.materialCosts;
 /** True when abilities may target anywhere (a spot on the field) with [+] Can target anywhere (the rules' targetAnywhere). */

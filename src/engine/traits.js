@@ -10,7 +10,7 @@
 //   cost       how many of the creation Traits pool it takes (default 1; a costly trait 2)
 //   pools      what it adds to the creation pools: "Abilities +2" (a learned character starts with two more)
 //   countsAs   other traits it counts as for requirements: "Magic Capacity" (a pact that brings magic with it)
-//   grants     abilities that come with it (whole ability rows): they are on the character while it has the trait,
+//   grants     abilities that come with it (abilities library names): they are on the character while it has the trait,
 //              free, and go with it (marked grantedBy: <trait>; the sheet's own abilities keep their places first)
 //   creationOnly  taken only when the character is made (never on a level-up)
 //   locksTraits  no other trait can be taken while it is on the sheet (a race's traits don't count)
@@ -20,6 +20,7 @@
 //              The library window (the rules author's) still shows all of it
 import { attrKeys, secondaryList, statLabel, defenseList } from '../rules/ruleset.js';
 import { modTargetsAll } from './items.js';
+import { libraryEntry, libraryRow } from '../library/store.js';
 
 export const TRAIT_KINDS = ['positive', 'negative'];
 
@@ -100,12 +101,17 @@ export function poolBonuses(traits, pools, labels = {}) {
     return out;
 }
 
-/** The abilities the sheet's traits bring (their `grants`), each marked grantedBy, none the sheet already has by name. */
+/**
+ * The abilities the sheet's traits bring (their `grants`: abilities library names), each marked grantedBy, none the sheet
+ * already has by name. A name the library doesn't have brings nothing.
+ */
 export function grantedAbilities(traits, own = [], ok = null) {
     const seen = new Set((own || []).map(r => lc(r?.name)));
     const out = [];
     for (const t of traits || []) {
-        for (const r of Array.isArray(t?.grants) ? t.grants : []) {
+        for (const g of Array.isArray(t?.grants) ? t.grants : []) {
+            const e = libraryEntry('abilities', String(g ?? '').trim());
+            const r = e ? libraryRow('abilities', e) : null;
             if (!r || !String(r.name ?? '').trim() || seen.has(lc(r.name))) continue;
             // a granted row with its own `requires` comes only while they are met (`ok`: a spellsword's Channel Fire needs Fire Magic 50)
             if (ok && String(r.requires ?? '').trim() && !ok(r.requires)) continue;
