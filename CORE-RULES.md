@@ -52,6 +52,8 @@ Exchange rate (only allowed at character creation) for the above are as follows:
 | ability | attribute | 1 | 2 |
 | ability | trait | 1 | 1 |
 
+# Example builds 
+**NOTE: these are neither optimized nor particularily effective at Lv1**
 
 ### Example character (soldier)
 | Attributes | Value | Note |
@@ -60,9 +62,9 @@ Exchange rate (only allowed at character creation) for the above are as follows:
 | body| 7 | +2 from the other 2 |
 | mind | 4 |
 | personality| 4 |
-| Blades | 16 | +11 above base 5  |
-| Shield | 16 | +11 above base 5 |
-| First Aid | 10 | +5 above base of 5|
+| Blades | 16 | +11 above base 5, 1sp to buy  |
+| Shield | 16 | +11 above base 5, 1sp to buy |
+| First Aid | 10 | +5 above base of 5, 1sp to buy|
 | trait | Armored Veteran | |
 | trait | Combat Reflexes | |
 
@@ -73,8 +75,8 @@ Exchange rate (only allowed at character creation) for the above are as follows:
 | body| 4 |  |
 | mind | 7 |  +2 from the other 2 |
 | personality| 4 |
-| Fire Magic | 20 | +15 above base of 20 |
-| Lore | 18 | +8 above base of 20 |
+| Fire Magic | 20 | +15 above base of 5 |
+| Lore | 18 | +14 above base of 5 |
 | trait | Magic Capacity | Required to do magic |
 | ability | Firebolt | instead of second trait |
 
@@ -86,10 +88,9 @@ Exchange rate (only allowed at character creation) for the above are as follows:
 | body| 7 | +2 from the other 2 |
 | mind | 4 |   |
 | personality| 4 |
-| Axes and Maces| 29 | Required and given for free. +15 over base 5 |
+| Axes and Maces| 20 | Required and given for free. +15 over base 5 |
 | Shields | 19 | +14 over base 5 , costed 1 SP to gain|
 | trait | Dwarf | Required for dwarf cost nothing.|
 | (negative) trait | Sluggish | Required for dwarf. Grant no +1 trait |
 | trait | Combat Reflexes | |
 | trait | Iron Grip | |
-| 

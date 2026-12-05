@@ -16,5 +16,5 @@ test('every race without arms (noArms) has the beast body; races with arms do no
 });
 
 test('Regenerating: fire (and Burning) stops the healing (seared-by fire)', () => {
-    assert.match(CORE_TRAITS.find(t => t.name === 'Regenerating').effects, /regeneration 2; weak fire; seared-by fire/);
+    assert.match(CORE_TRAITS.find(t => t.name === 'Regenerating').effects, /regeneration 6; weak fire; seared-by fire/);
 });

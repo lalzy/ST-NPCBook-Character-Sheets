@@ -2,6 +2,8 @@
 - Fixing leftover code
 - fixing unit tests
 - Balance changes to core ruleset
+- Changed how traits are displayed.
+- Adding/changing traits for more T10. T10 is now an Signature trait set (Which define your build and truly make you peak).
 
 # 0.8.5
 - Balancing for Core rules

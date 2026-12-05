@@ -239,7 +239,6 @@ export const CORE_TRAITS = [
   trait('Iron Will', 'Unshakeable resolve: immune to Frightened and Charmed.', 'no-condition Frightened; no-condition Charmed'),
   trait('Battle Cry', 'Commanding presence: +10 Intimidation, and allies within 2 yards gain Inspired (+5 to all rolls).', 'aura Inspired 2', '', 'Intimidation +10'),
   trait('Silver-tongued', 'Natural talker: +15 to its Persuasion and Deception rolls (not to the skills themselves): a show or a lie that holds up when it is hardest.', 'silver-tongue'),
-  trait('Arcane Conduit', 'Attuned to magic: +3 Max Fatigue and +10 Arcane Magic.', '', '', 'Fatigue +3; Arcane Magic +10'),
   // one weapon skill each: a strong arm and a trained edge take limbs off (a cutting strike, at half the usual injury)
   ...['Blades', 'Axes and Maces', 'Polearms'].map(w => trait(`Executioner (${w})`, `Strong enough to take a limb with one blow: a cutting strike with a ${w} weapon severs a limb at half the usual injury.`, `dismember: ${w}`, '', '', false, `Body >= 11; skill: ${w} >= 61`)),
   // one school each: specializing pays (no focus on every school at once)
@@ -262,7 +261,7 @@ export const CORE_TRAITS = [
   nature('Immaterial', 'Has no solid body: physical damage (cut, pierce, blunt, plain weapons) passes through it, and it can do no physical damage itself. Magic and other kinds of damage still work both ways.', 'immaterial'),
   nature('Undead', 'Animated by dark magic: cannot bleed, immune to poison, necrotic, fear, and sleep, but takes double holy damage.', 'undead; bloodless; immune poison; immune necrotic; no-condition Frightened; no-condition Asleep; weak holy', '', 'LimbHealth +2'),
   nature('Construct', 'Animated stone, metal, or force: +10 Defense, +4 Health, cannot bleed or sleep, weak to shock.', 'construct; bloodless; immune poison; immune necrotic; no-condition Poisoned; no-condition Asleep; no-condition Frightened; weak shock', '', 'Defense +10; Health +4'),
-  trait('Regenerating', 'Knits wounds rapidly: heals 2 Health at the start of each turn, but takes double fire damage, and fire (or Burning) stops the healing until the end of its next turn.', 'regeneration 2; weak fire; seared-by fire'),
+  trait('Regenerating', 'Knits wounds rapidly: heals 6 Health at the start of each turn, but takes double fire damage, and fire (or Burning) stops the healing until the end of its next turn.', 'regeneration 6; weak fire; seared-by fire', '', '', false, 'Level == 10'),
   trait('Thorn-hide', 'Barbed hide or reactive ward: +5 Defense and reflects half of melee/ranged injury back to the attacker.', 'reflect', '', 'Defense +5'),
   nature('Frost-born', 'Creature of winter: immune to cold and Chilled, takes double fire damage.', 'immune cold; no-condition Chilled; weak fire'),
   nature('Flame-born', 'Creature of flame: immune to fire and Burning, takes double cold damage.', 'immune fire; no-condition Burning; weak cold'),
@@ -272,13 +271,15 @@ export const CORE_TRAITS = [
   traitX('Iron Fist', 'Hands like hammers: +4 damage unarmed, and it can parry with empty hands (Brawling).', 'iron-fist 4', { requires: 'Body >= 8; skill: Brawling' }),
   traitX('Grappler', 'A wrestler: comes with Pin (empty hands, one at a time: Pinned, rooted and -20 to attacks and skills until it breaks free with its primary action).', '', {
     requires: 'Body >= 8; skill: Brawling', grants: [power('Pin', 'Brawling', { effects: 'pin', notes: 'Pins the one hit: rooted and -20 until it breaks free (its primary action). Empty hands; one at a time.' })] }),
-  traitX('Gangster', 'Shoot and step back: once a turn, after a ranged attack, it steps 2 yards back (free).', 'step-back 2', { requires: 'Body >= 8' }),
-  traitX('Bridge-cover', 'Holds the line with a polearm: once a round, a free attack on an enemy that comes into the reach of its polearm.', 'bridge-cover', { requires: 'Body >= 8; skill: Polearms >= 50' }),
+  traitX('Gangster', 'Shoot and step back: once a turn, after a ranged attack, it steps 3 yards back (free; the step draws no opportunity attack).', 'step-back 3', { requires: 'Level == 10; Body >= 8; skill: Bows >= 99 | skill: Throwing >= 99' }),
+  traitX('Bridge-cover', 'Holds the line with a polearm: a reaction attack on each enemy that comes into the reach of its polearm; the first a round is free, each after it costs 1 Fatigue (free again from its own turn).', 'bridge-cover', { requires: 'Level == 10; Body >= 8; skill: Polearms >= 99' }),
+  traitX('Trigger-discipline', 'Finger on the trigger: once a fight, a reaction shot (bow or thrown) at an enemy that moves.', 'trigger-discipline', { requires: 'skill: Bows >= 99 | skill: Throwing >= 99' }),
+  traitX('Fast batter', 'Swings at anything that turns its back: an opportunity attack on every enemy that steps away from it, every time, without being asked.', 'fast-batter', { requires: 'Body >= 12; skill: Blades >= 99 | skill: Axes and Maces >= 99 | skill: Polearms >= 99' }),
   traitX('Devout', 'Faithful: comes with Prayer (the primary and the minor action): its next holy spell has one more die.', '', {
     grants: [power('Prayer', '', { kind: 'prayer', aim: 'self', effects: 'full-action; prayer', notes: 'Its next holy spell has one more die.' })] }),
   traitX('Sneakily', 'Hard to see: comes with Hide (a Stealth roll, primary action): -40 to attacks against it until it attacks.', '', {
     requires: 'skill: Stealth >= 50', grants: [power('Hide', 'Stealth', { aim: 'self', hits: 'direct', effects: 'hide', notes: '-40 to attacks against it until it attacks (2 turns).' })] }),
-  traitX('Assassin', 'Strikes from the shadows: its attack rolls hit for sure while it is not seen (Hidden or Invisible), aimed shots (a headshot) too.', 'assassin', { requires: 'Mind >= 8; Body >= 10; skill: Stealth >= 90' }),
+  traitX('Assassin', 'Strikes from the shadows: its attack rolls hit for sure while it is not seen (Hidden or Invisible), aimed shots (a headshot) too.', 'assassin', { requires: 'Level == 10; Mind >= 8; Body >= 10; skill: Stealth >= 99' }),
   traitX(SOLD_SOUL, 'A pact with a dark power: it counts as Magic Capacity, but no other trait can be taken (its race\'s don\'t count), and Holy and Primal Magic are shut to it. Comes with Grant Success (no action, twice a fight): its next necrotic spell is cast at once.', '', {
     countsAs: MAGIC_TRAIT, locksTraits: true, requires: 'not skill: Holy Magic; not skill: Primal Magic',
     grants: [power('Grant Success', '', { aim: 'self', effects: 'free-action; grant-success', notes: 'Its next necrotic spell is cast at once (a spell of several turns in one). Twice a fight.' })] }),
@@ -290,7 +291,7 @@ export const CORE_TRAITS = [
   traitX('Strategist', 'Commands the field: comes with Command (the minor action, once a turn, 2 Fatigue): an ally gets an extra minor action on its next turn.', '', {
     requires: 'Mind >= 10', grants: [power('Command', '', { use: 'ranged', aim: 'ally', range: 20, cost: 2, effects: 'minor-action; command', notes: 'An ally gets an extra minor action on its next turn. Once a turn.' })] }),
   traitX('Feral', 'More beast than most: its natural bites and claws go through armor.', 'feral', { requires: 'trait: Beastkin (Wolf) | trait: Beastkin (Cat)' }),
-  traitX('Controlled Chaos', 'Shapes its spells around friends: its spells never harm its own side or itself.', 'spare-allies spell', { requires: `Mind >= 10; trait: ${MAGIC_TRAIT}` }),
+  traitX('Controlled Chaos', 'Shapes its spells around friends: its spells never harm its own side or itself.', 'spare-allies spell', { requires: `Mind >= 12; trait: ${MAGIC_TRAIT}` }),
   traitX(SYNERGY_TRAIT, 'Balances opposed forces: it can learn opposed schools (Fire and Cold, Necrotic and Holy, Arcane and Primal).', '', { requires: `trait: ${MAGIC_TRAIT}` }),
   traitX('Disarm Specialist', 'Takes the weapon, not the life: comes with Disarm (a strike with the weapon in hand, no damage: the target drops its weapon unless it makes a roll with it).', '', {
     grants: [power('Disarm', '', { effects: 'with-weapon; disarm-strike', notes: 'A weapon roll against its Defense: no damage, the target drops its weapon (it resists with the weapon\'s skill).' })] }),
@@ -321,6 +322,8 @@ export const CORE_TRAITS = [
   traitX('Loner', 'Works alone: -20 to every roll while it has allies in the fight (summons not counted).', 'loner', { kind: 'negative' }),
   traitX('Corrupted', 'Tainted: no magic heals it.', 'corrupted', { kind: 'negative' }),
   traitX('Missing Arm', 'Only one arm: one hand to hold with.', 'missing arm', { kind: 'negative' }),
+  traitX('Numbness (arm)', 'A transplanted arm that never woke up: -40 to everything done with it (in a fight, its off hand).', 'numb-arm', { kind: 'negative', noEarn: true }),
+  traitX('Numbness (leg)', 'A transplanted leg that never woke up: -2 yards Move.', 'numb-leg', { kind: 'negative', noEarn: true, stats: 'Move -2' }),
   traitX('Missing Leg', 'Only one leg: -2 yards Move.', 'missing leg', { kind: 'negative', stats: 'Move -2' }),
   traitX('Missing Eye', 'One eye: -10 to ranged attacks and -10 Perception.', 'one-eyed', { kind: 'negative', stats: 'Perception -10' }),
   traitX('Mage-phobic', 'Distrusts magic: will not use magic items or magic consumables.', 'mage-phobic', { kind: 'negative' }),
@@ -347,7 +350,12 @@ export const CORE_TRAITS = [
   traitX('Are you... Serious?', "You couldn't help it could you?", '', { noEarn: true }),
   traitX('Heavy-feet', 'Slow and heavy-footed: moving takes the primary action, never the minor one.', 'heavy-feet', { kind: 'negative' }),
   traitX('Bunny lover', 'Simple and strong: each melee attack costs 8 Fatigue, but all the damage it deals is doubled.', 'bunny-lover', { requires: 'Mind < 2' }),
+  traitX('It was so fluffy...', 'Its attacks cost no Fatigue (Bunny lover\'s neither), and its melee damage rolls one more die.', 'so-fluffy; melee-die 1', { requires: 'Level == 10; trait: Bunny lover; Mind < 2; not trait: Relentless' }),
   // ── batch 9 ──
+  traitX('Let me just put that back...', 'A surgeon of the battlefield: Field Surgery (1 Fatigue: an ally gains 2d6 temporary health, every bleeding stops) and Transplant (4 Fatigue: a fresh limb in place of one an ally lost this round or the last; it is left numb).', '',
+    { requires: 'Level == 10; Mind >= 12; skill: First Aid >= 99', grants: [
+      power('Field Surgery', '', { aim: 'ally', cost: 1, effects: 'field-surgery', notes: 'An ally gains 2d6 temporary health, and every bleeding stops (a severed limb\'s too).' }),
+      power('Transplant', '', { aim: 'ally', cost: 4, effects: 'transplant', notes: 'A fresh limb in place of an arm or leg another lost this round or the last. It is left with Numbness of that limb; never a second numb arm, or leg.' })] }),
   traitX('Field medic', 'Quick with a bandage: one bandage a turn is a free action (on itself or anyone in reach).', 'field-medic', { requires: 'skill: First Aid >= 50' }),
   traitX('Magic trick', 'Sleight of hand in a fight: comes with Feint (the minor action, 2 Fatigue): a Deception roll against the target\'s Defense, and the target can\'t block, parry or dodge for a turn.', '', {
     requires: 'skill: Deception >= 50', grants: [power('Feint', 'Deception', { cost: 2, effects: 'minor-action; feint', notes: "A Deception roll against the target's Defense: on a success it can't block, parry or dodge for a turn." })] }),
@@ -446,10 +454,10 @@ const TRAIT_ATTRS = {
   'Fleet-footed': 'Body >= 6', 'Iron Grip': 'Body >= 6', 'Fast Reload': 'Body >= 6', 'Tireless': 'Body >= 6', 'Quick Draw': 'Body >= 6',
   'Hardy': 'Body >= 6',
   'Tough': 'Body >= 7', 'Nimble': 'Body >= 7', 'Combat Reflexes': 'Body >= 8', 'Duelist': 'Body >= 7', 'Armored Veteran': 'Body >= 7',
-  'Relentless': 'Body >= 10', 'Thick-skinned': 'Body >= 8', 'Guardian': 'Body >= 8', 'Thorn-hide': 'Body >= 8', 'Regenerating': 'Body >= 8',
+  'Relentless': 'Body >= 10', 'Thick-skinned': 'Body >= 8', 'Guardian': 'Body >= 8', 'Thorn-hide': 'Body >= 8', 'Regenerating': 'Body >= 14',
   // Mind
   'Quick Study': 'Mind >= 6', 'Pathfinder': 'Mind >= 6', 'Alert': 'Mind >= 6',
-  'Deadeye': 'Mind >= 7', 'Arcane Conduit': 'Mind >= 7', 'Double-spells': 'Mind >= 8',
+  'Deadeye': 'Mind >= 7', 'Double-spells': 'Mind >= 8',
   // Personality
   'Silver-tongued': 'Personality >= 6', 'Battle Cry': 'Personality >= 7', 'Spellwarded': 'Personality >= 7',
   'Iron Will': 'Personality >= 8',
@@ -462,8 +470,8 @@ const TRAIT_ATTRS = {
   ...Object.fromEntries(Object.entries(SCHOOL_ATTR).map(([school, attr]) => [`Focused Caster (${school.replace(/ Magic$/, '')})`, `${attr} >= 7`])),
 };
 for (const t of CORE_TRAITS) if (TRAIT_ATTRS[t.name]) t.requires = [TRAIT_ATTRS[t.name], t.requires].filter(Boolean).join('; ');
-// Double-spells and Arcane Conduit are magic: they need Magic Capacity too
-for (const t of CORE_TRAITS) if (['Double-spells', 'Arcane Conduit'].includes(t.name)) t.requires += `; trait: ${MAGIC_TRAIT}`;
+// Double-spells is magic: it needs Magic Capacity too
+for (const t of CORE_TRAITS) if (['Double-spells'].includes(t.name)) t.requires += `; trait: ${MAGIC_TRAIT}`;
 // Mana-drained shuts magic out: Magic Capacity can't be gained with it
 for (const t of CORE_TRAITS) if (t.name === MAGIC_TRAIT) t.requires += '; not trait: Mana-drained';
 // Peacekeeper: no combat skill but Brawling, no magic, and nothing that changes its actions (an extra or swapped
@@ -481,18 +489,18 @@ for (const t of CORE_TRAITS) if (t.name === 'Peacekeeper') t.requires += `; ${PE
 const TRAIT_SECTIONS = {
   Combat: ['Juggler', 'Ninja', 'Standing-wall', 'Bunny lover', 'Combat Reflexes', 'Relentless', 'Iron Grip', 'Fast Reload', 'Guardian', 'Duelist', 'Armored Veteran', 'Quick Draw', 'Deadeye',
     'Executioner (Blades)', 'Executioner (Axes and Maces)', 'Executioner (Polearms)', "Smith's Prodigy", 'Iron Fist', 'Grappler', 'Gangster',
-    'Bridge-cover', 'Assassin', 'Bulwark', "War God's Favor", "War God's Trial", 'Strategist', 'Disarm Specialist', 'Ambidextrous', 'Quick Hands', 'Battle Cry', 'Peacekeeper'],
+    'Bridge-cover', 'Trigger-discipline', 'Fast batter', 'It was so fluffy...', 'Assassin', 'Bulwark', "War God's Favor", "War God's Trial", 'Strategist', 'Disarm Specialist', 'Ambidextrous', 'Quick Hands', 'Battle Cry', 'Peacekeeper'],
   Physical: ['Tough', 'Fleet-footed', 'Nimble', 'Thick-skinned', 'Tireless', 'Hardy', 'Regenerating', 'Thorn-hide', 'Feral', 'Healthy boy', 'Big brain',
     "Can't catch me!", 'I am the wind!', 'Shipped', 'Mail order bride!', 'The Last Supper'],
-  Magic: [MAGIC_TRAIT, 'Double-spells', 'Arcane Conduit', 'Focused Caster (Fire)', 'Focused Caster (Cold)', 'Focused Caster (Shock)',
+  Magic: [MAGIC_TRAIT, 'Double-spells', 'Focused Caster (Fire)', 'Focused Caster (Cold)', 'Focused Caster (Shock)',
     'Focused Caster (Primal)', 'Focused Caster (Arcane)', 'Focused Caster (Necrotic)', 'Focused Caster (Holy)',
     'Signature School (Fire)', 'Signature School (Cold)', 'Signature School (Shock)', 'Signature School (Primal)', 'Signature School (Arcane)',
     'Signature School (Necrotic)', 'Signature School (Holy)', 'Spellwarded', 'Armored Caster',
     'Controlled Chaos', 'Magic Synergy', 'Need Friends', 'Caretaker', 'Necromancer', 'Sold Soul', 'Patron Contract', 'Archmage', 'Spellsword', 'The Ritual', 'Blessed Virgin'],
-  'Skills and knowledge': ['Pathfinder', 'Alert', 'Quick Study', 'Sneakily', 'Learned', 'Field medic', 'Madman', 'What a horrid mess', 'Are you... Serious?'],
+  'Skills and knowledge': ['Pathfinder', 'Alert', 'Quick Study', 'Sneakily', 'Learned', 'Field medic', 'Let me just put that back...', 'Madman', 'What a horrid mess', 'Are you... Serious?'],
   'Social and will': ['Iron Will', 'Silver-tongued', 'Devout', 'Blessed', 'Divinity', 'Performer', 'Fortunous', 'Magic trick'],
   'Creature nature': ['Devoured', 'Unbroken', 'Summoned', 'Short-lived', 'Immaterial', 'Undead', 'Construct', 'Frost-born', 'Flame-born', 'Necrotic Blood', 'Charm-immune', 'Many Heads', 'Awesome Beast', 'Beyond Return', 'Web-walk', 'Legendary', 'Lichdom', 'Ascended', 'Incarnate', 'Living Doll', 'Deathless', 'Doll-body', 'Matryoshka'],
-  'Physical flaws': ['Clubbish hands', 'Part stone disfigurement', 'Frail', 'Sluggish', 'Heavy-feet', 'Hemophiliac', 'Clumsy', 'Brittle Bones', 'Weak Constitution', 'Allergic to Metal', 'Missing Arm', 'Missing Leg', 'Missing Eye', 'Near-sighted'],
+  'Physical flaws': ['Clubbish hands', 'Part stone disfigurement', 'Frail', 'Sluggish', 'Heavy-feet', 'Hemophiliac', 'Clumsy', 'Brittle Bones', 'Weak Constitution', 'Allergic to Metal', 'Missing Arm', 'Missing Leg', 'Numbness (arm)', 'Numbness (leg)', 'Missing Eye', 'Near-sighted'],
   'Mental flaws': ['Monster', 'Cowardly', 'Unsettling', 'Berserker', 'Gourmet', 'Endless Hunger', 'Claustrophobic', 'Jinxed', 'Honourbound', 'Pacifist', 'Weak Willed', 'Loner', 'Corrupted', 'Mage-phobic', "War God's Curse", 'Insanity'],
   'Magic flaws': ['Mana-drained', 'Blood Magic', 'Magic Anomaly'],
 };
@@ -632,7 +640,7 @@ export const CORE_RACES = [
   race('Spirit', false, 'Spirit: a primal celestial, a nature spirit of wood and beast; no body to cut, primal magic in its voice.', { stats: 'Mind +2; Personality +2; Move +3', effects: 'immune poison; weak necrotic', skills: ['Primal Magic', 'Perception'], traits: ['Immaterial', MAGIC_TRAIT],
     abilities: ['Toxic Dart', 'Purge', 'Summon Wolf'] }),
   // the hydra body (Combat Mode: heads that can be cut off, one bite each; it dies only when they are all gone)
-  race('Hydra', false, 'Hydra: a many-headed serpent; one bite for every head, and it dies only when the last head is cut off. No hands.', { noArms: true, stats: 'Body +4; Mind -2; Health +6; LimbHealth +1', effects: 'animal', skills: ['Brawling', 'Perception'], traits: ['Many Heads', 'Awesome Beast'],
+  race('Hydra', false, 'Hydra: a many-headed serpent; one bite for every head, and it dies only when the last head is cut off. No hands.', { noArms: true, stats: 'Body +4; Mind -2; Health +6; LimbHealth +1', effects: 'animal', skills: ['Brawling', 'Perception'], traits: ['Many Heads', 'Awesome Beast', 'Regenerating'],
     abilities: [innate('Bite', 'Brawling', '1d8', 'pierce')] }),
   race('Golem', false, 'Golem: a giant of animated stone; slow, heavy and very hard to hurt.', { stats: 'Body +5; Mind -3; Health +6; LimbHealth +2', effects: 'resist cut; resist pierce', traits: ['Construct', 'Sluggish'], skills: ['Brawling'],
     abilities: [innate('Slam', 'Brawling', '1d10', 'blunt', { effects: 'knockdown', notes: 'A stone fist knocks the target down.' })] }),

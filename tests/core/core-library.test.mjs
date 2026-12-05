@@ -170,12 +170,25 @@ test('every earnable positive trait needs an attribute (flaws and creature natur
         // the level 10 fallback (CORE-RULES-2.md): level 10, and only when no other level 10 perk is open
         if (t.name === 'What a horrid mess') { assert.equal(t.requires, 'Level == 10; no other: Level == 10'); continue; }
         if (t.name === 'Bunny lover') { assert.equal(t.requires, 'Mind < 2'); continue; } // batch 9: positive, for the very dim
+        // the balance pass (Svein's, CORE-RULES-2.md): exactly the values he set
+        const BALANCE = {
+            'Regenerating': 'Body >= 14; Level == 10',
+            'Controlled Chaos': 'Mind >= 12; trait: Magic Capacity',
+            'Assassin': 'Level == 10; Mind >= 8; Body >= 10; skill: Stealth >= 99',
+            'Gangster': 'Level == 10; Body >= 8; skill: Bows >= 99 | skill: Throwing >= 99',
+            'Bridge-cover': 'Level == 10; Body >= 8; skill: Polearms >= 99',
+            'Trigger-discipline': 'skill: Bows >= 99 | skill: Throwing >= 99',
+            'Fast batter': 'Body >= 12; skill: Blades >= 99 | skill: Axes and Maces >= 99 | skill: Polearms >= 99',
+            'Let me just put that back...': 'Level == 10; Mind >= 12; skill: First Aid >= 99',
+            'It was so fluffy...': 'Level == 10; trait: Bunny lover; Mind < 2; not trait: Relentless',
+        };
+        if (BALANCE[t.name]) { assert.equal(t.requires, BALANCE[t.name], t.name); continue; }
         if (t.name === 'Madman') { assert.equal(t.requires, 'skill: Lore >= 30; Mind < 4 | Mind > 12'); continue; }
         if (['Healthy boy', 'Big brain', 'Archmage'].includes(t.name)) { for (const m of t.requires.matchAll(/(?:Body|Mind|Personality) >= (\d+)/g)) assert.ok(Number(m[1]) >= 12 && Number(m[1]) <= 14, t.name); continue; }
         assert.match(t.requires || '', attr, t.name);
         // pickable at level 1 (5/5/5, specialized 8/2/5): 6 to 8; Executioner asks Body over 10 by design, and the audit's
         // high-end traits (CORE-RULES-2.md) ask 10
-        const HIGH = ['Relentless', "Smith's Prodigy", 'Assassin', 'Strategist', 'Controlled Chaos', 'Learned', 'Necromancer'];
+        const HIGH = ['Relentless', "Smith's Prodigy", 'Strategist', 'Learned', 'Necromancer'];
         if (HIGH.includes(t.name)) { for (const m of (t.requires || '').matchAll(/(?:Body|Mind|Personality) >= (\d+)/g)) assert.ok(Number(m[1]) >= 8 && Number(m[1]) <= 10, `${t.name}: ${t.requires}`); continue; }
         if (!/^Executioner/.test(t.name)) for (const m of (t.requires || '').matchAll(/(?:Body|Mind|Personality) >= (\d+)/g)) assert.ok(Number(m[1]) >= 6 && Number(m[1]) <= 8, `${t.name}: ${t.requires}`);
     }
