@@ -95,7 +95,8 @@ test("War God's Trial and Mail order bride!: requirements, hidden; the War God I
     const weak = fighter(); weak.skills[0].level = 98;
     assert.equal(canTake(weak, 'traits', W).allowed, false, 'a melee skill at 99');
     const E = libraryEntry('traits', 'Mail order bride!');
-    assert.equal(E.effect, 'Flee, Flee and seek freedom');
+    assert.equal(E.description, 'Flee, Flee and seek freedom');
+    assert.equal(E.effect, '', 'hidden: nothing told the AI');
     assert.equal(E.effects, 'express-shipping');
     assert.equal(isHiddenRow(E), true);
     const bride = necro({ skills: [{ name: 'Athletics', attr: 'Body', level: 99 }], traits: [{ name: 'Shipped' }, { name: 'Heavy-feet' }], abilities: [] });

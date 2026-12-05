@@ -9,14 +9,14 @@ import { abilities } from './abilities.js';
 import { reactions } from './reactions.js';
 import { inventory } from './inventory.js';
 import { notes } from './footer.js';
-import { descToggle } from '../description.js';
+import { loreToggle } from '../lore.js';
 
 export { disabledSheet };
 
 export const sheetHtml = (data, c, opts = {}) => `
         <div class="gs-sheet">
           ${opts.creation ? '' : enableToggle(data)}
-          <div class="gs-desctoggle-row">${descToggle()}</div>
+          <div class="gs-loretoggle-row">${loreToggle()}</div>
           ${header(data, c)}
 
           <div class="gs-grid2">

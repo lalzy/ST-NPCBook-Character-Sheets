@@ -124,7 +124,7 @@ export function mountLibraryLauncher(host, o) {
 const rowHtml = (s) => `
       <div class="lbw-item" data-name="${esc(s.name)}"${/^#[0-9a-f]{6}$/i.test(String(s.color || '')) ? ` style="border-color:${s.color};box-shadow:0 0 4px ${s.color}"` : ''}>
         <div class="lbw-main">
-          <b>${esc(s.name)}</b>${s.meta ? ` <span class="lbw-muted">${esc(s.meta)}</span>` : ''}
+          <b>${esc(s.name)}</b>${s.lore ? ` <span class="lbw-muted">| <i>${esc(s.lore)}</i></span>` : ''}${s.meta ? ` <span class="lbw-muted">${esc(s.meta)}</span>` : ''}
           ${s.aliases?.length ? `<span class="lbw-muted lbw-small"> · also ${esc(s.aliases.join(', '))}</span>` : ''}
           <div class="lbw-muted lbw-small">${esc(s.text) || '<i>no description</i>'}</div>
         </div>

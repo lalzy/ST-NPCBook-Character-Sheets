@@ -9,7 +9,7 @@ import { isLibraryDraft } from '../../library.js';
 import { abilityLevelLabel } from '../labels.js';
 import { isOpen, cardToggle, cardLine, libSaveBtn, outline, delBtn } from '../cards.js';
 import { abilityEditor, USE_LABEL, HITS_LABEL, SAVE_LABEL, AIM_LABEL } from '../abilityEditor.js';
-import { cardSummary } from '../description.js';
+import { cardSummary } from '../lore.js';
 
 export { USE_LABEL, HITS_LABEL, SAVE_LABEL, AIM_LABEL };
 

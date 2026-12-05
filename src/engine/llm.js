@@ -46,19 +46,20 @@ function addTraits(sh, g) {
         else if (Array.isArray(row)) { name = row[0]; effect = row.slice(1).find(x => typeof x === 'string') ?? ''; }
         else { name = row?.name; effect = row?.effect ?? row?.notes ?? ''; effects = effectsText(row?.effects); }
         if (!name) continue;
-        // a trait of the traits library: its kind, stats and effects come from there (the AI's note and effects are added)
+        // a trait of the traits library: its kind, stats, description and story note come from there (the AI's effects are
+        // added; not its note: a library trait's story note is only what matters outside a fight)
         const m = bestMatch(String(name), library('traits'));
         if (m) {
             const tr = libraryRow('traits', m.entry);
             delete tr.auto;
-            if (effect && !tr.effect) tr.effect = String(effect);
             if (effects) tr.effects = [tr.effects, effects].filter(Boolean).join('; ');
             sh.traits.push(tr);
             continue;
         }
         const kind = TRAIT_KINDS.includes(lc(row?.kind)) ? lc(row.kind) : '';
         const stats = typeof row === 'object' && !Array.isArray(row) && row?.stats ? String(row.stats) : '';
-        sh.traits.push({ name: String(name), ...(kind ? { kind } : {}), ...(stats ? { stats } : {}), effect: effect ? String(effect) : '', ...(effects ? { effects } : {}) });
+        // a trait the AI made up: its note is both what the player reads (description) and the story note
+        sh.traits.push({ name: String(name), ...(kind ? { kind } : {}), ...(stats ? { stats } : {}), effect: effect ? String(effect) : '', ...(effect ? { description: String(effect) } : {}), ...(effects ? { effects } : {}) });
     }
 }
 

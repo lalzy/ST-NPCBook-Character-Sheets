@@ -15,7 +15,7 @@ import { nameWords } from '../library/match.js';
 import { entryColor } from './sheet/cards.js';
 import { playmode, playmodeBlock } from './sheet/viewOnly.js';
 import { cardVars } from '../integrations/npcBook/owner.js';
-import { descLine } from './sheet/description.js';
+import { loreLine, loreAfterName, descriptionLine } from './sheet/lore.js';
 import { isHiddenRow } from '../engine/traits.js';
 
 const ctx = () => SillyTavern.getContext();
@@ -27,10 +27,13 @@ export const isLibraryDraft = (data) => drafts.has(data);
 /** Mark a sheet draft as a library being edited (a race's traits, skills and abilities: ui/sheet/raceEditor.js). */
 export const markLibraryDraft = (data) => { drafts.add(data); return data; };
 
-/** One line about an entry, for the search list. `reveal` false: a hidden trait (The Ritual) shows only its notes. */
+/**
+ * One line about an entry, for the search list. A trait's Story note (`effect`: for the AI) is never shown: its
+ * Description is, on a line of its own. `reveal` false: a hidden trait (The Ritual) shows only positive / negative.
+ */
 function entryLine(kind, r, reveal = true) {
-    if (kind === 'traits' && !reveal && isHiddenRow(r)) return [r.kind === 'negative' ? 'negative' : 'positive', r.effect].filter(Boolean).map(String).join(' · ');
-    if (kind === 'traits') return [r.kind === 'negative' ? 'negative' : 'positive', r.stats, r.effects, r.effect].filter(Boolean).map(String).join(' · ');
+    if (kind === 'traits' && !reveal && isHiddenRow(r)) return r.kind === 'negative' ? 'negative' : 'positive';
+    if (kind === 'traits') return [r.kind === 'negative' ? 'negative' : 'positive', r.stats, r.effects].filter(Boolean).map(String).join(' · ');
     if (kind === 'skills') return [r.attr, r.diff, r.stats, r.effects, r.effect].filter(Boolean).map(String).join(' · ');
     if (kind === 'reactions') return [(r.groups || []).map(g => `${Number(g.mod) > 0 ? '+' : ''}${Number(g.mod) || 0} ${g.who || ''}`.trim()).join(', '), r.effect].filter(Boolean).map(String).join(' · ');
     if (kind === 'races') return [r.playable ? 'playable' : 'creature', r.stats, r.effects, ...['traits', 'skills', 'abilities'].flatMap(k => (r[k] || []).map(x => (typeof x === 'string' ? x : x?.name)))].filter(Boolean).map(String).join(' · ');
@@ -117,7 +120,7 @@ export async function pickFromLibrary(kind, sheet, onAdd, onRemove, canAdd) {
     watchSections(dlg, openSecs);
     const render = () => {
         const words = nameWords(dlg.querySelector('.gs-libq').value);
-        const all = library(kind).map((r, i) => ({ r, i, why: whyNot(r), hay: `${nameWords(r.name).join(' ')} ${nameWords(entryLine(kind, r, !gated)).join(' ')} ${nameWords(r.description).join(' ')}` }))
+        const all = library(kind).map((r, i) => ({ r, i, why: whyNot(r), hay: `${nameWords(r.name).join(' ')} ${nameWords(entryLine(kind, r, !gated)).join(' ')} ${nameWords(r.lore).join(' ')} ${nameWords(r.description).join(' ')}` }))
             .filter(x => !(gated && kind === 'traits' && x.r?.noEarn === true && !onSheet(x.r)));
         if (gated) dlg.querySelector('.gs-libcount').textContent = `${all.filter(x => !x.why && !onSheet(x.r)).length} of ${all.filter(x => !onSheet(x.r)).length} available with your traits, skills and attributes (the rest are faded)`;
         // what can be added first, then what is on the sheet, then the faded rest; each by name
@@ -127,7 +130,7 @@ export async function pickFromLibrary(kind, sheet, onAdd, onRemove, canAdd) {
             .sort((a, b) => (gated ? rank(a) - rank(b) : 0) || String(a.r.name).localeCompare(String(b.r.name)));
         dlg.querySelector('.gs-liblist').innerHTML = sectionedRows(kind, rows, ({ r, i, why }) => `
             <div class="gs-librow${why ? ' gs-libunmet' : ''}${entryColor(kind, r) ? ' gs-outlined' : ''}" data-i="${i}"${entryColor(kind, r) ? ` style="--gs-outline:${entryColor(kind, r)}"` : ''}${why ? ` title="${esc(why)}"` : ''}>
-              <div class="gs-libmain"><b>${esc(r.name)}</b>${r.auto ? ' <span class="gs-dim" title="Made by the AI">(AI)</span>' : ''}${descLine(r, 'gs-libdesc')}<div class="gs-dim">${esc(entryLine(kind, r, !gated))}</div>${why ? `<div class="gs-libwhy">${esc(why)}</div>` : ''}</div>
+              <div class="gs-libmain"><b>${esc(r.name)}</b>${kind === 'traits' ? loreAfterName(r) : ''}${r.auto ? ' <span class="gs-dim" title="Made by the AI">(AI)</span>' : ''}${kind === 'traits' ? descriptionLine(r, 'gs-libtdesc') : loreLine(r, 'gs-liblore')}<div class="gs-dim">${esc(entryLine(kind, r, !gated))}</div>${why ? `<div class="gs-libwhy">${esc(why)}</div>` : ''}</div>
               ${fromRace(r) ? '<span class="gs-racelock" title="From the race: can\'t be removed"><i class="fa-solid fa-lock"></i> Race</span>' : onSheet(r) ? '<button class="menu_button gs-libpick-rm" title="On this sheet: remove it"><i class="fa-solid fa-minus"></i> Remove</button>' : why ? '<span class="gs-libno" title="Can\'t be taken yet"><i class="fa-solid fa-lock"></i></span>' : '<button class="menu_button gs-libpick-add"><i class="fa-solid fa-plus"></i> Add</button>'}
             </div>`, { open: openSecs, searching: words.length > 0 }) || (!library(kind).length ? '' : '<div class="gs-dim">Nothing matches.</div>');
     };
@@ -269,7 +272,7 @@ function libraryOptions(kind, renderSection) {
         event: LIBRARY_EVENT,
         shield: shieldPopup,
         list: () => {
-            const one = (r, section = '') => ({ name: r.name, meta: [entryLine(kind, { ...r, effect: '' }), r.auto ? 'made by the AI' : ''].filter(Boolean).join(' · '), aliases: [], text: String(r.description ?? '').trim() || String(r.effect ?? ''), color: entryColor(kind, r), ...(section ? { section } : {}) });
+            const one = (r, section = '') => ({ name: r.name, meta: [entryLine(kind, { ...r, effect: '' }), r.auto ? 'made by the AI' : ''].filter(Boolean).join(' · '), aliases: [], text: kind === 'traits' ? String(r.description ?? '').trim() : String(r.lore ?? '').trim() || String(r.effect ?? ''), ...(kind === 'traits' && String(r.lore ?? '').trim() ? { lore: String(r.lore).trim() } : {}), color: entryColor(kind, r), ...(section ? { section } : {}) });
             const byName = (a, b) => a.name.localeCompare(b.name);
             // traits and abilities: in the rules' sections (traitCategories / abilityCategories), each sorted by name
             if (kind === 'traits' || kind === 'abilities') {

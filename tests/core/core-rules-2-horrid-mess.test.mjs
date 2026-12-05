@@ -14,7 +14,7 @@ const sheet = (o = {}) => ({ enabled: true, created: true, level: 9, attrs: { Bo
 test('What a horrid mess: level 10, only when no other level 10 perk can be taken; Are you... Serious? is never earned', () => {
     setup();
     const H = look('traits', 'What a horrid mess');
-    assert.equal(H.effect, 'What have you done...');
+    assert.equal(H.description, 'What have you done...');
     assert.equal(H.effects || '', '');
     const nobody = sheet();
     setRace(nobody, 'Human');
@@ -27,7 +27,7 @@ test('What a horrid mess: level 10, only when no other level 10 perk can be take
     assert.equal(r.allowed, false);
     assert.match(r.reason, /Signature School \(Fire\)/);
     const S = look('traits', 'Are you... Serious?');
-    assert.equal(S.effect, "You couldn't help it could you?");
+    assert.equal(S.description, "You couldn't help it could you?");
     assert.equal(S.noEarn, true);
     assert.equal(S.effects || '', '');
 });

@@ -7,7 +7,7 @@
 //   (Cost also lists material items when the rules' materialCosts is on)
 //   and, on a row, the requirement blocks (requirements.js).
 // The data is what Combat Mode reads (aim, use, skill, defendWith, resist, hits, dc, save, effects, effect…).
-import { descBlock, descAddButton } from './description.js';
+import { loreBlock, loreAddButton } from './lore.js';
 import {
     skillAttrs, statLabel, abilityKinds, abilityCategories, materialCosts, targetAnywhere, defenseList, ABILITY_AIMS, USES_SHOWN, HITS, hitsOf, SAVE_RESULTS, resistAttrs,
 } from '../../engine/index.js';
@@ -110,7 +110,7 @@ export function abilityEditor(raw, bind, o) {
     // the fields the picked effects use (heal: its success roll…) are shown with them
     const uses = usesOf(raw);
     const shown = BLOCKS.filter(b => isShown(raw, b, uses));
-    const adds = [...(o.list ? [descAddButton(o.list, raw)] : []), effectAddButton(), ...BLOCKS.filter(b => !isShown(raw, b, uses) && (!b.offer || b.offer(raw)))
+    const adds = [...(o.list ? [loreAddButton(o.list, raw)] : []), effectAddButton(), ...BLOCKS.filter(b => !isShown(raw, b, uses) && (!b.offer || b.offer(raw)))
         .map(b => `<button class="menu_button gs-abadd" data-opt="${b.k}" title="${esc(b.hint)}">+ ${b.label}</button>`)];
     return `
                 <div class="gs-abline gs-abhead">
@@ -120,7 +120,7 @@ export function abilityEditor(raw, bind, o) {
                   ${o.mode === 'row' ? cell('Level', `<span class="gs-level"><span data-calc="ability-${o.i}">${o.level}</span></span>`) : ''}
                   ${o.buttons ? `<span class="gs-itembtns">${o.buttons}</span>` : ''}
                 </div>
-                <div class="gs-rblocks gs-abblocks">${o.list ? descBlock(o.list, raw) : ''}${effectBlocks(raw, { data, withAdd: false })}${shown.map(b => block(b, body[b.k]())).join('')}
+                <div class="gs-rblocks gs-abblocks">${o.list ? loreBlock(o.list, raw) : ''}${effectBlocks(raw, { data, withAdd: false })}${shown.map(b => block(b, body[b.k]())).join('')}
                   ${adds.length ? `<div class="gs-addblocks">${adds.join('')}</div>` : ''}
                 </div>
                 ${o.list ? reqBlocks(data, o.list, raw) : ''}`;

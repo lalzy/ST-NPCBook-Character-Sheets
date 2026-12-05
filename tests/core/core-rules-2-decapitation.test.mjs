@@ -29,17 +29,17 @@ test('Skeleton and Lich: fight on without a head (survive-sever: head) and Reatt
 test('Blessed Virgin is the hidden calling now; Divinity (Maiden Song) is what an ascended one gets in its place', () => {
     setup();
     const bv = CORE_TRAITS.find(t => t.name === 'Blessed Virgin');
-    assert.equal(bv.effect, 'Are you truly devoted?');
+    assert.equal(bv.description, 'Are you truly devoted?');
     assert.equal(bv.hidden, true);
     const dv = CORE_TRAITS.find(t => t.name === 'Divinity');
-    assert.match(dv.effect, /^Chosen of the divine: comes with Maiden Song/);
+    assert.match(dv.description, /^Gives you Maiden Song/);
     assert.equal(dv.noEarn, true);
     assert.equal(dv.requires, undefined);
 });
 
 test('Living Doll is the doll\'s nature; Matryoshka is the shell (Shed Shell)', () => {
     setup();
-    assert.match(CORE_TRAITS.find(t => t.name === 'Living Doll').effect, /^Delivered/);
+    assert.equal(CORE_TRAITS.find(t => t.name === 'Living Doll').lore, 'Delivered!');
     assert.equal(CORE_TRAITS.find(t => t.name === 'Matryoshka').effects, 'nesting-shell');
     assert.ok(!CORE_TRAITS.some(t => t.name === 'Nesting Shell'));
     assert.deepEqual(libraryEntry('races', 'Russian Doll').traits, ['Doll-body', 'Matryoshka']);

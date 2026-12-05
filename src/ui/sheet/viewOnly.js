@@ -27,8 +27,8 @@ export const creationLocked = (data) => !!data && playmode() && creationDrafts.h
 export const viewOnly = (data) => !!data && playmode() && !isLibraryDraft(data) && !creationDrafts.has(data);
 
 // what still works on a view-only sheet: rolls, opening and closing cards, switching the sheet on / off, a new character,
-// the descriptions toggle, and items from the library into the inventory
-const KEEP = '.gs-roll, .gs-attack, .gs-ability-roll, .gs-cardtoggle, .gs-toggle, .gs-enable-cb, .gs-newchar, .gs-desctoggle, .gs-libadd[data-kind="items"]';
+// the lore toggle, and items from the library into the inventory
+const KEEP = '.gs-roll, .gs-attack, .gs-ability-roll, .gs-cardtoggle, .gs-toggle, .gs-enable-cb, .gs-newchar, .gs-loretoggle, .gs-libadd[data-kind="items"]';
 
 /** Hide an element in Playmode (CSS: .gs-pm-hide { display: none }). */
 const HIDE = 'gs-pm-hide';
@@ -44,7 +44,7 @@ const ROW_KEEP = '.gs-skstep input, .gs-qty';
 function applyCreationLock(host) {
     host.find(MAKE).each((_, el) => { el.disabled = true; el.classList.add(HIDE); });
     host.find('[data-list] input, [data-list] select, [data-list] textarea, .gs-card input, .gs-card select, .gs-card textarea')
-        .not(ROW_KEEP).not('.gs-descf').each((_, el) => {
+        .not(ROW_KEEP).not('.gs-loref').each((_, el) => {
             if (el.tagName === 'SELECT' || ['checkbox', 'radio'].includes(el.type)) el.disabled = true; else el.readOnly = true;
         });
     host.find('.gs-addblocks, .gs-optadds').each((_, el) => {

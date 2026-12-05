@@ -1,6 +1,6 @@
 // Delegated DOM event handlers for a rendered sheet.
 import { combatActions, attrBase, spendUse, rules, setEquipFlag, restoreCurrent, setLoadedWith } from '../../engine/index.js';
-import { bindDescriptions } from './description.js';
+import { bindLore } from './lore.js';
 import { num } from '../../utils/number.js';
 import { rollFromSheet, rollablesFor } from '../../integrations/rollDice/index.js';
 import { setSecFromValue, stepValue, setListField, addRow, removeRow, addGroup, rollHp, addItem, addBlock, removeBlock, setBlockField, startSkillAtBase, stepSkill, canStepSkill } from './mutations.js';
@@ -292,5 +292,5 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
     bindAbilityEditor(host, data, draw);
     bindEffectBlocks(host, data, draw);
     bindCards(host, data, draw);
-    bindDescriptions(host, data, draw);
+    bindLore(host, data, draw);
 }

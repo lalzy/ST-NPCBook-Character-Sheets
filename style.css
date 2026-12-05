@@ -320,10 +320,17 @@
 .gs-ov-head { font-weight: bold; opacity: .85; margin-bottom: 4px; }
 
 /* Descriptions: flavor text (never sent to the AI) */
-.gs-desctoggle-row { display: flex; justify-content: flex-end; margin: 2px 0; }
-.gs-desctoggle { font-size: .85em; opacity: .75; }
-.gs-desctoggle.on { opacity: 1; border-color: var(--SmartThemeQuoteColor, #e1b866); }
-.gs-libdesc, .gs-desc { font-style: italic; font-size: .88em; opacity: .85; margin: 1px 0 2px; white-space: pre-wrap; }
-.gs-desc { padding: 0 6px 4px 28px; }
-.gs-descsum { font-style: italic; }
+.gs-loretoggle-row { display: flex; justify-content: flex-end; margin: 2px 0; }
+.gs-loretoggle { font-size: .85em; opacity: .75; }
+.gs-loretoggle.on { opacity: 1; border-color: var(--SmartThemeQuoteColor, #e1b866); }
+.gs-libtdesc { font-size: .9em; margin: 1px 0 2px; white-space: pre-wrap; }
+.gs-liblore, .gs-lore { font-style: italic; font-size: .88em; opacity: .85; margin: 1px 0 2px; white-space: pre-wrap; }
+.gs-lore { padding: 0 6px 4px 28px; }
+.gs-loresum { font-style: italic; }
+/* a trait: "Name | Lore", then its Description (what it does) under it */
+.gs-lorebar { opacity: .5; font-weight: normal; }
+.gs-lorename { font-weight: normal; opacity: .8; }
+.gs-tdesc { font-size: .9em; margin: 1px 0 2px; white-space: pre-wrap; }
+.gs-trait .gs-tdesc { padding: 0 6px 4px 28px; }
+.gs-trait.gs-closed .gs-cardsum:empty { display: none; }
 .gs-rb-desc textarea { flex: 1; min-width: 12em; resize: vertical; }

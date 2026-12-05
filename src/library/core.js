@@ -6,6 +6,8 @@
 // fight, so high spells that take 2 turns to cast (the risk) cost less: 4-5 (Blizzard, a lasting zone, keeps 8).
 // Summon spells bring in a Bestiary creature by name; the Summoned trait (the temporary effect) makes it vanish.
 
+import { CORE_TRAIT_TEXT } from './traitText.js';
+
 const skill = (name, attr, effect, requires = '', effects = '') => ({ name, attr, level: '', points: '', diff: '', effect, stats: '', effects, ...(requires ? { requires } : {}) });
 /** The trait every magic school needs (no magic capacity: no magic skills, so no spells). */
 export const MAGIC_TRAIT = 'Magic Capacity';
@@ -419,6 +421,15 @@ export const CORE_TRAITS = [
 // the level 10 perks (asking level 10 exactly: the most important pick of a character): a color of their own, purple
 export const LEVEL10_COLOR = '#b026ff';
 for (const t of CORE_TRAITS) if (String(t.requires || '').split(';').some(x => /^level\s*==\s*10$/i.test(x.trim()))) t.color = LEVEL10_COLOR;
+// what every Core trait says (traitText.js): its lore (flavor) and description (what it does, for the player), and its
+// story note (`effect`, for the AI) only where it matters outside a fight and isn't on the sheet already
+for (const tr of CORE_TRAITS) {
+  const x = CORE_TRAIT_TEXT[tr.name];
+  if (!x) continue;
+  tr.description = x.description;
+  if (x.lore) tr.lore = x.lore;
+  tr.effect = x.note;
+}
 // what What a horrid mess becomes when taken again: in its place, the same purple
 CORE_TRAITS.find(t => t.name === 'Are you... Serious?').color = LEVEL10_COLOR;
 

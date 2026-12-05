@@ -7,7 +7,7 @@ import { attrKeys, secondaryList, statLabel } from '../../engine/index.js';
 import { esc } from '../../utils/html.js';
 import { effectBlocks, effectAddButton } from './effectBlocks.js';
 import { enforcing, tell } from './guard.js';
-import { descBlock, descAddButton } from './description.js';
+import { loreBlock, loreAddButton } from './lore.js';
 
 /**
  * Character creation (the New character window's draft): what a row is by rule (negative or positive, its stat changes
@@ -45,7 +45,8 @@ const opt = (v, sel) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''
 
 /** The blocks and [+] buttons of one row (`list`: 'traits' | 'skills'). */
 export function rowBlocks(data, list, row, { negative = false } = {}) {
-    const out = [descBlock(list, row)];
+    // a trait's lore is its own field (Name | Lore), not a block
+    const out = [list === 'traits' ? '' : loreBlock(list, row)];
     const locked = enforcing(data);
     const off = locked ? ' disabled' : '';
     const del = (type, title, k = null) => (locked ? '' : `<button class="menu_button gs-rbdel" data-type="${type}"${k === null ? '' : ` data-k="${k}"`} title="${title}">✕</button>`);
@@ -77,7 +78,7 @@ export function rowBlocks(data, list, row, { negative = false } = {}) {
     });
     const add = (type, label, title) => (locked && BUDGET_BLOCKS.includes(type) ? '' : `<button class="menu_button gs-rbadd" data-type="${type}" title="${esc(title)}">+ ${label}</button>`);
     return `<div class="gs-rblocks" data-list="${list}">${out.join('')}
-        <div class="gs-addblocks">${descAddButton(list, row)}${negative && row.kind !== 'negative' ? add('negative', 'Set as negative', 'Without it the trait is positive') : ''}${negative && row.noEarn !== true ? add('noearn', 'Non-earnable', 'A level-up can never give it (e.g. Undead); it can still be added by hand') : ''}${effectAddButton()}${list === 'skills'
+        <div class="gs-addblocks">${list === 'traits' ? '' : loreAddButton(list, row)}${negative && row.kind !== 'negative' ? add('negative', 'Set as negative', 'Without it the trait is positive') : ''}${negative && row.noEarn !== true ? add('noearn', 'Non-earnable', 'A level-up can never give it (e.g. Undead); it can still be added by hand') : ''}${effectAddButton()}${list === 'skills'
             ? `${row.color ? '' : add('color', 'Color', 'An outline in this color around its card, to tell it apart (Fire Magic red…)')}${add('rollup', 'Roll bonus', 'A roll it makes more likely to succeed (Body, Climbing, Dodge…): the stat itself stays as it is')}${add('rolldown', 'Roll penalty', 'A roll it makes less likely to succeed')}`
             : `${add('up', 'Stat increase', 'A stat it raises, always on')}${add('down', 'Stat decrease', 'A stat it lowers, always on')}`}</div></div>`;
 }

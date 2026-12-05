@@ -7,7 +7,7 @@ import { isLibraryDraft } from '../../library.js';
 import { rowBlocks } from '../rowBlocks.js';
 import { isOpen, cardToggle, libSaveBtn, outline, delBtn } from '../cards.js';
 import { skillBaseOn } from '../mutations.js';
-import { descLine, showDescriptions } from '../description.js';
+import { loreLine, showLore } from '../lore.js';
 
 /** A race's skill can't be lowered below its baseline: the level field's min. */
 const raceMin = (data, row) => { const b = row?.race ? skillBaseOn(data, row) : null; return b !== null ? ` min="${b}"` : ''; };
@@ -38,7 +38,7 @@ const skillRow = (data, raw, lib) => (s, i) => {
                 <span class="gs-level" data-calc="skill-${i}">${skillRollCell(s)}</span>
                 <span class="gs-itembtns">${lib ? '' : libSaveBtn('skills', raw[i])}${delBtn('skills', raw[i])}</span>
               </div>
-              ${!open && showDescriptions() ? descLine(raw[i]) : ''}
+              ${!open && showLore() ? loreLine(raw[i]) : ''}
               ${open ? `<div class="gs-row"><input class="text_pole gs-f gs-effect" data-list="skills" data-field="effect" value="${esc(raw[i]?.effect || '')}" placeholder="Notes (sent to the AI)"></div>
               ${raw[i] ? rowBlocks(data, 'skills', raw[i]) : ''}
               ${raw[i] ? reqBlocks(data, 'skills', raw[i]) : ''}` : ''}

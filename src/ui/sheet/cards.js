@@ -12,10 +12,10 @@ export const isOpen = (row) => !!row && openRows.has(row);
 export const cardToggle = (open) => `<button type="button" class="menu_button gs-cardtoggle" title="${open ? 'Collapse' : 'Expand'}" aria-expanded="${open}"><i class="fa-solid fa-chevron-${open ? 'down' : 'right'}"></i></button>`;
 
 /** A closed card: the arrow, the name, a summary, and the row's buttons (roll, save, remove). */
-export const cardLine = ({ name, placeholder = 'Unnamed', summary = '', right = '', buttons = '' }) => `
+export const cardLine = ({ name, afterName = '', placeholder = 'Unnamed', summary = '', right = '', buttons = '' }) => `
               <div class="gs-cardline" title="Click to expand">
                 ${cardToggle(false)}
-                <b class="gs-cardname">${esc(String(name || '').trim()) || `<i class="gs-dim">${esc(placeholder)}</i>`}</b>
+                <b class="gs-cardname">${esc(String(name || '').trim()) || `<i class="gs-dim">${esc(placeholder)}</i>`}</b>${afterName}
                 <span class="gs-cardsum gs-dim">${summary}</span>
                 ${right ? `<span class="gs-cardright">${right}</span>` : ''}
                 <span class="gs-itembtns">${buttons}</span>
