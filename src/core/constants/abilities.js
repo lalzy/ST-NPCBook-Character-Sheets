@@ -187,6 +187,9 @@ const TRAIT_ABILITIES = [
   power('Let me spin you a tale', 'Instrument', { kind: 'innate', aim: 'self', hits: 'auto', effects: 'play-music; spin-a-tale', notes: 'Requires a held instrument. All enemies within 20 yards suffer -10 to attacks and defenses for 1 turn (non-stacking).' }),
   power('By the power of my Quil!', 'Instrument', { kind: 'innate', aim: 'self', hits: 'auto', effects: 'play-music; power-of-quil; once-a-fight', notes: 'Requires a held instrument. Once per battle: take control of all enemies on the battlefield (Awesome Beasts: reaction once/battle to stop 1 action).' }),
   power('Counter-spell (Innate)', '', { kind: 'innate', aim: 'enemy', hits: 'auto', effects: 'counter-spell-innate', notes: 'Innate ability (not a spell), 5 times per battle, no Fatigue: counters an enemy spell.' }),
+  power("Commander's Order", '', { kind: 'innate', use: 'ranged', aim: 'ally', range: 20, hits: 'auto', effects: 'commander-order', notes: 'Twice per battle (no Fatigue): grants up to 2 allies an additional primary action on their next turn.' }),
+  power('Killing Monsters', '', { kind: 'innate', aim: 'self', hits: 'auto', effects: 'killing-monsters', notes: '3 charges per battle (no Fatigue): your next aimed limb strike guarantees severing that body part (against Awesome Beasts: 3x limb damage and half aim penalty).' }),
+  power('Deny-transformation', '', { kind: 'innate', aim: 'enemy', hits: 'auto', effects: 'deny-transformation', notes: 'Reaction (no limits, no Fatigue): triggers when an enemy attempts to transform (vampires, mages, shapeshifters, etc.), cancelling the transformation and blocking further transformations for the battle.' }),
   // Spellsword's Channel <school> to weapon
   ...SPELLSWORD_SCHOOLS.map(x => ({ ...power(`Channel ${x} to weapon`, `${x} Magic`, { kind: 'spell', aim: 'self', hits: 'direct', cost: 2, effects: `minor-action; channel-${x.toLowerCase()}`,
     notes: `Tier 2 ${x.toLowerCase()} spell, 2 Fatigue. The weapon in hand does +1d6 ${x.toLowerCase()} on its melee hits for 3 turns.` }), requires: `skill: ${x} Magic >= 50`, category: `${x} Magic`, color: SCHOOL_COLOR[x], noEarn: true })),
@@ -262,6 +265,13 @@ const RACE_ABILITIES = [
   innate('Clone Form', 'Deception', '', '', { use: 'ranged', range: 15, hits: 'auto', effects: 'clone-target', notes: 'Clones a target — copying its weapons, traits, and stats while retaining the Shapeshifter\'s own racial traits.' }),
   innate("Nature's Grasp", 'Primal Magic', '', '', { use: 'ranged', range: 15, hits: 'direct', effects: 'bind', color: SCHOOL_COLOR.Primal, notes: 'Forest roots burst up to Root the target.' }),
   innate('Water Lure', 'Persuasion', '', '', { use: 'ranged', range: 20, hits: 'direct', effects: 'charm; mental', notes: 'A seductive melody that charms the target toward the water.' }),
+  // Vampire & Bat abilities
+  innate('Bite (Bat)', 'Brawling', '1d3', 'pierce'),
+  innate('Vampire Bite', 'Brawling', '1d8', 'pierce', { effects: 'vampire-bite; drain; vampirism-chance 25', notes: 'Life-draining bite (heals by damage dealt) with a 25% chance to inflict incurable Vampirism.' }),
+  innate('Vampire Bite (Monstrous)', 'Brawling', '2d6+2', 'pierce', { effects: 'vampire-bite; drain; vampirism-chance 25', notes: 'Monstrous life-draining bite (heals by damage dealt) with a 25% chance to inflict incurable Vampirism.' }),
+  innate('Vampire Claws (Monstrous)', 'Brawling', '2d6+2', 'cut', { effects: 'bleed 1', notes: 'Sharp monstrous claws that inflict Bleeding.' }),
+  power('Transform to Bat', '', { kind: 'innate', aim: 'self', hits: 'auto', effects: 'bat-form', notes: 'Transforms into a fast-moving bat for 5 turns (ignores battlefield ground hazards and obstacles).' }),
+  power('Monstrous Form', '', { kind: 'innate', aim: 'self', hits: 'auto', effects: 'monstrous-vampire-form', notes: 'Transforms from human guise into a monstrous Lv12-14 vampire with sharp claws and a deadlier life-draining bite.' }),
 ];
 /**
  * The abilities of Combat Mode's Core creatures (its Bestiary): an older dragon's breath, in place of the Dragon race's

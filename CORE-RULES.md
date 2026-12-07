@@ -88,7 +88,7 @@ Exchange rate (only allowed at character creation) for the above are as follows:
 
 
 # Example builds 
-**NOTE: These are not optimized builds. Think of them as generic NPCs like level0 D&D characters.**
+**NOTE: these are neither optimized nor particularily effective at Lv1**
 
 ### Example character (soldier)
 | Attributes | Value | Note |
@@ -152,7 +152,6 @@ Traits are passives that grant various benefits. These can range from extra acti
 | Fire Magic | Acuity | Required to cast Fire spells. Tier 1: 20, Tier 2: 50, Tier 3: 80 |
 | First Aid | Acuity | Skill used to help others, such as first-aid. Success-chance on applying a bandage is directly tied to this |
 | Holy Magic | Guile | Required to cast Holy spells. Tier 1: 20, Tier 2: 50, Tier 3: 80 |
-| Instruments | Guile | Let's you play instruments |
 | Intimidation | Guile | Similar to Deception used with some traits and you can also use free-action of intimidation which would be a resistance check of this skill+it's attribute. |
 | Lore | Acuity | Skill check and  is a requirement for traits (especially those allowing you to use scrolls and wands). Success on scroll-cast success is directly tied to this |
 | Necrotic Magic | Guile | Required to cast Necrotic spells. Tier 1: 20, Tier 2: 50, Tier 3:80 |
@@ -174,7 +173,6 @@ Traits are passives that grant various benefits. These can range from extra acti
 | --- | --- | --- |
 | Ambidextrous | Vigor:8 | Let's you use your off-hand weapon (or it's ability) as a minor action | 
 | Armored Veteran | Vigor:7 | Armor and shields give half Athletic and stealth penalty | 
-| Battle Cry | Guile: 7 | +10 Intimidation, and allies within 2 yards of you are Inspired (+5 to all rolls). |
 | Bulwark | Vigor:8, Shield:50 | +10 to resist a hooked shield or a disarm. Gives you Shield Bash (minor action, shield in hand, 1 Fatigue): 1d4, knocks down and pushes 1 yard. |
 | Bunny Lover | Acuity:1 | Every melee attack costs 8 Fatigue, but all the damage you deal is doubled. |
 | Combat Reflexes | Vigor:8 | +2 initiative, +1 minor action |
@@ -184,10 +182,8 @@ Traits are passives that grant various benefits. These can range from extra acti
 | Executioner | Vigor:11, any of: (one-handed swords, two-handed swords, axes, polearms) | A cutting hit with a (relevant-skill) weapon severs a limb at half the usual injury. |
 | Fast batter | Vigor:12, any melee-weapon skill:60 | An opportunity attack on every enemy that steps away from you, every time, without being asked. |
 | Fast-reload | Vigor: 6, any of (bows:60, Crossbows:60) | Reloading costs one action less: a crossbow takes the minor action instead of the primary, a bow no action at all. |
-| Gangster | Vigor:8, any of (bows:99, Throwing:99) | after a ranged attack you may choose to jump 4 yards back for free. The step draws no opportunity attack. |
 | Grappler | Vigor:8, brawling:5 | Gives you Pin: with empty hands, the target is Pinned (rooted, -20 to attacks and skills) until it breaks free with its primary action. One at a time. |
 | Guardian | Vigor:8 | Enemies and attacks can't get past you! Will stop most attacks from reaching those behind(as long as they are line-of-fire attacks) |
-| I...Am...In..Control! | Guile:12 | You lose the compulsion of Berserk; it becomes an innate ability (2 Fatigue: Berserker Rage). |
 | Iron Fist | Vigor:8, Brawling:5 | +4 unarmed damage, and you can Parry with empty hands. |
 | Iron Grip | Vigor:6 | +1 Limb Health, and you can never be disarmed. |
 | Juggler | throwing: 50 | A thrown weapon or item doesn't need to be in hand. |
@@ -196,7 +192,7 @@ Traits are passives that grant various benefits. These can range from extra acti
 | Ninja | Juggler, throwing:90 | Throwing is the minor action. |
 | Quick Draw | Vigor:6 | Swapping the weapon in hand is a minor action instead of a primary. |
 | Quick Hands | Vigor: 6 | Using a consumable (a potion, a bomb) is a minor action. |
-| Relentless | Vigor:10 | Your minor action becomes a second primary action |
+| Relenless | Vigor:10 | Your minor action becomes a second primary action |
 | Smith's prodigy | Vigor: 10 | A blunt hit of at least 3/4 of the target's Limb Health stuns it. Gives you Smash: a weapon strike that pushes the target 1 yard. |
 | Standing-wall  | Guardian, guile:4 | Enemies can't walk past you while you stand: an enemy next to you can't move away. |
 | Strategist | Acuity:10 | Gives you Command (minor action, once a turn, 2 Fatigue): an ally gets an extra minor action on its next turn. |
@@ -230,8 +226,6 @@ Traits are passives that grant various benefits. These can range from extra acti
 | Focused Caster (school) | Magic Capacity, Magic School Skill:5, Acuity: 7 | Spells of (school) cost 1 less fatigue (never below 1) |
 | Magic Capacity | Acuity: 6 OR guile: 6, NOT trait mana-drained, ONLY ON Level 1 | Let's you learn magic schools, and through them learn and use magic |
 | Magic Synergy | Acuity: 8, Magic Capacity | You can learn opposed schools (FIre and cold, Necrotic and Holy, Arcane and Primal, shock has no opposite).|
-| Magically Charged | Guile:8 | When attacked by a magic spell (counter-spell counts), you gain +10 yards Move for 2 turns. |
-| Mute | acuity:8 | Immune to silence spells |
 | Necromancer | Acuity: 10, Caretaker | Raise dead is cast one turn sooner and takes the minor action | 
 | Need friends | Magic Capacity, Guile: 8 | What you summon stays 5 rounds longer and has +10 health |
 | Sold Soul | Guile: 6 DOES NOT HAVE SKILLS: (HOLY MAGIC AND/OR PRIMAL MAGIC) | Counts as Magic Capacity (allowing you to learn spells) but you can take no other trait and holy and primal magic is forever shut to you. Gives you grant success (twice a fight) - your next necrotic spell is cast instantly |
@@ -253,11 +247,9 @@ Traits are passives that grant various benefits. These can range from extra acti
 | Devout | Guile: 6 | Gives you Prayer (primary and minor action): your next holy spell has one more die |
 | Fortunous | Guile: 6, Only on Lv1 | +20 to every roll.  |
 | Iron Will | Guile:10 | You can't be frigthend or charmed |
-| Let me spin you a tale | Guile:8, Persuation:60, instrument:60 | Requires a held instrument: your performance gives -10 to all enemy attacks and defenses within 20 yards for 1 turn (non-stacking). |
 | Magic Trick | Deception: 50, Guile:10 | Gives you feint (minor action, 2 fatigue) a deception roll against the target's defense; the target can't block, parry or dodge for a turn |
 | Performer | Persuation: 50, Guile:10 | Gives you Distraction (A persusion roll) The target loses it's next turn (resisted with Acuity)
 | Silver-Tongued | Guile:6 | +15 to your persuation and deception rolls |
-| Sit a while and listen | Guile: 6 | Once per battle (requires a held instrument): reduce Fatigue by 5 for everyone within 5 yards (allies and enemies). |
 
 # FLAWS
 | name |  requirements| effect |
@@ -309,17 +301,14 @@ These traits can only be taken at lv10 and cements your build.
 | Archmage | 3 spell schools at 99 | Gain six spells of your choosing |
 | Assassin | Vigor:10, Acuity:8, Stealth:99 | Your attacks always hit when unseen (hidden or invisible), includes aimed shots |
 | Bridge-cover | Vigor:8, Polearms:99 | A reaction attack with your polearm on each enemy that comes into its reach. The first each round is free, each after it costs 1 Fatigue; free again from your turn. |
-| By the power of my quil! | Guile:12, Persuation:99, Deception:99, Instrument:99, Let me spin you a tale | Once per battle (requires a held instrument): take control of all enemies on the battlefield, acting out their turns (against Awesome Beasts, you may stop 1 of their actions as a reaction once per battle). |
-| Death to all Mages! | Vigor:10, Guile:8, Spellwarded | Grants you Ability: (innate) counter-spell 5 times per battle. Countering a spell will trigger Spellwarden |
-| It is glowing! | spellsword, Armored Caster, magic capacity, guile:10 | You suffer no armor penalties and can imbue your weapon with 2 Channel elements at once |
+| Gangster | Vigor:8, any of (bows:99, Throwing:99) | Once a turn, after a ranged attack, you step 3 yards back for free. The step draws no opportunity attack. |
 | It was so fluffy... | Bunny Lover, Lenny, NO!, Acuity: 1, DOES NOT HAVE: Relentless |  Your attacks cost no Fatigue (Bunny lover's neither), and your melee damage rolls one more die. |
 | Let me just put that back... | Acuity:12, First Aid:99 | Ability: Field SUrgery (1 fatigue): an ally gains 2d6 temporary health and every bleeding stops. Ability: Transplant (4 fatigue) A fresh limb given back to an ally losing it this round or the previous round. The limb is permanently numb (-50 rolls with that arm).
 | Not my table! | Makes your teeth go gray | Your critical successes come one sooner: 01-02 instead of 01 (on the 4d100 of Makes your teeth go gray too). |
 | Regenerating | Vigor: 14| You heal 6 health at the start of each turn. Fire hurts you double and stops this healing until the end of your next turn.|
 | Signature School (school) | Magic Capacity, School-skill: 99 | Roll one more primary die for a spell of his school. A volley add one more strike, a summon gets one more damage die, a damage spell does one more die of damage |
 | Thorn-hide | Vigor: 8 | +5 Defense, and half the injury a melee or ranged hit does to you goes back to the attacker.
-| What a horrid mess | No requirements (only accessible once!) | Respect from Lv1 |
-| Wild Wild West | Vigor: 8, Crossbow:99 | Crossbows are 1 handed to you. When dual-wielding crossbows reloading reloads both |
+| What a horrid mess | Lv:10, No other valid Lv10 exist for you | Respect from Lv1 |
 
 ## Ascension Traits (Lv10 perks that are the pre-requisit to gain the right to fulfill the trials to be ascended).
 **WARNING: you DO NOT get any hidden ability or HIDDEN bonuses.**

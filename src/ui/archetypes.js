@@ -11,6 +11,15 @@ import { shieldPopup } from './popupShield.js';
 
 const lc = (s) => String(s ?? '').trim().toLowerCase();
 
+/** True when an optional sister extension (e.g. NPC Book - Shops and Quests, NPC Book - Travel) is loaded. */
+export function hasExtension(name) {
+    if (!name) return true;
+    const w = globalThis.window || globalThis;
+    if (name === 'NPCBookShopsAndQuests') return Boolean(w.NPCBookShopsAndQuests || w.NPCBookShops);
+    if (name === 'NPCBookTravel') return Boolean(w.NPCBookTravel);
+    return Boolean(w[name]);
+}
+
 /** True when a library/sheet trait is a Level 10 defining trait (requires `Level == 10`). */
 export function isLevel10Trait(t) {
     return /\bLevel\s*==\s*10\b/i.test(String(t?.requires ?? ''));
@@ -55,7 +64,13 @@ const ARCHETYPE_TITLES = {
     'signature school (primal)': 'Druid',
     'signature school (arcane)': 'Arcanist',
     'signature school (necrotic)': 'Necromancer',
-    'signature school (holy)': 'Cleric',
+    'signature school (holy)': 'Priest',
+    'commander': 'The Commander',
+    'keikaku': 'Tactician',
+    'killing monsters...': 'Monster Hunter',
+    'mad science!': 'Alchemist',
+    'the ancients!': 'Studious',
+    'constantine': 'Vampire Slayer',
 };
 
 export function archetypeTitleOf(trait) {
@@ -154,10 +169,12 @@ function parseClauseNode(clause, allTraits, sheet, computed) {
         const met = alts.some(a => unmetRequires(sheet, a, cardVars(sheet)).length === 0);
         const isRace = alts.every(a => /^race:/i.test(a));
         const isSkill = alts.every(a => /^skill:/i.test(a));
-        const shortAlts = alts.map(a => a.replace(/^(race|trait|skill):\s*/i, '')).join(' or ');
+        const isTrait = alts.every(a => /^trait:/i.test(a));
+        const allExec = isTrait && alts.every(a => /^trait:\s*Executioner\s*\(/i.test(a));
+        const shortAlts = allExec ? 'Executioner (any)' : alts.map(a => a.replace(/^(race|trait|skill):\s*/i, '')).join(' or ');
         return {
-            tier: isSkill ? 'prereq' : 'foundation',
-            kind: isRace ? 'race' : isSkill ? 'skill' : 'attr',
+            tier: isSkill || isTrait ? 'prereq' : 'foundation',
+            kind: isRace ? 'race' : isSkill ? 'skill' : isTrait ? 'trait' : 'attr',
             label: isRace ? `Race: ${shortAlts}` : shortAlts,
             detail: met ? 'Met' : 'Choose one',
             met,
@@ -284,7 +301,7 @@ export function archetypeTrees(sheet = {}) {
     const allTraits = library('traits');
     const comp = sheet && Object.keys(sheet).length ? compute(sheet) : { attrs: {}, skills: [] };
     return allTraits
-        .filter(t => !isRespecTrait(t) && (isAscensionTrait(t) || (t.noEarn !== true && isLevel10Trait(t) && (!t.hidden || sheetHasTrait(sheet, t.name)))))
+        .filter(t => hasExtension(t.requiresExtension) && !isRespecTrait(t) && (isAscensionTrait(t) || (t.noEarn !== true && isLevel10Trait(t) && (!t.hidden || sheetHasTrait(sheet, t.name)))))
         .map(t => buildArchetypeTree(t, allTraits, sheet, comp))
         .sort((a, b) => {
             if (a.owned !== b.owned) return a.owned ? -1 : 1;

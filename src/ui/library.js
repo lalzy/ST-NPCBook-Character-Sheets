@@ -16,6 +16,7 @@ import { entryColor } from './sheet/cards.js';
 import { playmode, playmodeBlock } from './sheet/viewOnly.js';
 import { cardVars } from '../integrations/npcBook/owner.js';
 import { loreLine, loreAfterName, descriptionLine } from './sheet/lore.js';
+import { hasExtension } from './archetypes.js';
 import { isHiddenRow } from '../engine/traits.js';
 
 const ctx = () => SillyTavern.getContext();
@@ -127,6 +128,7 @@ export async function pickFromLibrary(kind, sheet, onAdd, onRemove, canAdd) {
         const words = nameWords(dlg.querySelector('.gs-libq').value);
         const curLevel = Number(live()?.level) || 1;
         const all = library(kind).map((r, i) => ({ r, i, why: whyNot(r), hay: `${nameWords(r.name).join(' ')} ${nameWords(entryLine(kind, r, !gated)).join(' ')} ${nameWords(r.lore).join(' ')} ${nameWords(r.description).join(' ')}` }))
+            .filter(x => !(kind === 'traits' && x.r?.requiresExtension && !hasExtension(x.r.requiresExtension) && !onSheet(x.r)))
             .filter(x => !(gated && kind === 'traits' && x.r?.noEarn === true && !onSheet(x.r)))
             // Lv1-9: keep Level 10 defining traits out of the regular trait list (shown in Archetypes tree instead)
             .filter(x => !(gated && kind === 'traits' && curLevel < 10 && /\bLevel\s*==\s*10\b/i.test(String(x.r?.requires ?? '')) && !onSheet(x.r)))

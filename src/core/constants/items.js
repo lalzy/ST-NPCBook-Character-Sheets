@@ -147,7 +147,7 @@ const CORE_ITEM_LIST = [
     ammo('Bodkin bolts', 'bolt', 10, 1, 4, 'Armor-piercing heads.', 'armor-pierce 5'),
     ammo('Broadhead bolts', 'bolt', 10, 1, 4, 'Wide cutting heads: the one hit bleeds.', 'bleed 1'),
     ammo('Fire bolts', 'bolt', 5, 1, 5, 'Oil-soaked: sets the one hit Burning.', 'burn'),
-    ammo('Silver arrows', 'arrow', 10, 0.5, 6, 'Silver heads: +1d4 arcane, so they harm the Immaterial.', 'damage 1d4 damage-arcane'),
+    ammo('Silver arrows', 'arrow', 10, 0.5, 6, 'Silver heads: +1d4 silver (harms Vampires and the Immaterial).', 'damage 1d4 damage-silver'),
     ammo('Sling stones', 'sling stone', 20, 2, 0, 'For slings.'),
 
     // ── armor: light (leather, full set Defense 10) ──
@@ -193,7 +193,7 @@ const CORE_ITEM_LIST = [
     // ── consumables: weapon coatings (put on the weapon in hand) ──
     consumable('Blade venom', 'Coat with blade venom', 1, 0.2, 30, { aim: 'self', range: 0, effects: 'coating; venom-coat', notes: 'The next hit of the weapon in hand Poisons (lasts the fight).' }),
     consumable('Fire oil', 'Coat with fire oil', 1, 0.5, 25, { aim: 'self', range: 0, effects: 'coating; fire-oil', notes: 'The weapon in hand burns for 3 turns: +1d4 fire and Burning on its melee hits.' }),
-    consumable('Silver oil', 'Coat with silver oil', 1, 0.5, 35, { aim: 'self', range: 0, effects: 'coating; silver-oil', notes: 'The weapon in hand does +1d4 arcane for 3 turns: it harms the Immaterial.' }),
+    consumable('Silver oil', 'Coat with silver oil', 1, 0.5, 35, { aim: 'self', range: 0, effects: 'coating; silver-oil', notes: 'The weapon in hand does +1d4 silver for 3 turns (harms Vampires and the Immaterial).' }),
     consumable('Holy oil', 'Coat with holy oil', 1, 0.5, 30, { aim: 'self', range: 0, effects: 'coating; holy-oil', notes: 'The weapon in hand does +1d4 holy for 3 turns (Undead take double).' }),
     // ── consumables: thrown (Throwing roll; the target defends) ──
     consumable('Firepot', 'Throw firepot', 1, 1, 15, { roll: 'Throwing', aim: 'enemy', range: 15, hits: 'roll', effects: 'damage 1d4 damage-fire; blast 1; burn' }),

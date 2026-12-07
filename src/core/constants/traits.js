@@ -72,7 +72,7 @@ export const CORE_TRAITS = [
   traitX('Grappler', 'A wrestler: comes with Pin (empty hands, one at a time: Pinned, rooted and -20 to attacks and skills until it breaks free with its primary action).', '', {
     requires: 'Vigor >= 8; skill: Brawling', grants: ['Pin'] }),
   traitX('Gangster', 'After a ranged attack you may choose to jump 4 yards back for free. The step draws no opportunity attack.', 'step-back 4', { requires: 'Vigor >= 8; skill: Bows >= 99 | skill: Throwing >= 99' }),
-  traitX('Bridge-cover', 'Holds the line with a polearm: a reaction attack on each enemy that comes into the reach of its polearm; the first a round is free, each after it costs 1 Fatigue (free again from its own turn).', 'bridge-cover', { requires: 'Level == 10; Vigor >= 8; skill: Polearms >= 99' }),
+  traitX('Bridge-cover', 'You automatically hit any enemy that step within your range (melee weapon required).', 'bridge-cover', { requires: 'Level == 10; Vigor >= 8; skill: Polearms >= 99' }),
   traitX('Trigger-discipline', 'Finger on the trigger: once a fight, a reaction shot (bow or thrown) at an enemy that moves.', 'trigger-discipline', { requires: 'skill: Bows >= 99 | skill: Throwing >= 99' }),
   traitX('Fast batter', 'Swings at anything that turns its back: an opportunity attack on every enemy that steps away from it, every time, without being asked.', 'fast-batter', { requires: 'Vigor >= 12; skill: One-Handed Swords >= 99 | skill: Two-Handed Swords >= 99 | skill: Daggers >= 99 | skill: Axes >= 99 | skill: Maces >= 99 | skill: Polearms >= 99' }),
   traitX('Devout', 'Faithful: comes with Prayer (the primary and the minor action): its next holy spell has one more die.', '', {
@@ -192,6 +192,19 @@ export const CORE_TRAITS = [
   // ── batch 15 (newchanges.md) ──
   traitX('Booksmart', 'You can use scrolls (required to use scrolls). Uses your lore skill for attack-roll success.', 'read-scrolls', { requires: 'Acuity >= 6; skill: Lore >= 50' }),
   traitX("You're a wizard Harry!", 'You can use wands (required to use wands). Uses your lore skill for attack-roll success.', 'wield-wands', { requires: 'Acuity >= 10; skill: Lore >= 80' }),
+  // ── New Tier 10 Archetype Traits ──
+  traitX('Commander', 'Can grant 2 allies an additional primary action. Twice per battle (no Fatigue).', '', {
+    requires: 'Level == 10; Acuity >= 10; Guile >= 10; trait: Battle Cry; trait: Strategist', grants: ["Commander's Order"] }),
+  traitX('Keikaku', 'At the start of a battle (non-Awesome Beast), may dictate where enemies start; against Awesome Beasts, guarantees the party gets Ambush.', 'keikaku', {
+    requires: 'Level == 10; Acuity >= 10; skill: Lore >= 99; trait: Strategist; trait: Big brain' }),
+  traitX('Killing Monsters...', '3 charges per battle: select a specific body part and guarantee severing on your next aimed strike. Against Awesome Beasts: 3× damage to a limb and half aim penalty.', '', {
+    requires: 'Level == 10; trait: Executioner (One-Handed Swords) | trait: Executioner (Two-Handed Swords) | trait: Executioner (Polearms) | trait: Executioner (Axes); skill: Lore >= 99', grants: ['Killing Monsters'] }),
+  traitX('Mad science!', 'Can combine distinct potions, poisons, or bombs into single-use combined items (cannot combine the same item twice). Instability: combining 3+ effects risks exploding at the user (~33% at 3, ~66% at 4, ~90% at 5, 100% at 6+).', 'mad-science', {
+    requires: 'Level == 10; trait: Madman; skill: Lore >= 99', requiresExtension: 'NPCBookShopsAndQuests' }),
+  traitX('The ancients!', 'Scrolls become 2-use and gain +1 extra die to their effect; Wands gain 2× usage.', 'the-ancients', {
+    requires: "Level == 10; trait: Booksmart; trait: You're a wizard Harry!; skill: Lore >= 99" }),
+  traitX('Constantine', 'Immune to Vampire Bite (cannot be damaged or infected by it at all). Grants Deny-transformation (reaction, no limits, no Fatigue): triggers on any enemy transformation (vampires, mages, shapeshifters, etc.), cancelling it and halting further transformations for the battle.', 'constantine', {
+    requires: 'Level == 10; skill: Holy Magic >= 99; skill: One-Handed Swords >= 99 | skill: Two-Handed Swords >= 99', grants: ['Deny-transformation'] }),
   traitX('Makes your teeth go gray', "Aims for the organs: a ranged piercing hit on the torso that isn't a critical rolls 4d100 more, and any critical success among them makes it a critical hit.", 'torso-shot 4', {
     requires: 'Acuity >= 10; skill: Bows >= 99 | skill: Crossbows >= 99' }),
   traitX('Not my table!', 'Its critical successes come one sooner: 01-02 instead of 01 (the 4d100 of Makes your teeth go gray too).', 'crit-range 1', {
@@ -296,8 +309,8 @@ const TRAIT_SECTIONS = {
     'Signature School (Fire)', 'Signature School (Cold)', 'Signature School (Shock)', 'Signature School (Primal)', 'Signature School (Arcane)',
     'Signature School (Necrotic)', 'Signature School (Holy)', 'Spellwarded', 'Armored Caster',
     'Controlled Chaos', 'Magic Synergy', 'Need Friends', 'Caretaker', 'Necromancer', 'Sold Soul', 'Patron Contract', 'Archmage', 'Spellsword', 'The Ritual', 'Blessed Virgin'],
-  'Skills and knowledge': ['Pathfinder', 'Alert', 'Quick Study', 'Sneakily', 'Learned', 'Booksmart', "You're a wizard Harry!", 'Field medic', 'Let me just put that back...', 'Madman', 'What a horrid mess', 'Are you... Serious?'],
-  'Social and will': ['Iron Will', 'Silver-tongued', 'Devout', 'Blessed', 'Divinity', 'Performer', 'Sit a while and listen', 'Quiet....', 'Let me spin you a tale', 'By the power of my Quil!', 'Fortunous', 'Magic trick'],
+  'Skills and knowledge': ['Pathfinder', 'Alert', 'Quick Study', 'Sneakily', 'Learned', 'Booksmart', "You're a wizard Harry!", 'Field medic', 'Let me just put that back...', 'Madman', 'Killing Monsters...', 'Mad science!', 'The ancients!', 'Constantine', 'What a horrid mess', 'Are you... Serious?'],
+  'Social and will': ['Iron Will', 'Silver-tongued', 'Devout', 'Blessed', 'Divinity', 'Performer', 'Sit a while and listen', 'Quiet....', 'Let me spin you a tale', 'By the power of my Quil!', 'Commander', 'Keikaku', 'Fortunous', 'Magic trick'],
   'Creature nature': ['Devoured', 'Unbroken', 'Summoned', 'Short-lived', 'Immaterial', 'Undead', 'Zombie', 'Construct', 'Frost-born', 'Flame-born', 'Necrotic Blood', 'Charm-immune', 'Many Heads', 'Awesome Beast', 'Beyond Return', 'Web-walk', 'Legendary', 'Lichdom', 'Ascended', 'Incarnate', 'Living Doll', 'Deathless', 'Doll-body', 'Matryoshka'],
   'Physical flaws': ['Clubbish hands', 'Part stone disfigurement', 'Frail', 'Sluggish', 'Heavy-feet', 'Hemophiliac', 'Clumsy', 'Brittle Bones', 'Weak Constitution', 'Allergic to Metal', 'Missing Arm', 'Missing Leg', 'Numbness (arm)', 'Numbness (leg)', 'Missing Eye', 'Near-sighted'],
   'Mental flaws': ['Monster', 'Cowardly', 'Berserker', 'Gourmet', 'Endless Hunger', 'Claustrophobic', 'Jinxed', 'Honourbound', 'Pacifist', 'Weak Willed', 'Loner', 'Corrupted', 'Mage-phobic', "War God's Curse", 'Insanity'],

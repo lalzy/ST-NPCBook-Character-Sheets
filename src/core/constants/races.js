@@ -137,4 +137,18 @@ export const CORE_RACES = [
   beast('Ice Wall', 'Ice wall: a block of ice one yard wide; nothing passes through it. It does not move or act.', { notAnimal: true, stats: 'Health = 15; Move = 0', effects: 'wall; immune cold; immune poison; bloodless' }),
   beast('Living Tree', 'Living tree: an angry tree, rooted for good and solid (only the immaterial pass through it); it binds with its roots and slams with its branches, two attacks a turn. Fire hurts it.', { notAnimal: true, stats: 'Vigor +3; Health = 30; Move = 0', effects: 'solid; weak fire; extra-primary; bloodless', skills: ['Brawling'],
     abilities: ['Root-bind', 'Branch-slam'] }),
+  beast('Bat', 'Bat (vampire bat): tiny, fast, and flying, ignoring battlefield ground hazards and obstacles. No hands.', { stats: 'Vigor -4; Move +10; Defense +15', effects: 'passes-solid', skills: ['Perception', 'Stealth'],
+    abilities: ['Bite (Bat)'] }),
+  race('Vampire', false, 'Vampire (Form 1 — Human-like): an undead predator in human guise. Immune to all magic except Fire, Holy, and Silver; drains life with its bite (25% incurable Vampirism), can transform into a bat or its monstrous Form 2 (sacrificing spells for melee; can revert back). Dies in sunlight when NPC Book - Travel is installed.', {
+    stats: 'Vigor +2; Acuity +2; Guile +3; Health +4; Move +1',
+    effects: 'immune cold; immune shock; immune poison; immune arcane; immune necrotic; sunlight-weakness',
+    skills: ['Brawling', 'Stealth', 'Persuasion', 'Perception'],
+    traits: ['Undead'],
+    abilities: ['Vampire Bite', 'Transform to Bat', 'Monstrous Form'] }),
+  race('Vampire (Monstrous)', false, 'Vampire (Form 2 — Monstrous): true nightmarish predator (Lv12–14 monster stats) with razor claws and a deadlier life-draining bite, sacrificing Form 1 spells for raw melee power (can revert back to previous form). Immune to all magic except Fire, Holy, and Silver. Dies in sunlight when NPC Book - Travel is installed.', {
+    stats: 'Vigor +6; Acuity +2; Guile +4; Health +20; LimbHealth +2; Defense +5; Move +3',
+    effects: 'immune cold; immune shock; immune poison; immune arcane; immune necrotic; sunlight-weakness',
+    skills: ['Brawling', 'Stealth', 'Intimidation', 'Perception'],
+    traits: ['Undead', 'Tough', 'Thick-skinned'],
+    abilities: ['Vampire Claws (Monstrous)', 'Vampire Bite (Monstrous)', 'Transform to Bat'] }),
 ];
