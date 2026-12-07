@@ -18,17 +18,17 @@ test('creatureSheet: a bare race is the race only, like a fresh character (nothi
 
 test('creatureSheet: level, attributes, skills, library traits / abilities / items, and what it holds and wears', () => {
     setup();
-    const s = creatureSheet({ race: 'Human', level: 5, attrs: { Vigor: 7, Guile: 7 }, skills: { Blades: 55, Shield: 40 }, traits: ['Tough', 'Battle Cry'],
+    const s = creatureSheet({ race: 'Human', level: 5, attrs: { Vigor: 7, Guile: 7 }, skills: { 'One-Handed Swords': 55, Shield: 40 }, traits: ['Tough', 'Battle Cry'],
         items: ['Arming sword', 'Round shield', 'Brigandine', { name: 'Arrows', qty: 12 }], held: { primary: 'Arming sword', off: 'Round shield' } });
     assert.equal(s.level, 5);
     assert.equal(s.attrs.Vigor, 7);
-    assert.equal(s.skills.find(x => x.name === 'Blades').level, 55);
-    assert.equal(s.skills.find(x => x.name === 'Blades').attr, 'Vigor', 'the library skill');
+    assert.equal(s.skills.find(x => x.name === 'One-Handed Swords').level, 55);
+    assert.equal(s.skills.find(x => x.name === 'One-Handed Swords').attr, 'Vigor', 'the library skill');
     assert.equal(s.traits.find(x => x.name === 'Tough').stats, libraryEntry('traits', 'Tough').stats);
     assert.equal(s.equipment.find(x => x.name === 'Arrows').qty, 12);
     assert.deepEqual([heldOf(s).primary, heldOf(s).off], ['Arming sword', 'Round shield']);
     assert.ok(Object.values(wornOf(s)).includes('Brigandine'), 'armor is worn');
-    assert.ok(s.equipment.find(x => x.name === 'Arming sword').blocks.some(b => b.type === 'attack' && b.skill === 'Blades'), 'the weapon rolls its skill');
+    assert.ok(s.equipment.find(x => x.name === 'Arming sword').blocks.some(b => b.type === 'attack' && b.skill === 'One-Handed Swords'), 'the weapon rolls its skill');
 });
 
 test('creatureSheet: a row named like a race row takes its place and stays the race\'s; a race skill takes the level', () => {

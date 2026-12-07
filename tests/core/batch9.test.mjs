@@ -19,19 +19,19 @@ test('Field medic, Magic trick, Juggler: a skill at 50', () => {
     fresh();
     assert.equal(may(sheet({ skills: [sk('First Aid', 49, 'Acuity')] }), 'Field medic'), false);
     assert.equal(may(sheet({ skills: [sk('First Aid', 50, 'Acuity')] }), 'Field medic'), true);
-    assert.equal(may(sheet({ skills: [sk('Deception', 50, 'Guile')] }), 'Magic trick'), true);
+    assert.equal(may(sheet({ attrs: { Vigor: 5, Acuity: 5, Guile: 10 }, skills: [sk('Deception', 50, 'Guile')] }), 'Magic trick'), true);
     assert.equal(may(sheet({ skills: [sk('Throwing', 50)] }), 'Juggler'), true);
     assert.match(String(T('Field medic').effects), /field-medic/);
     assert.match(String(T('Juggler').effects), /juggler/);
 });
 
-test('Ninja needs Juggler and Throwing 90; Standing-wall needs Guardian', () => {
+test('Ninja needs Juggler and Throwing 90; Standing-wall needs Guile 4 and Guardian', () => {
     fresh();
     assert.equal(may(sheet({ skills: [sk('Throwing', 90)] }), 'Ninja'), false);
     assert.equal(may(sheet({ skills: [sk('Throwing', 89)], traits: [T('Juggler')] }), 'Ninja'), false);
     assert.equal(may(sheet({ skills: [sk('Throwing', 90)], traits: [T('Juggler')] }), 'Ninja'), true);
     assert.equal(may(sheet(), 'Standing-wall'), false);
-    assert.equal(may(sheet({ attrs: { Vigor: 8, Acuity: 5, Guile: 5 }, traits: [T('Guardian')] }), 'Standing-wall'), true);
+    assert.equal(may(sheet({ attrs: { Vigor: 8, Acuity: 5, Guile: 4 }, traits: [T('Guardian')] }), 'Standing-wall'), true);
 });
 
 test('Madman: Lore 30 and Acuity below 4 or above 12', () => {
@@ -54,15 +54,15 @@ test('Magic trick grants Feint (Deception, 2 Fatigue, the minor action)', () => 
     assert.match(f.effects, /minor-action; feint/);
 });
 
-test('Spellsword: magic, a school (not Primal or Necrotic) at 50, Blades or Axes and Maces at 50', () => {
+test('Spellsword: magic, a school (not Primal or Necrotic) at 50, split melee weapon skill', () => {
     fresh();
     const magic = T('Magic Capacity');
     const base = { attrs: { Vigor: 5, Acuity: 6, Guile: 5 }, traits: [magic] };
-    assert.equal(may(sheet({ ...base, skills: [sk('Fire Magic', 50, 'Acuity'), sk('Blades', 50)] }), 'Spellsword'), true);
-    assert.equal(may(sheet({ ...base, skills: [sk('Holy Magic', 50, 'Guile'), sk('Axes and Maces', 50)] }), 'Spellsword'), true);
-    assert.equal(may(sheet({ ...base, skills: [sk('Primal Magic', 99, 'Acuity'), sk('Necrotic Magic', 99, 'Guile'), sk('Blades', 50)] }), 'Spellsword'), false);
-    assert.equal(may(sheet({ ...base, skills: [sk('Fire Magic', 50, 'Acuity'), sk('Blades', 49)] }), 'Spellsword'), false);
-    assert.equal(may(sheet({ skills: [sk('Fire Magic', 50, 'Acuity'), sk('Blades', 50)] }), 'Spellsword'), false, 'no Magic Capacity');
+    assert.equal(may(sheet({ ...base, skills: [sk('Fire Magic', 50, 'Acuity'), sk('One-Handed Swords', 50)] }), 'Spellsword'), true);
+    assert.equal(may(sheet({ ...base, skills: [sk('Holy Magic', 50, 'Guile'), sk('Axes', 50)] }), 'Spellsword'), true);
+    assert.equal(may(sheet({ ...base, skills: [sk('Primal Magic', 99, 'Acuity'), sk('Necrotic Magic', 99, 'Guile'), sk('One-Handed Swords', 50)] }), 'Spellsword'), false);
+    assert.equal(may(sheet({ ...base, skills: [sk('Fire Magic', 50, 'Acuity'), sk('One-Handed Swords', 4)] }), 'Spellsword'), false);
+    assert.equal(may(sheet({ skills: [sk('Fire Magic', 50, 'Acuity'), sk('One-Handed Swords', 50)] }), 'Spellsword'), false, 'no Magic Capacity');
 });
 
 test('Spellsword grants a Channel spell only for each school it has at 50, and only those go to Combat', () => {

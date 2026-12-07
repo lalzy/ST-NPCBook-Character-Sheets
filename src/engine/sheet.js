@@ -41,5 +41,6 @@ export function normalizeSheet(s) {
     else delete o.worn;
     // what is left after a fight (current.js): { [stat or resource name]: value }
     if (s?.current && typeof s.current === 'object' && !Array.isArray(s.current)) o.current = { ...s.current }; else delete o.current;
+    if (s?.earnedAttrs && typeof s.earnedAttrs === 'object' && !Array.isArray(s.earnedAttrs)) o.earnedAttrs = { ...s.earnedAttrs }; else delete o.earnedAttrs;
     return o;
 }

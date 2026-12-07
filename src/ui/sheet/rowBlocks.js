@@ -18,16 +18,18 @@ const BUDGET_BLOCKS = ['negative', 'up', 'down', 'rollup', 'rolldown', 'stat', '
 const lockedMsg = 'Character creation: a trait\'s negative mark, stat changes and roll modifiers come from its library entry and can\'t be changed here. Change them on the sheet once the character is made.';
 
 
-/** "Vigor +3; Health -1" → [{ label, amount }] (parts that don't read are kept as label with amount 0). */
+/** "Vigor +3; Health -1; Acuity = 1" → [{ label, amount, op }] (parts that don't read are kept as label with amount 0). */
 export function statParts(text) {
     return String(text ?? '').split(/[;\n]+/).map(x => x.trim()).filter(Boolean).map(part => {
+        const eq = part.match(/^(.*?)\s*=\s*(-?\d+(?:\.\d+)?)$/);
+        if (eq) return { label: eq[1].trim(), amount: Number(eq[2]), op: '=' };
         const m = part.match(/^(.*?)\s*([+-−]\s*\d+(?:\.\d+)?)$/);
-        return m ? { label: m[1].trim(), amount: Number(m[2].replace(/\s+/g, '').replace('−', '-')) } : { label: part, amount: 0 };
+        return m ? { label: m[1].trim(), amount: Number(m[2].replace(/\s+/g, '').replace('−', '-')), op: '' } : { label: part, amount: 0, op: '' };
     });
 }
 /** A decrease (a negative amount, -0 too: a decrease being typed). */
 export const isDown = (n) => n < 0 || Object.is(n, -0);
-export const statText = (parts) => parts.map(p => `${p.label} ${isDown(p.amount) ? '-' : '+'}${Math.abs(p.amount)}`).join('; ');
+export const statText = (parts) => parts.map(p => (p.op === '=' ? `${p.label} = ${p.amount}` : `${p.label} ${isDown(p.amount) ? '-' : '+'}${Math.abs(p.amount)}`)).join('; ');
 
 /** The stats a block can change: attributes, secondary stats, defenses, then the sheet's skills. */
 export function statChoices(data) {
@@ -70,6 +72,13 @@ export function rowBlocks(data, list, row, { negative = false } = {}) {
         });
     }
     if (list !== 'skills') statParts(row.stats).forEach((p, k) => {
+        if (p.op === '=') {
+            out.push(`<div class="gs-rblock gs-rb-down"><span>Set stat</span>
+            <select class="text_pole gs-rbstat" data-k="${k}" data-part="label"${off}>${choices.includes(p.label) ? '' : opt(p.label, p.label)}${choices.map(c => opt(c, p.label)).join('')}</select>
+            <b>=</b><input class="text_pole gs-rbstat gs-num" type="number" data-k="${k}" data-part="amount" value="${esc(p.amount)}"${off}>
+            ${del('stat', 'Remove', k)}</div>`);
+            return;
+        }
         const up = !isDown(p.amount);
         out.push(`<div class="gs-rblock gs-rb-${up ? 'up' : 'down'}"><span>Stat ${up ? 'increase' : 'decrease'}</span>
             <select class="text_pole gs-rbstat" data-k="${k}" data-part="label"${off}>${choices.includes(p.label) ? '' : opt(p.label, p.label)}${choices.map(c => opt(c, p.label)).join('')}</select>

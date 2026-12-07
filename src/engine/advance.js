@@ -172,6 +172,10 @@ export function unmetRequires(sheet, requires, vars = {}, first = false, compute
                     : kind === 'items' ? num(row.qty, 1) : 1;
                 const want = evalFormula(cm[3], fvars, null);
                 if (val === null || want === null || !CMP[cm[2]](val, want)) out.push({ cond, reason: `Requires ${word} ${name} ${cm[2]} ${cm[3].trim()}`, need: `${need} (now ${val ?? 'none'})` });
+            } else if (kind === 'skills') {
+                // Bare skill requirement (no level given) defaults to >= 5
+                const val = c.skills.find(s => lc(s.name) === lc(name))?.level ?? null;
+                if (val === null || val < 5) out.push({ cond, reason: `Requires skill ${name} >= 5`, need: `the skill ${name} at 5 or more (now ${val ?? 'none'})` });
             }
             continue;
         }
@@ -299,14 +303,22 @@ function changeList(sh, kind, ch, lookup) {
  */
 export function applyPatch(sheet, patch = {}, lookup = () => null) {
     try {
+        const find = typeof lookup === 'function' ? lookup : (k, n) => (lookup?.[k] || []).find(x => lc(x?.name) === lc(n)) || null;
         const p = patch || {};
         const sh = p.reset === true ? resetSheet(normalizeSheet(copy(sheet))) : normalizeSheet(copy(sheet));
+        if (sheet?.earnedAttrs && !sh.earnedAttrs && p.reset !== true) sh.earnedAttrs = copy(sheet.earnedAttrs);
         const keys = attrKeys();
         for (const [k, v] of Object.entries(p.attrs || {})) {
             if (!keys.includes(k)) throw new Error(`Unknown attribute "${k}"`);
             if (!given(v)) throw new Error(`Attribute ${k}: not a number`);
             const now = num(sh.attrs[k], attrBase());
-            sh.attrs[k] = Math.max(1, Math.round(p.mode === 'set' ? Number(v) : now + Number(v)));
+            const next = Math.max(1, Math.round(p.mode === 'set' ? Number(v) : now + Number(v)));
+            const delta = next - now;
+            sh.attrs[k] = next;
+            if (p.trackEarnedAttrs && delta !== 0) {
+                sh.earnedAttrs = sh.earnedAttrs || {};
+                sh.earnedAttrs[k] = (Number(sh.earnedAttrs[k]) || 0) + delta;
+            }
         }
         const secKeys = secondaryList().map(x => x.key);
         for (const [k, v] of Object.entries(p.sec || {})) {
@@ -318,14 +330,20 @@ export function applyPatch(sheet, patch = {}, lookup = () => null) {
             if (!given(p.level) || Number(p.level) < 0) throw new Error('level: a number, 0 or more');
             sh.level = Math.floor(Number(p.level));
         }
-        for (const ch of Array.isArray(p.skills) ? p.skills : []) changeSkill(sh, ch, lookup);
+        for (const ch of Array.isArray(p.skills) ? p.skills : []) changeSkill(sh, ch, find);
         // race: a race of the races library (a transformation for good, from Combat Mode, or an ascension); its rows replace
-        // the old race's traits and abilities, and the old race's skills stay as the character's own
+        // the old race's traits and abilities, and the old race's skills stay as the character's own.
+        // On ascension: original starting attributes (15 points) are NOT transferred; only the new race baseline + earned level-up attrs remain.
         if (typeof p.race === 'string') {
-            if (p.race.trim() && !libraryEntry('races', p.race)) throw new Error(`Unknown race "${p.race}"`);
+            const raceEntry = p.race.trim() ? (libraryEntry('races', p.race) || find('races', p.race)) : null;
+            if (p.race.trim() && !raceEntry) throw new Error(`Unknown race "${p.race}"`);
+            if (p.ascension === true) {
+                const earned = sh.earnedAttrs || {};
+                for (const k of keys) sh.attrs[k] = attrBase() + (Number(earned[k]) || 0);
+            }
             setRace(sh, p.race, { keepSkills: true });
         }
-        for (const kind of ['traits', 'abilities', 'items']) if (p[kind]) changeList(sh, kind, p[kind], lookup);
+        for (const kind of ['traits', 'abilities', 'items']) if (p[kind]) changeList(sh, kind, p[kind], find);
         if (p.hpRolls !== undefined) {
             const add = Array.isArray(p.hpRolls) ? p.hpRolls : [p.hpRolls];
             if (!add.every(given)) throw new Error('hpRolls: numbers only');

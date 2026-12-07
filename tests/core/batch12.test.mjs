@@ -35,17 +35,18 @@ test('Pacifist and Caretaker are shut to Orcs; Shipped is Human only', () => {
     assert.match(T('Shipped').requires, /race: Human/);
     assert.equal(canTake(sheet({ race: 'Orc' }), 'traits', T('Pacifist')).allowed, false);
     assert.equal(canTake(sheet({ race: 'Human' }), 'traits', T('Pacifist')).allowed, true);
-    const necro = { skills: [{ name: 'Necrotic Magic', attr: 'Acuity', level: 90 }] };
+    const necro = { traits: [T('Magic Capacity')], skills: [{ name: 'Necrotic Magic', attr: 'Acuity', level: 90 }] };
     assert.equal(canTake(sheet({ race: 'Orc', ...necro }), 'traits', T('Caretaker')).allowed, false);
     assert.equal(canTake(sheet({ race: 'Human', ...necro }), 'traits', T('Caretaker')).allowed, true);
 });
 
-test('Blessed: Human and Devout; grants Sermon (4 yd heal of its side, 3d6, once a fight)', () => {
+test('Blessed: Human or Elf and Devout; grants Sermon (4 yd heal of its side, 3d6, once a fight)', () => {
     fresh();
     const b = T('Blessed');
     assert.equal(canTake(sheet({ race: 'Human' }), 'traits', b).allowed, false, 'needs Devout');
     assert.equal(canTake(sheet({ race: 'Human', traits: [T('Devout')] }), 'traits', b).allowed, true);
-    assert.equal(canTake(sheet({ race: 'Elf', traits: [T('Devout')] }), 'traits', b).allowed, false);
+    assert.equal(canTake(sheet({ race: 'Elf', traits: [T('Devout')] }), 'traits', b).allowed, true);
+    assert.equal(canTake(sheet({ race: 'Orc', traits: [T('Devout')] }), 'traits', b).allowed, false);
     assert.deepEqual(b.grants, ['Sermon']);
     const sermon = A('Sermon');
     assert.equal(sermon.effects, 'burst-allies 4; heal 3d6; once-a-fight');

@@ -46,7 +46,7 @@ test('reset: every spec gone, a fresh level 1 of its race; what it carries stays
     assert.deepEqual(n.attrs, { Vigor: 5, Acuity: 5, Guile: 5 });
     assert.deepEqual(n.sec, {});
     assert.deepEqual(n.traits.map(t => t.name).sort(), ['Dwarf', 'Sluggish']);
-    assert.deepEqual(n.skills.map(x => [x.name, x.level]), [['Axes and Maces', 5]], 'only its race\'s skill, at the baseline');
+    assert.deepEqual(n.skills.map(x => [x.name, x.level]), [['Axes', 5], ['Maces', 5]], 'only its race\'s skills, at the baseline');
     assert.deepEqual(n.abilities, []);
     assert.deepEqual(n.reactions, []);
     assert.equal(n.current, undefined, 'fresh: full health');

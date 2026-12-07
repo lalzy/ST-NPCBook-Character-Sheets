@@ -125,11 +125,14 @@ export async function pickFromLibrary(kind, sheet, onAdd, onRemove, canAdd) {
     watchSections(dlg, openSecs);
     const render = () => {
         const words = nameWords(dlg.querySelector('.gs-libq').value);
+        const curLevel = Number(live()?.level) || 1;
         const all = library(kind).map((r, i) => ({ r, i, why: whyNot(r), hay: `${nameWords(r.name).join(' ')} ${nameWords(entryLine(kind, r, !gated)).join(' ')} ${nameWords(r.lore).join(' ')} ${nameWords(r.description).join(' ')}` }))
             .filter(x => !(gated && kind === 'traits' && x.r?.noEarn === true && !onSheet(x.r)))
+            // Lv1-9: keep Level 10 defining traits out of the regular trait list (shown in Archetypes tree instead)
+            .filter(x => !(gated && kind === 'traits' && curLevel < 10 && /\bLevel\s*==\s*10\b/i.test(String(x.r?.requires ?? '')) && !onSheet(x.r)))
             // with the rules' spellKinds only spells are picked: the other abilities are earned (a trait's, a race's)
             .filter(x => !(gated && kind === 'abilities' && !pickableAbility(x.r) && !onSheet(x.r)));
-        if (gated) dlg.querySelector('.gs-libcount').textContent = `${all.filter(x => !x.why && !onSheet(x.r)).length} of ${all.filter(x => !onSheet(x.r)).length} available with your traits, skills and attributes (the rest are faded)`;
+        if (gated) dlg.querySelector('.gs-libcount').textContent = `${all.filter(x => !x.why && !onSheet(x.r)).length} of ${all.filter(x => !onSheet(x.r)).length} available with your traits, skills and attributes${kind === 'traits' && curLevel < 10 ? ' (Level 10 defining traits are in Archetypes)' : ' (the rest are faded)'}`;
         // what can be added first, then what is on the sheet, then the faded rest; each by name
         const rank = (x) => (onSheet(x.r) ? 1 : x.why ? 2 : 0);
         const rows = all

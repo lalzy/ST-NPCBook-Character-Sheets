@@ -265,6 +265,16 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
 
     host.on('input.gs', '.gs-notes', (e) => { data.notes = e.target.value; });
 
+    // Archetypes: Diablo 2 / Path of Exile style Level 10 skill tree view
+    host.on('click.gs', '.gs-archetypes', async (e) => {
+        e.preventDefault();
+        const oe = e.originalEvent || e;
+        if (oe.gsArchOpen) return;
+        oe.gsArchOpen = true;
+        const { openArchetypesModal } = await import('../archetypes.js');
+        await openArchetypesModal(() => host.data('gsData') || data);
+    });
+
     // Libraries: add from the items / abilities library (search), save a row to its library
     host.on('click.gs', '.gs-libadd', async (e) => {
         e.preventDefault();

@@ -9,8 +9,11 @@ import { isSlotted } from './worn.js';
 
 const str = (v) => String(v ?? '').trim();
 
-/** How many hands an item takes: 2, else 1 (also when not set). */
-export const itemHands = (e) => (Number(e?.hands) === 2 ? 2 : 1);
+const hasWildWildWest = (sheet) => Array.isArray(sheet?.traits) && sheet.traits.some(t => /wild-wild-west/i.test(String(t?.effects || '')) || /^wild wild west$/i.test(str(t?.name)));
+const isCrossbow = (e) => /crossbow/i.test(str(e?.name)) || itemBlocks(e).some(b => b.type === 'attack' && str(b.skill).toLowerCase() === 'crossbows');
+
+/** How many hands an item takes: 2, else 1 (also when not set). Wild Wild West makes crossbows 1-handed. */
+export const itemHands = (e, sheet = null) => (Number(e?.hands) === 2 && !(hasWildWildWest(sheet) && isCrossbow(e)) ? 2 : 1);
 
 /** Is it a weapon (an item with an Attack block, melee or ranged)? Weapons and shields are held in the hands. */
 export const isWeapon = (e) => itemBlocks(e).some(b => b.type === 'attack');
@@ -18,8 +21,8 @@ export const isWeapon = (e) => itemBlocks(e).some(b => b.type === 'attack');
 /** Is it a shield (an item with a block Defense block)? Shields are held, and block only while held. */
 export const isShield = (e) => itemBlocks(e).some(b => b.type === 'defense' && b.kind === 'block');
 
-/** Can it be held in a hand: a weapon or a shield. */
-export const isHoldable = (e) => isWeapon(e) || isShield(e);
+/** Can it be held in a hand: a weapon, a shield, or a musical instrument (lute, flute). */
+export const isHoldable = (e) => isWeapon(e) || isShield(e) || str(e?.category).toLowerCase() === 'instrument' || /\binstrument\b/i.test(String(e?.effects || ''));
 
 /** Carried weapons and shields that can be held: [{ name, hands }] (first of each name). Other items are never held. */
 export function holdable(sheet) {
@@ -29,7 +32,7 @@ export function holdable(sheet) {
         const name = str(e?.name);
         if (!name || !isCarried(e) || !isHoldable(e) || seen.has(name.toLowerCase())) continue;
         seen.add(name.toLowerCase());
-        out.push({ name, hands: itemHands(e) });
+        out.push({ name, hands: itemHands(e, sheet) });
     }
     return out;
 }

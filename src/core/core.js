@@ -26,7 +26,7 @@ export const CORE_RULES = {
         { key: 'Health', label: 'Health', base: '5 + Vigor', step: 1, roll: '' },
         { key: 'LimbHealth', label: 'Limb Health', base: 'floor(Health / 3)', step: 1, roll: '' },
         { key: 'Fatigue', label: 'Max Fatigue', base: '10 + Acuity', step: 1, roll: '' },
-        { key: 'Initiative', label: 'Initiative (Vigor + Acuity)', base: 'Vigor + Acuity', step: 1, roll: '' },
+        { key: 'Initiative', label: 'Initiative (Guile)', base: 'Guile', step: 1, roll: '' },
         { key: 'Move', label: 'Move (yards)', base: '5', step: 1, roll: '' },
         { key: 'Appearance', label: 'Appearance (social)', base: '0', step: 20, roll: '' },
     ],

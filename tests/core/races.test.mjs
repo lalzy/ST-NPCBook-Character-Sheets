@@ -51,7 +51,7 @@ test('Dwarf and Orc: their stats, effects, skill and flaw', () => {
     assert.equal(cd.attrs.Vigor, 6);
     assert.equal(cd.attrs.Guile, 4);
     assert.deepEqual(names(d.traits), ['Dwarf', 'Sluggish']);
-    assert.deepEqual(names(d.skills), ['Axes and Maces']);
+    assert.deepEqual(names(d.skills), ['Axes', 'Maces']);
     assert.ok(sheetMacros(d).some(m => m.name === 'resist' && m.arg === 'poison' && m.from === 'Dwarf'));
     const o = sheet();
     setRace(o, 'Orc');

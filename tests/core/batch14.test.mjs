@@ -123,16 +123,16 @@ test("War God's Trial and Mail order bride!: requirements, hidden; the War God I
     assert.equal(libraryEntry('traits', 'Living Doll').noEarn, true);
 });
 
-test('review fixes: a Celestial carries death-ward; Blessed Virgin is open to a Celestial too (after Divinity, back at level 10)', () => {
+test('review fixes: a Celestial carries death-ward; Blessed Virgin is open to Human or Elf only (not Celestial)', () => {
     setup();
     assert.match(libraryEntry('races', 'Celestial').effects, /death-ward/);
     const B = libraryEntry('traits', 'Blessed Virgin');
     const card = { gender: 'female', sexualexperience: 'virgin' };
-    const s = necro({ level: 10, traits: [{ name: 'Blessed' }], abilities: [] });
-    setRace(s, 'Celestial');
+    const s = necro({ level: 10, attrs: { Vigor: 5, Acuity: 5, Guile: 8 }, traits: [{ name: 'Blessed' }], abilities: [] });
+    setRace(s, 'Elf');
     assert.equal(canTake(s, 'traits', B, { card }).allowed, true, canTake(s, 'traits', B, { card }).reason);
     assert.equal(canTake(s, 'traits', B, { card, Level: 11 }).allowed, false, 'a level 10 perk: not at 11');
-    setRace(s, 'Elf');
+    setRace(s, 'Celestial');
     assert.equal(canTake(s, 'traits', B, { card }).allowed, false);
 });
 

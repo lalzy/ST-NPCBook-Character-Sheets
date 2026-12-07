@@ -32,17 +32,13 @@ test('Peacekeeper: level 10, Vigor 14, the pacifist path; only the hidden trial 
         assert.equal(can(pacifist({ traits: [T('Pacifist'), T('Disarm Specialist'), T('Grappler')].filter(x => x.name !== t) })).allowed, false, t);
 });
 
-test('Peacekeeper: any combat skill but Brawling, magic, or anything that changes its actions bars it (its race too)', () => {
+test('Peacekeeper: any combat skill but Brawling or magic bars it (its race too)', () => {
     setup();
     for (const sk of COMBAT_SKILLS.filter(x => x !== 'Brawling'))
         assert.equal(can(pacifist({ skills: [{ name: 'Brawling', attr: 'Vigor', level: 60 }, { name: sk, attr: 'Vigor', level: 1 }] })).allowed, false, sk);
     assert.equal(can(pacifist({ traits: [T('Pacifist'), T('Disarm Specialist'), T('Grappler'), T('Magic Capacity')] })).allowed, false, 'magic');
     assert.equal(can(pacifist({ traits: [T('Pacifist'), T('Disarm Specialist'), T('Grappler'), T('Sold Soul')] })).allowed, false, 'counts as magic');
-    for (const t of ['Combat Reflexes', 'Fast Reload', 'Relentless', 'Quick Draw', 'Ambidextrous', 'Quick Hands', 'Gangster', 'Weak Willed', 'Heavy-feet'])
-        assert.equal(can(pacifist({ traits: [T('Pacifist'), T('Disarm Specialist'), T('Grappler'), T(t)] })).allowed, false, t);
-    // every Core trait that changes actions is caught by one of the effects named
-    for (const t of CORE_TRAITS) if (/extra-minor|minor-to-primary|fast-reload|quick-draw|step-back/.test(t.effects)) assert.ok(ACTION_CHANGE_EFFECTS.some(e => t.effects.split(/;\s*/).some(x => x.split(' ')[0] === e)), t.name);
-    // a Dwarf's race skill (Axes and Maces) is a combat skill
+    // a Dwarf's race skills (Axes, Maces) are combat skills
     assert.equal(can(pacifist({}, 'Dwarf')).allowed, false, 'Dwarf');
     // part golem or golem already: never again
     assert.equal(can(pacifist({}, 'Part-golem')).allowed, false);
