@@ -11,7 +11,7 @@ import { resetLibraries } from '../setup-st.mjs';
 
 const A = (name) => CORE_ABILITIES.find(a => a.name === name);
 const fresh = () => { setRules(CORE_RULES); resetLibraries(); seedCoreLibraries(); };
-const sheet = (o = {}) => ({ enabled: true, attrs: { Body: 12, Mind: 5, Personality: 5 }, skills: [], traits: [], abilities: [], reactions: [], equipment: [], ...o });
+const sheet = (o = {}) => ({ enabled: true, attrs: { Vigor: 12, Acuity: 5, Guile: 5 }, skills: [], traits: [], abilities: [], reactions: [], equipment: [], ...o });
 
 test('an ability a trait grants sends its effects to Combat, under its own name', () => {
     fresh();

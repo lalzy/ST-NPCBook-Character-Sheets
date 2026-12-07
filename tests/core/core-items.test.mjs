@@ -5,9 +5,11 @@ import { setRules, compute, combatActions, normalizeSheet, sheetMacros, holdable
 import { CORE_RULES } from '../../src/core/core.js';
 import { CORE_ITEMS } from '../../src/library/items.js';
 import { CORE_TRAITS } from '../../src/library/core.js';
+import { seedCoreLibraries } from '../../src/library/store.js';
+import { resetLibraries } from '../setup-st.mjs';
 
 const item = (n) => { const x = CORE_ITEMS.find(i => i.name === n); assert.ok(x, n); return structuredClone(x); };
-const sheet = (equipment, skills = []) => normalizeSheet({ enabled: true, attrs: { Body: 5, Mind: 5, Personality: 5 }, skills, equipment });
+const sheet = (equipment, skills = []) => normalizeSheet({ enabled: true, attrs: { Vigor: 5, Acuity: 5, Guile: 5 }, skills, equipment });
 const armorOf = (names) => names.reduce((t, n) => t + item(n).blocks.filter(b => b.type === 'defense' && b.kind === 'armor').reduce((s, b) => s + b.value, 0), 0);
 
 test('every core item has a unique name, and none uses the tourniquet (magic only)', () => {
@@ -29,7 +31,7 @@ test('full armor sets reach the Core Defense: light 10, medium 15, heavy 20', ()
 
 test('worn armor adds up to the Defense; penalties are skill modifiers while worn', () => {
     setRules(CORE_RULES);
-    const sh = sheet([item('Leather jerkin'), item('Mail coif'), item('Plate cuirass')], [{ name: 'Athletics', attr: 'Body', level: 40 }]);
+    const sh = sheet([item('Leather jerkin'), item('Mail coif'), item('Plate cuirass')], [{ name: 'Athletics', attr: 'Vigor', level: 40 }]);
     assert.equal(compute(sh).ac, totalDR(sh));
     assert.equal(compute(sh).skills.find(s => s.name === 'Athletics').level, 30);
 });
@@ -88,10 +90,10 @@ test('a shield is held in a hand, and its block has its uses and Fatigue', () =>
 });
 
 test('consumables: an ability that spends the item\'s Uses', () => {
-    setRules(CORE_RULES);
-    const sh = sheet([item('Healing potion'), item('Bandages'), item('Firepot')], [{ name: 'First Aid', attr: 'Mind', level: 30 }]);
+    setRules(CORE_RULES); resetLibraries(); seedCoreLibraries();
+    const sh = sheet([item('Healing potion'), item('Bandages'), item('Firepot')], [{ name: 'First Aid', attr: 'Acuity', level: 30 }]);
     const acts = combatActions(sh);
-    const potion = acts.find(a => a.name === 'Drink (Healing potion)');
+    const potion = acts.find(a => a.name === 'Drink healing potion (Healing potion)');
     assert.equal(potion.hits, 'auto');
     assert.deepEqual(potion.charges, { pool: 'Uses', left: 1, max: 1 });
     assert.equal(acts.find(a => a.name === 'Bandage (Bandages)').target, 30);
@@ -102,18 +104,18 @@ test('either / or requirements: any one part is enough', () => {
     setRules(CORE_RULES);
     const req = 'skill: Bows >= 60 | skill: Crossbows >= 60';
     assert.deepEqual(parseRequires(req), [{ type: 'any', parts: [{ type: 'skill', name: 'Bows', min: 60 }, { type: 'skill', name: 'Crossbows', min: 60 }] }]);
-    assert.equal(requiresText(parseRequires(`${req}; Body >= 3`)), `${req}; Body >= 3`);
-    const bows = (n) => sheet([], [{ name: 'Bows', attr: 'Body', level: n }]);
+    assert.equal(requiresText(parseRequires(`${req}; Vigor >= 3`)), `${req}; Vigor >= 3`);
+    const bows = (n) => sheet([], [{ name: 'Bows', attr: 'Vigor', level: n }]);
     assert.equal(unmetRequires(bows(50), req).length, 1);
     assert.match(unmetRequires(bows(50), req)[0].reason, /one of/);
     assert.deepEqual(unmetRequires(bows(60), req), []);
-    assert.deepEqual(unmetRequires(sheet([], [{ name: 'Crossbows', attr: 'Mind', level: 65 }]), req), []);
+    assert.deepEqual(unmetRequires(sheet([], [{ name: 'Crossbows', attr: 'Acuity', level: 65 }]), req), []);
     // with another requirement next to it, both must hold
-    assert.equal(unmetRequires(bows(60), `${req}; Body >= 6`).length, 1);
+    assert.equal(unmetRequires(bows(60), `${req}; Vigor >= 6`).length, 1);
 });
 
 test('Fast Reload: the fast-reload effect, needs Bows 60 or Crossbows 60', () => {
     const t = CORE_TRAITS.find(x => x.name === 'Fast Reload');
     assert.equal(t.effects, 'fast-reload');
-    assert.equal(t.requires, 'Body >= 6; skill: Bows >= 60 | skill: Crossbows >= 60');
+    assert.equal(t.requires, 'Vigor >= 6; skill: Bows >= 60 | skill: Crossbows >= 60');
 });

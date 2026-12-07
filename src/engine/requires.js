@@ -1,7 +1,7 @@
 // Requirements of a skill, trait or ability (what a character needs before it can take it, e.g. on a level-up).
 // Stored as the entry's `requires` text, one condition per `;`, so Sheet API canAcquire (advance.js checkRequires)
 // reads them as before. The sheet edits them as [+] blocks:
-//   attr     "Body >= 3"                 an attribute (or secondary stat) at least this value
+//   attr     "Vigor >= 3"                 an attribute (or secondary stat) at least this value
 //   skill    "skill: Climbing >= 40"     has the skill (at least this level when one is given)
 //   trait    "trait: Mage"               has the trait
 //   ability  "ability: Firebolt"         has the ability
@@ -63,7 +63,7 @@ function partText(r) {
     }
 }
 
-/** [{ type, … }] → `requires` text ("Body >= 3; skill: Climbing >= 40"). */
+/** [{ type, … }] → `requires` text ("Vigor >= 3; skill: Climbing >= 40"). */
 export const requiresText = (list) => (Array.isArray(list) ? list : []).map(partText).filter(Boolean).join('; ');
 
 /** Can a level-up (Sheet API canAcquire) give this entry? Only traits can be set as non-earnable. */

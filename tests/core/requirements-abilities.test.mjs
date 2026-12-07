@@ -8,29 +8,29 @@ import { CORE_TRAITS } from '../../src/library/core.js';
 import { putLibraryEntry } from '../../src/library/store.js';
 import { resetLibraries } from '../setup-st.mjs';
 
-const base = () => ({ enabled: true, attrs: { Body: 5, Mind: 5, Personality: 5 } });
+const base = () => ({ enabled: true, attrs: { Vigor: 5, Acuity: 5, Guile: 5 } });
 
 test('requirements: blocks to text and back, several of each', () => {
     setRules(CORE_RULES);
-    const text = 'Body >= 3; skill: Climbing >= 40; skill: Juggling >= 30';
+    const text = 'Vigor >= 3; skill: Climbing >= 40; skill: Juggling >= 30';
     const parts = parseRequires(text);
-    assert.deepEqual(parts, [{ type: 'attr', key: 'Body', min: 3 }, { type: 'skill', name: 'Climbing', min: 40 }, { type: 'skill', name: 'Juggling', min: 30 }]);
+    assert.deepEqual(parts, [{ type: 'attr', key: 'Vigor', min: 3 }, { type: 'skill', name: 'Climbing', min: 40 }, { type: 'skill', name: 'Juggling', min: 30 }]);
     assert.equal(requiresText(parts), text);
     assert.deepEqual(parseRequires('trait: Mage; ability: Firebolt; skill: Lore'), [{ type: 'trait', name: 'Mage' }, { type: 'ability', name: 'Firebolt' }, { type: 'skill', name: 'Lore', min: null }]);
     // a label reads as its key; anything else is kept as written
     assert.deepEqual(parseRequires('Max Fatigue >= 12')[0], { type: 'attr', key: 'Fatigue', min: 12 });
     assert.deepEqual(parseRequires('Level >= 3; not trait: Undead'), [{ type: 'other', text: 'Level >= 3' }, { type: 'other', text: 'not trait: Undead' }]);
-    assert.equal(requiresText(parseRequires('Level >= 3; Mind >= 4')), 'Level >= 3; Mind >= 4');
+    assert.equal(requiresText(parseRequires('Level >= 3; Acuity >= 4')), 'Level >= 3; Acuity >= 4');
 });
 
 test('Expert Climber: every requirement must be met', () => {
     setRules(CORE_RULES);
-    const entry = { name: 'Expert Climber', requires: 'Body >= 3; skill: Climbing >= 40; skill: Juggling >= 30' };
-    const sh = { ...base(), skills: [{ name: 'Climbing', attr: 'Body', level: 45 }, { name: 'Juggling', attr: 'Body', level: 20 }] };
+    const entry = { name: 'Expert Climber', requires: 'Vigor >= 3; skill: Climbing >= 40; skill: Juggling >= 30' };
+    const sh = { ...base(), skills: [{ name: 'Climbing', attr: 'Vigor', level: 45 }, { name: 'Juggling', attr: 'Vigor', level: 20 }] };
     assert.equal(canTake(sh, 'traits', entry).allowed, false);
     sh.skills[1].level = 30;
     assert.equal(canTake(sh, 'traits', entry).allowed, true);
-    sh.attrs.Body = 2;
+    sh.attrs.Vigor = 2;
     assert.equal(checkRequires(sh, entry.requires).allowed, false);
 });
 
@@ -53,7 +53,7 @@ test('an ability does things only through its effects: no fx, its own damage dic
     const [mend, bolt] = computeAbilities([
         { name: 'Mend', aim: 'ally', effects: 'heal 1d6' },
         { name: 'Bolt', damage: '2d6', dmgType: 'fire' },
-    ], [], { Body: 5, Mind: 5, Personality: 5 }, null, null);
+    ], [], { Vigor: 5, Acuity: 5, Guile: 5 }, null, null);
     assert.equal(mend.fx, undefined);
     assert.equal(mend.dmg, null);
     assert.equal(mend.aim, 'ally');
@@ -63,10 +63,10 @@ test('an ability does things only through its effects: no fx, its own damage dic
 
 test('the Wish example: name, kind, cast time, success roll, DC, story note', () => {
     setRules(CORE_RULES);
-    const wish = { name: 'Wish', kind: 'spell', castTime: 1, skill: 'Mind', dc: '25', use: '', effect: 'The caster summons a genie and asks it to do what they say.' };
+    const wish = { name: 'Wish', kind: 'spell', castTime: 1, skill: 'Acuity', dc: '25', use: '', effect: 'The caster summons a genie and asks it to do what they say.' };
     const [a] = compute({ ...base(), abilities: [wish] }).abilities;
     assert.equal(a.dc, 25);
-    assert.equal(a.level, 5); // rolled against Mind
+    assert.equal(a.level, 5); // rolled against Acuity
 });
 
 test('the editor shows only the blocks an ability has', async () => {
@@ -75,7 +75,7 @@ test('the editor shows only the blocks an ability has', async () => {
     globalThis.$ = undefined;
     const { abilityEditor } = await import('../../src/ui/sheet/abilityEditor.js');
     const bind = (f) => `class="text_pole gs-f" data-list="abilities" data-field="${f}"`;
-    const wish = { name: 'Wish', kind: 'spell', castTime: 1, skill: 'Mind', dc: '25', use: '', effect: 'genie' };
+    const wish = { name: 'Wish', kind: 'spell', castTime: 1, skill: 'Acuity', dc: '25', use: '', effect: 'genie' };
     const html = abilityEditor(wish, bind, { mode: 'row', i: 0, level: '25', buttons: '', pools: [['Fatigue', 'Fatigue']], data: { skills: [], abilities: [wish] }, list: 'abilities' });
     for (const k of ['success', 'dc', 'notes']) assert.match(html, new RegExp(`gs-ab-${k}"`), k);
     for (const k of ['cost', 'does', 'damage', 'target', 'delivery', 'resist', 'hits', 'save', 'effects']) assert.doesNotMatch(html, new RegExp(`gs-ab-${k}"`), k);
@@ -96,13 +96,13 @@ test('the editor shows only the blocks an ability has', async () => {
 test('requirement blocks list the rules\' attributes and the library', async () => {
     setRules(CORE_RULES);
     resetLibraries();
-    putLibraryEntry('skills', { name: 'Climbing', attr: 'Body' });
-    putLibraryEntry('skills', { name: 'Juggling', attr: 'Body' });
+    putLibraryEntry('skills', { name: 'Climbing', attr: 'Vigor' });
+    putLibraryEntry('skills', { name: 'Juggling', attr: 'Vigor' });
     const { reqBlocks, reqChoices } = await import('../../src/ui/sheet/requirements.js');
-    const t = { name: 'Expert Climber', requires: 'Body >= 3; skill: Climbing >= 40; skill: Juggling >= 30' };
+    const t = { name: 'Expert Climber', requires: 'Vigor >= 3; skill: Climbing >= 40; skill: Juggling >= 30' };
     const html = reqBlocks({ skills: [], traits: [t] }, 'traits', t);
     assert.equal((html.match(/gs-rb-req/g) || []).length, 3);
-    assert.ok(reqChoices({}, 'attr').includes('Mind'));
+    assert.ok(reqChoices({}, 'attr').includes('Acuity'));
     assert.deepEqual(reqChoices({ skills: [{ name: 'Lore' }] }, 'skill', 'Lore'), ['Climbing', 'Juggling']);
 });
 
@@ -126,19 +126,19 @@ test('magic: schools need Magic Capacity, spells need their school at the tier l
     const firebolt = CORE_ABILITIES.find(a => a.name === 'Firebolt');
     assert.equal(fireMagic.requires, `trait: ${MAGIC_TRAIT}; not skill: Cold Magic | trait: Magic Synergy`);
     assert.equal(fireball.requires, `skill: Fire Magic >= ${SPELL_TIER_SKILL[2]}`);
-    const muggle = { enabled: true, attrs: { Body: 5, Mind: 6, Personality: 5 }, skills: [], traits: [], abilities: [] };
+    const muggle = { enabled: true, attrs: { Vigor: 5, Acuity: 6, Guile: 5 }, skills: [], traits: [], abilities: [] };
     assert.equal(canTake(muggle, 'skills', fireMagic).allowed, false);
     assert.equal(canTake(muggle, 'abilities', firebolt).allowed, false);
     const mage = { ...muggle, traits: [{ name: MAGIC_TRAIT }] };
     assert.equal(canTake(mage, 'skills', fireMagic).allowed, true);
-    const low = { ...mage, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 25 }] };
+    const low = { ...mage, skills: [{ name: 'Fire Magic', attr: 'Acuity', level: 25 }] };
     assert.equal(canTake(low, 'abilities', firebolt).allowed, true);
     // tiered magic: tier 1 at 20, tier 2 at 50 (Fireball, Fire Ward), tier 3 at 80
     assert.equal(canTake(low, 'abilities', CORE_ABILITIES.find(a => a.name === 'Fireball')).allowed, false);
     assert.equal(canTake(low, 'abilities', fireball).allowed, false);
-    assert.equal(canTake({ ...low, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 50 }] }, 'abilities', fireball).allowed, true);
-    assert.equal(canTake({ ...low, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 79 }] }, 'abilities', CORE_ABILITIES.find(a => a.name === 'Inferno')).allowed, false);
-    assert.equal(canTake({ ...low, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 80 }] }, 'abilities', CORE_ABILITIES.find(a => a.name === 'Inferno')).allowed, true);
+    assert.equal(canTake({ ...low, skills: [{ name: 'Fire Magic', attr: 'Acuity', level: 50 }] }, 'abilities', fireball).allowed, true);
+    assert.equal(canTake({ ...low, skills: [{ name: 'Fire Magic', attr: 'Acuity', level: 79 }] }, 'abilities', CORE_ABILITIES.find(a => a.name === 'Inferno')).allowed, false);
+    assert.equal(canTake({ ...low, skills: [{ name: 'Fire Magic', attr: 'Acuity', level: 80 }] }, 'abilities', CORE_ABILITIES.find(a => a.name === 'Inferno')).allowed, true);
     // immaterial is a creature nature, never earned
     assert.equal(CORE_TRAITS.find(t => t.name === 'Immaterial').effects, 'immaterial');
 });
@@ -147,21 +147,21 @@ test('a new skill starts at 5 (Core), never with its attribute; the attribute on
     setRules(CORE_RULES);
     resetLibraries();
     const { skillBaseLevel, skillRollBonus, applyPatch } = await import('../../src/engine/index.js');
-    assert.equal(skillBaseLevel('Mind', { Body: 5, Mind: 8 }), 5);
-    assert.deepEqual([skillRollBonus('Mind', { Mind: 8 }), skillRollBonus('Mind', { Mind: 3 }), skillRollBonus('Mind', { Mind: 5 })], [15, -10, 0]);
+    assert.equal(skillBaseLevel('Acuity', { Vigor: 5, Acuity: 8 }), 5);
+    assert.deepEqual([skillRollBonus('Acuity', { Acuity: 8 }), skillRollBonus('Acuity', { Acuity: 3 }), skillRollBonus('Acuity', { Acuity: 5 })], [15, -10, 0]);
     const { addRow, startSkillAtBase } = await import('../../src/ui/sheet/mutations.js');
-    const data = { enabled: true, attrs: { Body: 5, Mind: 8, Personality: 5 }, skills: [], traits: [], abilities: [], equipment: [] };
-    const perception = { name: 'Perception', attr: 'Mind', level: '', points: '' };
+    const data = { enabled: true, attrs: { Vigor: 5, Acuity: 8, Guile: 5 }, skills: [], traits: [], abilities: [], equipment: [] };
+    const perception = { name: 'Perception', attr: 'Acuity', level: '', points: '' };
     data.skills.push(perception);
     startSkillAtBase(data, perception);
-    assert.equal(perception.level, 5, 'Perception [Mind] 5, not 40');
+    assert.equal(perception.level, 5, 'Perception [Acuity] 5, not 40');
     const sk = compute(data).skills[0];
     assert.deepEqual([sk.level, sk.bonus, sk.roll], [5, 15, 20]);
     const { rollablesFor } = await import('../../src/integrations/rollDice/rollables.js');
     assert.equal(rollablesFor(data).find(r => r.name === 'Perception').target, 20);
     addRow(data, 'skills');
     assert.equal(data.skills[1].level, 5);
-    const r = applyPatch({ ...data, skills: [] }, { skills: [{ name: 'Brawling', attr: 'Body', levelDelta: 5 }] });
+    const r = applyPatch({ ...data, skills: [] }, { skills: [{ name: 'Brawling', attr: 'Vigor', levelDelta: 5 }] });
     const sh = r.sheet || r;
     assert.equal((sh.skills || []).find(s => s.name === 'Brawling')?.level, 10);
     // requirements check the level, not the roll
@@ -173,13 +173,13 @@ test('skill roll modifiers change the roll, not the stat; cards and the library 
     resetLibraries();
     const { rollModsOf, combatActions } = await import('../../src/engine/index.js');
     const { rollablesFor } = await import('../../src/integrations/rollDice/rollables.js');
-    const sh = { enabled: true, attrs: { Body: 5, Mind: 5, Personality: 5 }, traits: [], abilities: [], equipment: [],
-        skills: [{ name: 'Brawling', attr: 'Body', level: 40, rollMods: 'Body +10; Athletics +5' }, { name: 'Athletics', attr: 'Body', level: 30 }] };
-    assert.deepEqual(rollModsOf(sh), { body: 10, athletics: 5 });
+    const sh = { enabled: true, attrs: { Vigor: 5, Acuity: 5, Guile: 5 }, traits: [], abilities: [], equipment: [],
+        skills: [{ name: 'Brawling', attr: 'Vigor', level: 40, rollMods: 'Vigor +10; Athletics +5' }, { name: 'Athletics', attr: 'Vigor', level: 30 }] };
+    assert.deepEqual(rollModsOf(sh), { vigor: 10, athletics: 5 });
     const r = rollablesFor(sh);
-    assert.equal(r.find(x => x.name === 'Body').target, 5 + 10);
-    assert.equal(r.find(x => x.name === 'Athletics').target, 35, 'Body 5: no attribute roll bonus');
-    assert.equal(compute(sh).attrs.Body, 5, 'the attribute itself is unchanged');
+    assert.equal(r.find(x => x.name === 'Vigor').target, 5 + 10);
+    assert.equal(r.find(x => x.name === 'Athletics').target, 35, 'Vigor 5: no attribute roll bonus');
+    assert.equal(compute(sh).attrs.Vigor, 5, 'the attribute itself is unchanged');
     assert.equal(combatActions(sh).find(x => x.name === 'Athletics').target, 35);
     const { differsFromLibrary } = await import('../../src/ui/sheet/cards.js');
     const store = await import('../../src/library/store.js');
@@ -188,6 +188,6 @@ test('skill roll modifiers change the roll, not the stat; cards and the library 
     store.putLibraryEntry('abilities', fb);
     assert.equal(differsFromLibrary('abilities', { ...fb }), false, 'same as the library');
     assert.equal(differsFromLibrary('abilities', { ...fb, effects: 'damage 6d6 damage-fire' }), true, 'a signature Fireball');
-    store.putLibraryEntry('skills', { name: 'Brawling', attr: 'Body', level: '' });
-    assert.equal(differsFromLibrary('skills', { name: 'Brawling', attr: 'Body', level: 45 }), false, "a character's own level is not a difference");
+    store.putLibraryEntry('skills', { name: 'Brawling', attr: 'Vigor', level: '' });
+    assert.equal(differsFromLibrary('skills', { name: 'Brawling', attr: 'Vigor', level: 45 }), false, "a character's own level is not a difference");
 });

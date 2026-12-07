@@ -213,7 +213,7 @@ function unarmedActions(sh, c, skillLevel, defBonus) {
     const ua = R.unarmedSkills.map(s => ({ ...s, lvl: skillLevel(s.name) })).filter(x => x.lvl !== null).sort((a, b) => b.lvl - a.lvl)[0];
     const da = defaultAttr();
     // the rules' unarmedLevel formula (else the default attribute) when there is no unarmed skill, or when it is higher
-    // than the skill (a skill just learned: Body x 5 is still better than Brawling 5)
+    // than the skill (a skill just learned: Vigor x 5 is still better than Brawling 5)
     const fromRule = R.unarmedLevel ? evalFormula(R.unarmedLevel, c.attrVal, null) : null;
     const plain = fromRule !== null ? Math.floor(fromRule) : (c.attrVal[da] ?? null);
     const useSkill = !!ua && (plain === null || ua.lvl >= plain);

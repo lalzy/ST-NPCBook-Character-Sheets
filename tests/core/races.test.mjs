@@ -8,7 +8,7 @@ import { seedCoreLibraries, library, libraryEntry, libraryRow } from '../../src/
 import { resetLibraries } from '../setup-st.mjs';
 
 const fresh = () => { setRules(CORE_RULES); resetLibraries(); seedCoreLibraries(); };
-const sheet = (o = {}) => normalizeSheet({ enabled: true, attrs: { Body: 5, Mind: 5, Personality: 5 }, ...o });
+const sheet = (o = {}) => normalizeSheet({ enabled: true, attrs: { Vigor: 5, Acuity: 5, Guile: 5 }, ...o });
 const names = (rows) => rows.map(r => r.name);
 
 test('core races: Human, Elf, Dwarf, Orc and both Beastkin are playable; the creatures are not', () => {
@@ -23,7 +23,7 @@ test('core races: Human, Elf, Dwarf, Orc and both Beastkin are playable; the cre
     resetLibraries();
 });
 
-test('Elf: +1 Mind, +20 Appearance, Bows and Frail, all free and locked', () => {
+test('Elf: +1 Acuity, +20 Appearance, Bows and Frail, all free and locked', () => {
     fresh();
     const sh = sheet();
     assert.equal(setRace(sh, 'elf'), 'Elf');
@@ -31,7 +31,7 @@ test('Elf: +1 Mind, +20 Appearance, Bows and Frail, all free and locked', () => 
     assert.deepEqual(names(sh.skills), ['Bows']);
     assert.ok([...sh.traits, ...sh.skills].every(isRaceRow));
     const c = compute(sh);
-    assert.equal(c.attrs.Mind, 6);
+    assert.equal(c.attrs.Acuity, 6);
     assert.equal(c.values.Appearance, 20);
     // nothing spent: no trait point back for Frail, no skill point for Bows
     assert.deepEqual(creationNeeds(sh), { attributes: 0, skills: 0, traits: 0, abilities: 0, reaction: 0 });
@@ -48,16 +48,16 @@ test('Dwarf and Orc: their stats, effects, skill and flaw', () => {
     const d = sheet();
     setRace(d, 'Dwarf');
     const cd = compute(d);
-    assert.equal(cd.attrs.Body, 6);
-    assert.equal(cd.attrs.Personality, 4);
+    assert.equal(cd.attrs.Vigor, 6);
+    assert.equal(cd.attrs.Guile, 4);
     assert.deepEqual(names(d.traits), ['Dwarf', 'Sluggish']);
     assert.deepEqual(names(d.skills), ['Axes and Maces']);
     assert.ok(sheetMacros(d).some(m => m.name === 'resist' && m.arg === 'poison' && m.from === 'Dwarf'));
     const o = sheet();
     setRace(o, 'Orc');
     const co = compute(o);
-    assert.deepEqual([co.attrs.Body, co.attrs.Mind, co.attrs.Personality], [7, 4, 4]);
-    // Health 5 + Body (7) + 6 from the race
+    assert.deepEqual([co.attrs.Vigor, co.attrs.Acuity, co.attrs.Guile], [7, 4, 4]);
+    // Health 5 + Vigor (7) + 6 from the race
     assert.equal(co.values.Health, 18);
     assert.deepEqual(names(o.traits), ['Orc', 'Berserker']);
     assert.deepEqual(names(o.reactions), ['Unsettling']);
@@ -82,7 +82,7 @@ test('Human has nothing; a race\'s flaw does not count toward the most flaws or 
 
 test('another race replaces the old race\'s rows; a bought row of the same name becomes the race\'s (keeping its level)', () => {
     fresh();
-    const sh = sheet({ skills: [{ name: 'Intimidation', attr: 'Personality', level: 24 }, { name: 'Stealth', attr: 'Body', level: '' }] });
+    const sh = sheet({ skills: [{ name: 'Intimidation', attr: 'Guile', level: 24 }, { name: 'Stealth', attr: 'Vigor', level: '' }] });
     setRace(sh, 'Elf');
     setRace(sh, 'Orc');
     assert.deepEqual(names(sh.traits), ['Orc', 'Berserker']);
@@ -128,7 +128,7 @@ test('raceRows: a race\'s rows by library name or written whole; the race\'s own
 
 test('the AI\'s sheet: its race (best match) is applied; the XML names it', () => {
     fresh();
-    const sh = sheetFromLLM({ Body: 6, race: 'dire wolf', skills: [['Brawling', 30]] });
+    const sh = sheetFromLLM({ Vigor: 6, race: 'dire wolf', skills: [['Brawling', 30]] });
     assert.equal(sh.race, 'Wolf');
     assert.ok(sh.abilities.some(a => a.name === 'Bite (Wolf)' && a.race === 'Wolf'));
     // the AI's Brawling is the race's now, at the AI's level
@@ -146,7 +146,7 @@ test('Mana-drained: can never gain Magic Capacity (and the other way round)', ()
     assert.equal(md.kind, 'negative');
     assert.equal(md.stats, '');
     const mc = CORE_TRAITS.find(t => t.name === MAGIC_TRAIT);
-    const drained = sheet({ attrs: { Body: 5, Mind: 8, Personality: 5 }, traits: [{ name: 'Mana-drained', kind: 'negative' }] });
+    const drained = sheet({ attrs: { Vigor: 5, Acuity: 8, Guile: 5 }, traits: [{ name: 'Mana-drained', kind: 'negative' }] });
     assert.ok(unmetRequires(drained, mc.requires).some(m => /Mana-drained/.test(m.need)));
     const mage = sheet({ traits: [{ name: MAGIC_TRAIT }] });
     assert.ok(unmetRequires(mage, md.requires).length);
@@ -177,7 +177,7 @@ test('a race without arms has no unarmed attack; one with arms has', () => {
 
 test('formSheet: the character as a bear: its attributes and skills, the bear\'s rows, none of its own traits, abilities or items', () => {
     fresh();
-    const mage = sheet({ attrs: { Body: 4, Mind: 8, Personality: 5 }, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 40 }],
+    const mage = sheet({ attrs: { Vigor: 4, Acuity: 8, Guile: 5 }, skills: [{ name: 'Fire Magic', attr: 'Acuity', level: 40 }],
         traits: [{ name: 'Magic Capacity' }], abilities: [{ name: 'Firebolt', kind: 'spell' }], equipment: [{ name: 'Staff', qty: 1 }], held: { primary: 'Staff', off: '' } });
     setRace(mage, 'Elf');
     const b = formSheet(mage, 'Bear');
@@ -189,8 +189,8 @@ test('formSheet: the character as a bear: its attributes and skills, the bear\'s
     // its own Fire Magic stays; the elf's Bows goes; the bear's skills come
     assert.deepEqual(names(b.skills), ['Brawling', 'Survival', 'Fire Magic']);
     const c = compute(b);
-    assert.equal(c.attrs.Body, 7); // 4 + 3 (bear), not the elf's
-    assert.equal(c.attrs.Mind, 6); // 8 - 2
+    assert.equal(c.attrs.Vigor, 7); // 4 + 3 (bear), not the elf's
+    assert.equal(c.attrs.Acuity, 6); // 8 - 2
     // the real sheet is untouched
     assert.equal(mage.race, 'Elf');
     assert.equal(formSheet(mage, 'No such race'), null);
@@ -224,8 +224,8 @@ test("a race's skill can be raised on the sheet, never lowered below its baselin
     resetLibraries();
 });
 
-test('Quick Study: a trait the level-ups read (Progression), needs Mind 6', () => {
+test('Quick Study: a trait the level-ups read (Progression), needs Acuity 6', () => {
     const q = CORE_TRAITS.find(t => t.name === 'Quick Study');
     assert.ok(q);
-    assert.match(q.requires, /Mind >= 6/);
+    assert.match(q.requires, /Acuity >= 6/);
 });

@@ -11,7 +11,7 @@ import { resetLibraries } from '../setup-st.mjs';
 
 const look = (kind, name) => { const e = libraryEntry(kind, name); return e ? libraryRow(kind, e) : null; };
 const setup = () => { setRules(CORE_RULES); resetLibraries(); seedCoreLibraries(); };
-const sheet = (o = {}) => ({ enabled: true, created: true, level: 10, attrs: { Body: 5, Mind: 5, Personality: 5 }, skills: [], traits: [], abilities: [], reactions: [], equipment: [], ...o });
+const sheet = (o = {}) => ({ enabled: true, created: true, level: 10, attrs: { Vigor: 5, Acuity: 5, Guile: 5 }, skills: [], traits: [], abilities: [], reactions: [], equipment: [], ...o });
 
 test('Skeleton and Lich: fight on without a head (survive-sever: head) and Reattach (regrow); the War God Incarnate dies for good headless', () => {
     setup();
@@ -85,7 +85,7 @@ test('the level 10 perks have a color of their own (purple), kept on a sheet; ot
 test('the ascension perks hold no effects of their own (only their trial); their effects are the ascended nature\'s', () => {
     setup();
     const T = (n) => CORE_TRAITS.find(t => t.name === n);
-    const trial = { 'The Ritual': 'the-ritual', 'Blessed Virgin': 'divinity', "War God's Trial": 'war-gods-trial', 'Mail order bride!': 'express-shipping', 'The Last Supper': '', Peacekeeper: 'stone-vow' };
+    const trial = { 'The Ritual': 'the-ritual', 'Blessed Virgin': 'celestial-calling', "War God's Trial": 'war-gods-trial', 'Mail order bride!': 'express-shipping', 'The Last Supper': '', Peacekeeper: 'stone-vow' };
     for (const [n, fx] of Object.entries(trial)) {
         assert.equal(T(n).effects || '', fx, n);
         assert.equal(T(n).stats || '', '', n);

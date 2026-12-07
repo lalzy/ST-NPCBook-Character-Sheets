@@ -12,14 +12,14 @@ const POINT_RULES = {
     skillCosts: [{ pts: 1, level: 0 }, { pts: 2, level: 1 }, { pts: 4, level: 2 }], skillCostEach: { pts: 4, level: 1 },
     skillDifficulties: [{ name: 'E', base: 0 }, { name: 'H', base: -2 }],
 };
-const base = () => ({ enabled: true, attrs: { Body: 5, Mind: 5, Personality: 5 } });
+const base = () => ({ enabled: true, attrs: { Vigor: 5, Acuity: 5, Guile: 5 } });
 
 test('requires: formulas, extra vars, has / has not, skill level', () => {
     setRules(CORE_RULES);
-    const sh = { ...base(), skills: [{ name: 'Lore', attr: 'Mind', level: 30 }], traits: [{ name: 'Mage' }] };
+    const sh = { ...base(), skills: [{ name: 'Lore', attr: 'Acuity', level: 30 }], traits: [{ name: 'Mage' }] };
     assert.deepEqual(checkRequires(sh, ''), { allowed: true });
-    assert.equal(checkRequires(sh, 'Mind >= 5; trait: Mage').allowed, true);
-    assert.equal(checkRequires(sh, 'Mind >= 6').allowed, false);
+    assert.equal(checkRequires(sh, 'Acuity >= 5; trait: Mage').allowed, true);
+    assert.equal(checkRequires(sh, 'Acuity >= 6').allowed, false);
     assert.equal(checkRequires(sh, 'Level >= 3', { Level: 2 }).reason, 'Requires Level >= 3');
     assert.equal(checkRequires(sh, 'Level >= 3', { Level: 3 }).allowed, true);
     assert.equal(checkRequires(sh, 'skill: Lore >= 30').allowed, true);
@@ -33,25 +33,25 @@ test('requires: formulas, extra vars, has / has not, skill level', () => {
 
 test('applyPatch: attrs delta / set, sec steps, hpRolls, all-or-nothing', () => {
     setRules(CORE_RULES);
-    const r = applyPatch(base(), { attrs: { Body: 1 }, sec: { Health: 2 }, hpRolls: [4] });
+    const r = applyPatch(base(), { attrs: { Vigor: 1 }, sec: { Health: 2 }, hpRolls: [4] });
     assert.equal(r.ok, true);
-    assert.equal(r.sheet.attrs.Body, 6);
+    assert.equal(r.sheet.attrs.Vigor, 6);
     assert.equal(r.sheet.sec.Health, 2);
     assert.deepEqual(r.sheet.hpRolls, [4]);
-    assert.equal(applyPatch(base(), { attrs: { Body: 9 }, mode: 'set' }).sheet.attrs.Body, 9);
-    const bad = applyPatch(base(), { attrs: { Body: 1, XX: 1 } });
+    assert.equal(applyPatch(base(), { attrs: { Vigor: 9 }, mode: 'set' }).sheet.attrs.Vigor, 9);
+    const bad = applyPatch(base(), { attrs: { Vigor: 1, XX: 1 } });
     assert.equal(bad.ok, false);
     assert.match(bad.error, /XX/);
 });
 
 test('applyPatch: traits / abilities from the library by name, rows, remove; unknown names refused', () => {
     setRules(CORE_RULES);
-    const lib = { traits: [{ name: 'Mage', stats: 'Mind +1' }], abilities: [{ name: 'Firebolt', cost: 1, auto: true }] };
+    const lib = { traits: [{ name: 'Mage', stats: 'Acuity +1' }], abilities: [{ name: 'Firebolt', cost: 1, auto: true }] };
     const lookup = (k, n) => JSON.parse(JSON.stringify(lib[k]?.find(x => x.name.toLowerCase() === n.toLowerCase()) ?? null));
     const r = applyPatch({ ...base(), traits: [{ name: 'Old' }] }, { traits: { add: ['mage', { name: 'Brave' }], remove: ['old'] }, abilities: { add: ['Firebolt'] } }, lookup);
     assert.equal(r.ok, true);
     assert.deepEqual(r.sheet.traits.map(t => t.name), ['Mage', 'Brave']);
-    assert.equal(compute(r.sheet).attrs.Mind, 6);
+    assert.equal(compute(r.sheet).attrs.Acuity, 6);
     assert.equal(r.sheet.abilities[0].auto, undefined);
     assert.equal(applyPatch(base(), { traits: { add: ['Ghost'] } }, lookup).ok, false);
     // adding one it has: kept once
@@ -60,7 +60,7 @@ test('applyPatch: traits / abilities from the library by name, rows, remove; unk
 
 test('applyPatch: skills by level (typed levels) and by points (cost table)', () => {
     setRules(CORE_RULES);
-    let r = applyPatch(base(), { skills: [{ name: 'Lore', attr: 'Mind', setLevel: 25 }] });
+    let r = applyPatch(base(), { skills: [{ name: 'Lore', attr: 'Acuity', setLevel: 25 }] });
     assert.equal(r.sheet.skills[0].level, 25);
     r = applyPatch(r.sheet, { skills: [{ name: 'Lore', levelDelta: 5 }] });
     assert.equal(r.sheet.skills[0].level, 30);
@@ -79,7 +79,7 @@ test('applyPatch: skills by level (typed levels) and by points (cost table)', ()
 
 // ── the API over a fake NPC Book ──
 function fakeNpcBook(EXT_ID) {
-    const store = { persona: { enabled: true, attrs: { Body: 5, Mind: 5, Personality: 5 } }, user: null, inst: {}, tpl: { orc: { enabled: true, attrs: { Body: 7, Mind: 3, Personality: 3 } } } };
+    const store = { persona: { enabled: true, attrs: { Vigor: 5, Acuity: 5, Guile: 5 } }, user: null, inst: {}, tpl: { orc: { enabled: true, attrs: { Vigor: 7, Acuity: 3, Guile: 3 } } } };
     const c = (o) => JSON.parse(JSON.stringify(o ?? null));
     return {
         store,
@@ -111,42 +111,42 @@ test('API v2: reads, applyChanges to chat copies, changed event', async () => {
     setRules(CORE_RULES);
     resetLibraries();
     useLibraryScope('builtin:core');
-    putLibraryEntry('traits', { name: 'Tough', stats: 'Body +1', requires: 'Body >= 6' });
+    putLibraryEntry('traits', { name: 'Tough', stats: 'Vigor +1', requires: 'Vigor >= 6' });
     const nb = fakeNpcBook(EXT_ID);
     reg.register(nb);
 
     assert.equal(api.SHEET_API_VERSION, 2);
-    assert.equal(api.getSheet('user').attrs.Body, 5);
+    assert.equal(api.getSheet('user').attrs.Vigor, 5);
     assert.equal(api.getComputed('user').values.Health, 10);
-    assert.deepEqual(api.getRules().attributes.map(a => a.key), ['Body', 'Mind', 'Personality']);
+    assert.deepEqual(api.getRules().attributes.map(a => a.key), ['Vigor', 'Acuity', 'Guile']);
     assert.equal(api.getLibrary('traits')[0].name, 'Tough');
     assert.deepEqual(api.getLibrary('nope'), []);
     assert.equal(api.canAcquire('user', 'traits', 'Tough').allowed, false);
 
     // you: a chat copy is made, the persona stays
-    let r = api.applyChanges('user', { attrs: { Body: 1 } });
+    let r = api.applyChanges('user', { attrs: { Vigor: 1 } });
     assert.equal(r.ok, true);
-    assert.equal(r.computed.attrs.Body, 6);
-    assert.equal(nb.store.user.attrs.Body, 6);
-    assert.equal(nb.store.persona.attrs.Body, 5);
-    assert.equal(api.getSheet('user').attrs.Body, 6);
+    assert.equal(r.computed.attrs.Vigor, 6);
+    assert.equal(nb.store.user.attrs.Vigor, 6);
+    assert.equal(nb.store.persona.attrs.Vigor, 5);
+    assert.equal(api.getSheet('user').attrs.Vigor, 6);
     assert.equal(api.canAcquire('user', 'traits', 'Tough').allowed, true);
     assert.equal(api.addTrait('user', 'Tough').ok, true);
-    assert.equal(api.getComputed('user').attrs.Body, 7);
+    assert.equal(api.getComputed('user').attrs.Vigor, 7);
     assert.deepEqual(events.at(-1).detail, { key: 'user', scope: 'user', source: 'api' });
 
     // an NPC using its card's sheet: the instance gets the copy, the card stays
-    r = api.applyChanges('orc1', { attrs: { Mind: 1 } });
+    r = api.applyChanges('orc1', { attrs: { Acuity: 1 } });
     assert.equal(r.ok, true);
-    assert.equal(nb.store.inst.orc1.attrs.Mind, 4);
-    assert.equal(nb.store.tpl.orc.attrs.Mind, 3);
-    assert.equal(api.getSheet('orc1').attrs.Mind, 4);
+    assert.equal(nb.store.inst.orc1.attrs.Acuity, 4);
+    assert.equal(nb.store.tpl.orc.attrs.Acuity, 3);
+    assert.equal(api.getSheet('orc1').attrs.Acuity, 4);
     assert.equal(events.at(-1).detail.key, 'orc1');
 
     // failures change nothing
     const before = JSON.stringify(nb.store);
     assert.equal(api.applyChanges('user', { traits: { add: ['Ghost'] } }).ok, false);
-    assert.equal(api.applyChanges('nobody', { attrs: { Body: 1 } }).ok, false);
+    assert.equal(api.applyChanges('nobody', { attrs: { Vigor: 1 } }).ok, false);
     assert.equal(JSON.stringify(nb.store), before);
 });
 

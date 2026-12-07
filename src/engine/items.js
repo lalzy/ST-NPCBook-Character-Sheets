@@ -4,7 +4,7 @@
 //             (use is set by how the attack was made: a melee or a ranged weapon; hits direct = rolled, but no defense)
 //   defense   { type, kind: armor|block, value, slots, skill }
 //   modifier  { type, amount, target, when: equipped|carried|always }
-//   ability   { type, …the fields of an ability, roll: skill|fixed, level }
+//   ability   { type, name (an abilities library entry), resource ("charges:<pool>": the item pays a use), cost }
 //   charges   { type, name, left, max }
 //   consumes  { type, from: type|item|pool, ammo, item, pool, per }  (an ammo type such as arrow: the weapon shoots whichever
 //             carried item of that type it is loaded with (loadedWith); one named item; or a resource pool such as FP / mana / HP)
@@ -33,7 +33,8 @@ export const NEW_BLOCK = {
     attack: () => ({ type: 'attack', label: '', roll: 'skill', skill: '', attr: '', level: '', damage: '', dmgType: '', use: 'melee', range: 0, hits: 'roll' }),
     defense: () => ({ type: 'defense', kind: 'armor', value: '', slots: '', skill: '' }),
     modifier: () => ({ type: 'modifier', amount: '', target: 'item:attack', when: 'equipped' }),
-    ability: () => ({ type: 'ability', name: '', kind: '', roll: 'fixed', level: '', skill: '', use: 'ranged', aim: '', damage: '', dmgType: '', resist: '', dc: '', save: 'none', defendWith: '', castTime: 0, hits: 'roll', range: 0, cost: 0, resource: '', effect: '' }),
+    // an abilities library entry by name; the item adds only what it pays for a use (resource: one of its charge pools)
+    ability: () => ({ type: 'ability', name: '', resource: '', cost: 0 }),
     charges: () => ({ type: 'charges', name: 'Charges', left: '', max: '' }),
     consumes: () => ({ type: 'consumes', from: 'type', ammo: '', item: '', pool: '', per: 1 }),
 };

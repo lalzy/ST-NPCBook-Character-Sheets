@@ -8,7 +8,7 @@ import { seedCoreLibraries, libraryEntry } from '../../src/library/store.js';
 import { resetLibraries } from '../setup-st.mjs';
 import { setRace } from '../../src/engine/race.js';
 
-const sheet = (o = {}) => ({ enabled: true, attrs: { Body: 5, Mind: 5, Personality: 5 }, skills: [], traits: [], abilities: [], reactions: [], equipment: [], ...o });
+const sheet = (o = {}) => ({ enabled: true, attrs: { Vigor: 5, Acuity: 5, Guile: 5 }, skills: [], traits: [], abilities: [], reactions: [], equipment: [], ...o });
 
 test('the seven spells: school, tier cost and effects', () => {
     const want = { Resurrect: ['Holy', 6, 'resurrect'], 'Living Lightning': ['Shock', 4, 'living-lightning'], 'Wall of Ice': ['Cold', 4, 'place Ice Wall'],

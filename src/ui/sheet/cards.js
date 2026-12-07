@@ -7,6 +7,12 @@ import { libraryEntry, libraryRow } from '../../library/store.js';
 /** Rows shown open (the row objects themselves). New rows are opened by whoever makes them. */
 export const openRows = new WeakSet();
 export const isOpen = (row) => !!row && openRows.has(row);
+/**
+ * Open cards of abilities a trait brings (they are made anew on each draw, so kept by key: the trait and the ability).
+ * Such a card opens to read what the ability does; it is not edited on the sheet.
+ */
+export const openGranted = new Set();
+export const grantedKey = (a) => `${String(a?.grantedBy ?? '')}::${String(a?.name ?? '')}`;
 
 /** The arrow that opens / closes a card. */
 export const cardToggle = (open) => `<button type="button" class="menu_button gs-cardtoggle" title="${open ? 'Collapse' : 'Expand'}" aria-expanded="${open}"><i class="fa-solid fa-chevron-${open ? 'down' : 'right'}"></i></button>`;
@@ -87,10 +93,15 @@ export function bindCards(host, data, draw) {
     };
     // on mousedown, not click: a field being edited would redraw the card on blur (its change event) and swallow the click.
     // preventDefault keeps the focus where it is; what was typed is already in the data (input events).
+    // a granted ability's card (read only): opened and closed by its key
+    const grantedOf = (el) => $(el).closest('[data-granted]').attr('data-granted');
+    const flipGranted = (k) => { if (openGranted.has(k)) openGranted.delete(k); else openGranted.add(k); draw(); };
     const toggle = (e) => {
         if (e.type === 'mousedown' && e.button !== 0) return;
         e.preventDefault();
         e.stopPropagation();
+        const g = grantedOf(e.currentTarget);
+        if (g !== undefined) { flipGranted(g); return; }
         const r = rowOf(e.currentTarget);
         if (!r) return;
         if (openRows.has(r)) openRows.delete(r); else openRows.add(r);
@@ -110,6 +121,8 @@ export function bindCards(host, data, draw) {
     });
     host.on('click.gs', '.gs-cardline', (e) => {
         if ($(e.target).closest('button, input, select, a').length) return;
+        const g = grantedOf(e.currentTarget);
+        if (g !== undefined) { flipGranted(g); return; }
         const r = rowOf(e.currentTarget);
         if (!r) return;
         openRows.add(r);

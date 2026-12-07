@@ -14,7 +14,7 @@ class Popup {
   static show = { text: (t, h) => msgs.push(h) };
 }
 let asked = null;
-const llmSheet = { race: 'Dragon', Body: 9, skills: [['Brawling', 'Body', 60]], traits: [['Proud', 'never bows']] };
+const llmSheet = { race: 'Dragon', Vigor: 9, skills: [['Brawling', 'Vigor', 60]], traits: [['Proud', 'never bows']] };
 const context = { name1: 'Ash', powerUserSettings: { persona_description: 'A wandering knight.' }, extensionSettings: {}, saveSettingsDebounced() {}, Popup, POPUP_TYPE: { TEXT: 1, CONFIRM: 2 }, POPUP_RESULT: { AFFIRMATIVE: 1, NEGATIVE: 0 },
   generateRaw: async (o) => { asked = o; return `Here: ${JSON.stringify({ sheet: llmSheet })}`; } };
 globalThis.SillyTavern = { getContext: () => context };
@@ -63,10 +63,10 @@ ok(host.find('.prog-mark').length === 1 && seen.at(-1).key === 'user' && seen.at
 unregisterOverview('early');
 
 // a level-up through the Sheet API: the card's draft takes the stored sheet
-const lvl = { ...normalizeSheet(ctx.data), attrs: { ...normalizeSheet(ctx.data).attrs, Body: 15 } };
+const lvl = { ...normalizeSheet(ctx.data), attrs: { ...normalizeSheet(ctx.data).attrs, Vigor: 15 } };
 opts.storedSheet = () => lvl;
 document.dispatchEvent(new CustomEvent('npcbooksheet:changed', { detail: { key: 'user', scope: 'user', source: 'api' } }));
-ok(ctx.data.attrs.Body === 15, 'a Sheet API change reaches the card\'s draft (Save keeps the level-up)');
+ok(ctx.data.attrs.Vigor === 15, 'a Sheet API change reaches the card\'s draft (Save keeps the level-up)');
 
 // switched off after it was made: the Enable switch
 ctx.data.enabled = false;

@@ -3,6 +3,7 @@
 // Combat Mode's effects library, and Combat Mode applies them.
 import { normalizeSheet } from './sheet.js';
 import { itemBlocks, isAmmo } from './items.js';
+import { itemAbilityRow } from './itemAbility.js';
 import { compute } from './compute.js';
 
 // {{name}} · {{name:arg}} · {{name=arg}} · {{name arg1 arg2}}
@@ -75,8 +76,8 @@ export function sheetMacros(sheet) {
             if (src) for (const m of effectsIn(src.effects)) out.push({ ...m, from: name, row: 'attack' });
         });
         // an ability stored on an item: its macros apply to that ability ("Fireball (Oak Wand)")
-        for (const b of blocks.filter(x => x.type === 'ability' && String(x.name || '').trim())) {
-            for (const m of rowMacros(b)) out.push({ ...m, from: `${String(b.name).trim()} (${item})`, row: 'ability' });
+        for (const a of blocks.filter(x => x.type === 'ability').map(itemAbilityRow).filter(Boolean)) {
+            for (const m of rowMacros(a)) out.push({ ...m, from: `${a.name} (${item})`, row: 'ability' });
         }
     }
     // abilities: their macros are attack fields of that ability (Combat Mode): never on the character as a whole

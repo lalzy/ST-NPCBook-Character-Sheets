@@ -10,7 +10,7 @@ import { resetLibraries } from '../setup-st.mjs';
 const fresh = () => { setRules(CORE_RULES); resetLibraries(); seedCoreLibraries(); };
 const T = (name) => { const t = CORE_TRAITS.find(x => x.name === name); assert.ok(t, name); return t; };
 const A = (name) => { const a = CORE_ABILITIES.find(x => x.name === name); assert.ok(a, name); return a; };
-const sheet = (o = {}) => normalizeSheet({ enabled: true, attrs: { Body: 8, Mind: 10, Personality: 9 }, ...o });
+const sheet = (o = {}) => normalizeSheet({ enabled: true, attrs: { Vigor: 8, Acuity: 10, Guile: 9 }, ...o });
 
 test('requirement forms: race: / not race: and card: field = value (case-insensitive, squashed field names)', () => {
     fresh();
@@ -35,7 +35,7 @@ test('Pacifist and Caretaker are shut to Orcs; Shipped is Human only', () => {
     assert.match(T('Shipped').requires, /race: Human/);
     assert.equal(canTake(sheet({ race: 'Orc' }), 'traits', T('Pacifist')).allowed, false);
     assert.equal(canTake(sheet({ race: 'Human' }), 'traits', T('Pacifist')).allowed, true);
-    const necro = { skills: [{ name: 'Necrotic Magic', attr: 'Mind', level: 90 }] };
+    const necro = { skills: [{ name: 'Necrotic Magic', attr: 'Acuity', level: 90 }] };
     assert.equal(canTake(sheet({ race: 'Orc', ...necro }), 'traits', T('Caretaker')).allowed, false);
     assert.equal(canTake(sheet({ race: 'Human', ...necro }), 'traits', T('Caretaker')).allowed, true);
 });
@@ -62,20 +62,20 @@ test('Blessed Virgin: Human female virgin, Blessed, level 10; the hidden calling
     assert.equal(unmetRequires(ok, bv.requires, { card: { ...card, sexualexperience: 'experienced' } }).length, 1);
     assert.equal(unmetRequires({ ...ok, traits: [T('Devout')] }, bv.requires, { card }).length, 1);
     assert.equal(bv.hidden, true);
-    assert.equal(bv.effects, 'divinity');
+    assert.equal(bv.effects, 'celestial-calling');
     const dv = T('Divinity');
     assert.equal(dv.noEarn, true);
     assert.deepEqual(dv.grants, ['Maiden Song']);
-    assert.equal(A('Maiden Song').effects, 'raise-fallen 4 0.25; regrow; once-a-week');
+    assert.equal(A('Maiden Song').effects, 'raise-fallen 4 0.25; regrow; once-a-day');
 });
 
-test('bare-handed: the unarmed skill (Brawling) counts when it is higher than Body * 5', () => {
+test('bare-handed: the unarmed skill (Brawling) counts when it is higher than Vigor * 5', () => {
     fresh();
-    const h = sheet({ attrs: { Body: 6, Mind: 5, Personality: 5 } });
+    const h = sheet({ attrs: { Vigor: 6, Acuity: 5, Guile: 5 } });
     setRace(h, 'Human');
     const plain = combatActions(h).find(a => a.unarmed);
     assert.equal(plain.target, 30);
-    const b = sheet({ attrs: { Body: 6, Mind: 5, Personality: 5 }, skills: [{ name: 'Brawling', attr: 'Body', level: 70 }] });
+    const b = sheet({ attrs: { Vigor: 6, Acuity: 5, Guile: 5 }, skills: [{ name: 'Brawling', attr: 'Vigor', level: 70 }] });
     setRace(b, 'Human');
     const ua = combatActions(b).find(a => a.unarmed);
     assert.ok(ua.target >= 70, String(ua.target));

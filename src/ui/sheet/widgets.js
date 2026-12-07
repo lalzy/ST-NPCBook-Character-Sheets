@@ -26,7 +26,7 @@ export const rollBtn = (name, target) => (rollDice() && target !== null && targe
 
 export const emptyRow = (text) => `<div class="gs-empty">${text}</div>`;
 
-/** A skill's roll: the dice button and, when its attribute changes the roll, "rolls 35 (Mind +15)". */
+/** A skill's roll: the dice button and, when its attribute changes the roll, "rolls 35 (Acuity +15)". */
 export const skillRollCell = (s) => {
     if (s.level === null || !String(s.name || '').trim()) return '';
     const b = Number(s.bonus) || 0;

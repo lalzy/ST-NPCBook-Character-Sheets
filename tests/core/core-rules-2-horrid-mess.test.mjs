@@ -9,7 +9,7 @@ import { resetLibraries } from '../setup-st.mjs';
 
 const look = (kind, name) => { const e = libraryEntry(kind, name); return e ? libraryRow(kind, e) : null; };
 const setup = () => { setRules(CORE_RULES); resetLibraries(); seedCoreLibraries(); };
-const sheet = (o = {}) => ({ enabled: true, created: true, level: 9, attrs: { Body: 5, Mind: 5, Personality: 5 }, skills: [], traits: [], abilities: [], reactions: [], equipment: [], ...o });
+const sheet = (o = {}) => ({ enabled: true, created: true, level: 9, attrs: { Vigor: 5, Acuity: 5, Guile: 5 }, skills: [], traits: [], abilities: [], reactions: [], equipment: [], ...o });
 
 test('What a horrid mess: level 10, only when no other level 10 perk can be taken; Are you... Serious? is never earned', () => {
     setup();
@@ -21,7 +21,7 @@ test('What a horrid mess: level 10, only when no other level 10 perk can be take
     assert.equal(canTake(nobody, 'traits', H, { Level: 10 }).allowed, true, canTake(nobody, 'traits', H, { Level: 10 }).reason);
     assert.equal(canTake(nobody, 'traits', H, { Level: 9 }).allowed, false, 'level 10');
     // a fire mage: Signature School (Fire) is open, so not the fallback
-    const mage = sheet({ traits: [look('traits', 'Magic Capacity')], skills: [{ name: 'Fire Magic', attr: 'Mind', level: 40 }] });
+    const mage = sheet({ traits: [look('traits', 'Magic Capacity')], skills: [{ name: 'Fire Magic', attr: 'Acuity', level: 99 }] });
     setRace(mage, 'Human');
     const r = canTake(mage, 'traits', H, { Level: 10 });
     assert.equal(r.allowed, false);
@@ -34,7 +34,7 @@ test('What a horrid mess: level 10, only when no other level 10 perk can be take
 
 test('reset: every spec gone, a fresh level 1 of its race; what it carries stays', () => {
     setup();
-    const s = sheet({ level: 9, attrs: { Body: 8, Mind: 3, Personality: 6 }, sec: { Health: 2 }, skills: [{ name: 'Blades', attr: 'Body', level: 70 }],
+    const s = sheet({ level: 9, attrs: { Vigor: 8, Acuity: 3, Guile: 6 }, sec: { Health: 2 }, skills: [{ name: 'Blades', attr: 'Vigor', level: 70 }],
         traits: [look('traits', 'Iron Will')], abilities: [look('abilities', 'Firebolt')], reactions: [{ name: 'Hates orcs', groups: [] }],
         equipment: [{ name: 'Longsword', qty: 1 }], held: { primary: 'Longsword', off: '' }, notes: 'mine', current: { Health: 3 } });
     setRace(s, 'Dwarf');
@@ -43,7 +43,7 @@ test('reset: every spec gone, a fresh level 1 of its race; what it carries stays
     const n = r.sheet;
     assert.equal(n.level, 1);
     assert.equal(n.race, 'Dwarf');
-    assert.deepEqual(n.attrs, { Body: 5, Mind: 5, Personality: 5 });
+    assert.deepEqual(n.attrs, { Vigor: 5, Acuity: 5, Guile: 5 });
     assert.deepEqual(n.sec, {});
     assert.deepEqual(n.traits.map(t => t.name).sort(), ['Dwarf', 'Sluggish']);
     assert.deepEqual(n.skills.map(x => [x.name, x.level]), [['Axes and Maces', 5]], 'only its race\'s skill, at the baseline');

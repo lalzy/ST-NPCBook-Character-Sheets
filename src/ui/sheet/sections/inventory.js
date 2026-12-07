@@ -15,7 +15,6 @@ import { isLibraryDraft } from '../../library.js';
 import { library } from '../../../library/store.js';
 import { inventoryLabel, encumbranceLine } from '../labels.js';
 import { HITS_LABEL, dmgTypeField, dmgTypesDatalist } from './abilities.js';
-import { abilityEditor } from '../abilityEditor.js';
 import { effectBlocks, effectAddButton, effectNamesDatalist } from '../effectBlocks.js';
 import { libSaveBtn } from '../cards.js';
 import { pendingOpt } from '../pending.js';
@@ -30,7 +29,7 @@ const BLOCK_HINT = {
     ranged: 'A ranged attack with this item.',
     defense: 'Armor it gives (with the body slots it covers), or a block roll.',
     modifier: 'A bonus or penalty to anything your rules define.',
-    ability: 'An ability stored on the item. The wielder does not need to know it.',
+    ability: 'An ability from the abilities library, used through the item. The wielder does not need to know it.',
     charges: 'A count that item abilities can spend. Empty = unlimited.',
     consumes: 'Ammo used up on each attack: an ammo type (arrow, bolt…: any carried item of that type), one item, or a pool.',
 };
@@ -216,9 +215,14 @@ function modifierBlock(data, b) {
 }
 
 function abilityBlock(data, b, e) {
-    // the same editor as the Abilities section: Name | Kind | Cast time, then [+] blocks
+    // an abilities library entry (what it does lives there), and what the item pays for a use
+    const names = library('abilities').map(a => String(a.name || '').trim()).filter(Boolean).sort((x, y) => x.localeCompare(y));
+    const known = names.includes(String(b.name || '').trim());
     const pools = [...resourceNames().map(r => [r, r]), ...chargesOf(e).map(p => [`charges:${p.name}`, `${p.name} (this item)`])];
-    return `<div class="gs-ability gs-ffull">${abilityEditor(b, (f) => `class="text_pole gs-bf" data-field="${f}"`, { mode: 'block', pools, poolAuto: pools.length ? '(first pool)' : '— nothing', data })}</div>`;
+    return `
+    ${field('Ability', bSel('name', `<option value="">—</option>${opts(names, b.name)}${known || !b.name ? '' : `<option selected value="${esc(b.name)}">${esc(b.name)} (not in the library)</option>`}`), 'From the abilities library: it says what the ability does.', 'gs-fwide')}
+    ${field('Paid from', bSel('resource', `<option value="">— (the ability's own cost)</option>${opts(pools.map(p => p[0]), b.resource, v => pools.find(p => p[0] === v)?.[1] || v)}`), 'What a use costs the item.')}
+    ${String(b.resource || '').trim() ? field('Cost', bIn(b, 'cost', 'type="number" min="0"', '1'), 'Per use.', 'gs-fnum') : ''}`;
 }
 
 const chargesBlock = (b) => `

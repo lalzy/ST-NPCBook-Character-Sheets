@@ -53,7 +53,7 @@ export function setListField(data, list, i, field, raw) {
         if (b !== null && (sk.level === '' || sk.level < b)) sk.level = b;
         return;
     }
-    // a skill still at its baseline follows its attribute: Brawling at Body x 5 moved to Mind is at Mind x 5
+    // a skill still at its baseline follows its attribute: Brawling at Vigor x 5 moved to Acuity is at Acuity x 5
     if (list === 'skills' && field === 'attr') {
         const sk = data.skills[i];
         const was = skillBaseOn(data, sk);

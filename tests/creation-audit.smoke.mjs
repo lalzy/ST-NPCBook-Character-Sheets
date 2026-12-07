@@ -31,8 +31,8 @@ const p = popups.at(-1);
 const draft = () => $(p.dlg.querySelector('.gs-createhost')).data('gsData');
 const redraw = () => $(p.dlg.querySelector('.gs-createhost')).data('gsDraw')();
 const step = (key, dir) => click(p.dlg.querySelector(`.gs-stepper[data-cls="attr"][data-key="${key}"] .gs-${dir}`));
-// Mind 6 (Body 4): Magic Capacity, then Fire Magic (needs the trait)
-step('Body', 'dec'); step('Mind', 'inc');
+// Acuity 6 (Vigor 4): Magic Capacity, then Fire Magic (needs the trait)
+step('Vigor', 'dec'); step('Acuity', 'inc');
 const add = async (kind, name) => {
   click(p.dlg.querySelector(`.gs-libadd[data-kind="${kind}"]`)); await tick();
   const lp = popups.at(-1);
@@ -41,13 +41,13 @@ const add = async (kind, name) => {
   lp.answer(1); await tick();
   return !!row;
 };
-ok(await add('traits', 'Magic Capacity'), 'Magic Capacity is offered at Mind 6');
+ok(await add('traits', 'Magic Capacity'), 'Magic Capacity is offered at Acuity 6');
 ok(await add('skills', 'Fire Magic'), 'Fire Magic is offered with Magic Capacity');
 ok(draft().traits.some(t => t.name === 'Magic Capacity') && draft().skills.some(s => s.name === 'Fire Magic'), 'both on the draft');
 const before = checkCreation(draft()).left;
-// Mind back to 5: Magic Capacity is no longer met, so it comes off, and Fire Magic with it; their points are back
-step('Mind', 'dec');
-ok(!draft().traits.some(t => t.name === 'Magic Capacity'), 'Magic Capacity removed once Mind is 5');
+// Acuity back to 5: Magic Capacity is no longer met, so it comes off, and Fire Magic with it; their points are back
+step('Acuity', 'dec');
+ok(!draft().traits.some(t => t.name === 'Magic Capacity'), 'Magic Capacity removed once Acuity is 5');
 ok(!draft().skills.some(s => s.name === 'Fire Magic'), 'Fire Magic removed with it');
 const after = checkCreation(draft()).left;
 ok(after.traits === before.traits + 1 && after.skills > before.skills, `points back: traits ${before.traits} → ${after.traits}, skills ${before.skills} → ${after.skills}`);

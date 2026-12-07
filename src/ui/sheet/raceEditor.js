@@ -1,10 +1,11 @@
 // The races library's editor (one race): name, Playable, notes, stat changes and effects (they go on the race's own
-// trait), then the traits, skills, abilities and reaction modifiers it brings, edited with the sheet's own sections. A row the same as a
+// trait), then the traits, skills, abilities and reaction modifiers it brings, edited with the sheet's own sections (cards
+// like a sheet's: name and description, a click opens one). A row the same as a
 // library entry is stored by its name (later changes to that entry count); one changed here is stored whole.
 import { compute, normalizeSheet, RACE_LISTS } from '../../engine/index.js';
 import { esc } from '../../utils/html.js';
 import { libraryEntry } from '../../library/store.js';
-import { markLibraryDraft, pickFromLibrary } from '../library.js';
+import { markCardDraft, pickFromLibrary } from '../library.js';
 import { sameAsLibrary } from './cards.js';
 import { traits } from './sections/traits.js';
 import { skills } from './sections/skills.js';
@@ -17,14 +18,18 @@ const str = (v) => String(v ?? '').trim();
 const copy = (o) => JSON.parse(JSON.stringify(o ?? null));
 
 /** A race's entry (a library name or a row) as a row to edit. */
-const rowOf = (kind, x) => (typeof x === 'string' ? (libraryEntry(kind, x) || { name: x }) : copy(x));
+const rowOf = (kind, x) => (typeof x === 'string' ? (libraryEntry(kind, x) || { name: x })
+    // a skill with the level it starts at for the race: the library's skill at that level
+    : kind === 'skills' ? { ...copy(libraryEntry(kind, x?.name) || {}), ...copy(x) } : copy(x));
 
 /** A row as the race stores it: its name when it is that library entry, else the row. */
 function packed(kind, row) {
     const lib = libraryEntry(kind, row.name);
-    if (lib && sameAsLibrary(kind, row, lib)) return lib.name;
+    const lv = kind === 'skills' ? String(row.level ?? '').trim() : '';
+    if (lib && sameAsLibrary(kind, row, lib)) return lv ? { name: lib.name, level: Number(lv) } : lib.name;
     const r = copy(row);
-    if (kind === 'skills') { delete r.level; delete r.points; }
+    // a skill keeps the level it starts at for the race (empty: the rules' baseline)
+    if (kind === 'skills') { delete r.points; if (String(r.level ?? '').trim() === '') delete r.level; }
     return r;
 }
 
@@ -33,14 +38,14 @@ const field = (f, value, placeholder) => `<input class="text_pole gs-race-f" dat
 /** `(host, draft)`: draft.races[0] is the race being edited (the library editor's draft). */
 export function raceSection(host, draft) {
     const race = draft.races[0];
-    const sub = markLibraryDraft(normalizeSheet({ enabled: true, ...Object.fromEntries(RACE_LISTS.map(k => [k, (race[k] || []).map(x => rowOf(k, x))])) }));
+    const sub = markCardDraft(normalizeSheet({ enabled: true, ...Object.fromEntries(RACE_LISTS.map(k => [k, (race[k] || []).map(x => rowOf(k, x))])) }));
     const sync = () => { for (const k of RACE_LISTS) race[k] = sub[k].filter(r => str(r?.name)).map(r => packed(k, r)); };
     host.html(`
         <div class="gs-raceform">
           <div class="gs-row">${field('name', race.name, 'Race name')}
             <label class="checkbox_label"><input type="checkbox" class="gs-race-playable" ${race.playable ? 'checked' : ''}> Playable <small class="gs-dim">(off: a creature, for NPCs only)</small></label></div>
           ${field('effect', race.effect, 'Notes (sent to the AI)')}
-          ${field('stats', race.stats, 'Stat changes, e.g. Body +2; Mind -1; Health +2')}
+          ${field('stats', race.stats, 'Stat changes, e.g. Vigor +2; Acuity -1; Health +2')}
           ${field('effects', race.effects, 'Effects in a fight, e.g. resist poison; immune cold')}
           <small class="gs-dim">Stat changes, effects and notes go on a trait named after the race. Everything below is free for a new character of this race and locked on its sheet.</small>
           <div class="gs-row gs-race-pick">

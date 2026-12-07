@@ -12,7 +12,7 @@ const look = (kind, name) => { const e = libraryEntry(kind, name); return e ? li
 const setup = () => { setRules(CORE_RULES); resetLibraries(); seedCoreLibraries(); };
 const T = (name) => look('traits', name);
 const ghoul = (o = {}, race = 'Human') => {
-    const s = { enabled: true, created: true, level: 10, attrs: { Body: 8, Mind: 3, Personality: 4 }, skills: [{ name: 'Brawling', attr: 'Body', level: 60 }],
+    const s = { enabled: true, created: true, level: 10, attrs: { Vigor: 8, Acuity: 3, Guile: 4 }, skills: [{ name: 'Brawling', attr: 'Vigor', level: 60 }],
         traits: [T('Gourmet'), T('Endless Hunger')], abilities: [], reactions: [], equipment: [], ...o };
     setRace(s, race);
     return s;

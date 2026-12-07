@@ -1,11 +1,17 @@
 // Items built from blocks: attacks, ammo, armor slots, modifiers, item abilities with charges, and the XML they send.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setRules, compute, combatActions, toXml, armorList, totalDR, spendUse, normalizeSheet, itemFromText, sheetFromLLM, linkAttackSkills, sheetMacros } from '../../src/engine/index.js';
+import { setRules as useRules, compute, combatActions, toXml, armorList, totalDR, spendUse, normalizeSheet, itemFromText, sheetFromLLM, linkAttackSkills, sheetMacros } from '../../src/engine/index.js';
 
+import { seedCoreLibraries } from '../../src/library/store.js';
+import { resetLibraries } from '../setup-st.mjs';
+
+// the rules, with their libraries seeded (an item's Ability block names an abilities library entry)
+const setRules = (r) => { useRules(r); resetLibraries(); seedCoreLibraries(); };
 const RULES = {
     attributes: [{ key: 'Dex', label: 'Dexterity' }, { key: 'Mind', label: 'Mind' }], attrBase: 10, roles: { defaultAttr: 'Dex' },
     defenses: [{ key: 'dodge', label: 'Dodge', formula: '8' }, { key: 'parry', label: 'Parry', from: 'weapon', formula: 'floor(skill / 2) + 3' }, { key: 'block', label: 'Block', from: 'shield', formula: 'floor(skill / 2) + 3' }, { key: 'armorClass', label: 'AC', from: 'passive', formula: '10 + armor' }], unskilled: 'Dex - 5',
+    library: { abilities: [{ name: 'Fireball', roll: 'fixed', level: '15', use: 'ranged', hits: 'direct', damage: '8d6', range: 150 }] },
 };
 // the same rules with a carry state per item (equipFlag): an item can be put away in the pack
 const FLAG_RULES = { ...RULES, equipFlag: { label: 'Ready', on: 'At hand', off: 'In the pack' } };
@@ -25,7 +31,7 @@ const sheet = () => ({
         { name: 'Greaves', qty: 1, blocks: [{ type: 'defense', kind: 'armor', value: 2, slots: 'legs' }] },
         { name: 'Spare helm', qty: 1, equipped: false, blocks: [{ type: 'defense', kind: 'armor', value: 3, slots: 'head' }] },
         { name: 'Oak Wand', qty: 1, category: 'wand', blocks: [
-            { type: 'ability', name: 'Fireball', roll: 'fixed', level: '15', use: 'ranged', hits: 'direct', damage: '8d6', range: 150, cost: 1, resource: 'charges:Charges' },
+            { type: 'ability', name: 'Fireball', cost: 1, resource: 'charges:Charges' },
             { type: 'charges', name: 'Charges', left: 1, max: 7 },
         ] },
         { name: 'Ring of Mind', qty: 1, blocks: [{ type: 'modifier', amount: 2, target: 'attr:Mind', when: 'equipped' }, { type: 'modifier', amount: 1, target: 'dodge', when: 'carried' }] },

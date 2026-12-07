@@ -13,7 +13,7 @@ export function defaultSheet() {
         created: false, // made (the New character window, or by the AI): switched off it shows Enable sheet, not New character sheet
         attrs: Object.fromEntries(attrKeys().map(k => [k, base])),
         sec: {},        // { [secondary key]: steps above / below its base }
-        traits: [],     // { name, kind: positive|negative|'', stats: "Body +3; Dodge -1", effect (notes), effects } (see traits.js)
+        traits: [],     // { name, kind: positive|negative|'', stats: "Vigor +3; Dodge -1", effect (notes), effects } (see traits.js)
         skills: [],     // { name, attr, level }
         equipment: [],  // { name, qty, weight (each), value (each), category (label only), equipped, effect, blocks: [...] } (see items.js)
         abilities: [],  // { name, kind, use: ranged|melee, skill, damage, dmgType, range, cost, resource, dc, save, defendWith, castTime, hits: roll|direct|auto, effect }

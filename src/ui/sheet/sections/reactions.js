@@ -27,7 +27,7 @@ const reactionRow = (lib) => (r, i) => `
                 <div class="gs-groups">${(r.groups || []).map(groupChip).join('')}</div>
               </div>`;
 
-/** The reaction modifiers the attributes give by themselves (rules.attrReaction): "Personality 1: -20 (everyone)". */
+/** The reaction modifiers the attributes give by themselves (rules.attrReaction): "Guile 1: -20 (everyone)". */
 export const attrReactionLine = (c) => (c?.attrReactions || []).map(x => `${esc(x.label)} ${esc(x.value)}: ${x.mod > 0 ? '+' : ''}${esc(x.mod)} (everyone)`).join(' · ');
 
 export const reactions = (data, c = null) => `

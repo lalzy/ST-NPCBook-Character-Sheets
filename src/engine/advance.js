@@ -37,7 +37,7 @@ const CMP_RE = /^(.+?)\s*(>=|<=|!=|==|=|>|<)\s*(.+)$/;
 
 /**
  * Prerequisites of an entry (its `requires` text), checked against a sheet. One condition per `;` or line:
- *   "Body >= 12", "Mind + Personality >= 20", "Level >= 3"       a formula on attributes / secondary stats / `vars`
+ *   "Vigor >= 12", "Acuity + Guile >= 20", "Level >= 3"       a formula on attributes / secondary stats / `vars`
  *   "skill: Fire Magic", "skill: Fire Magic >= 12"                has the skill (at that computed level)
  *   "trait: Mage", "ability: Firebolt", "item: Spellbook"         has it on the sheet
  *   "not trait: Undead"                                           does not have it

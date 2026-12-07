@@ -3,7 +3,7 @@
 // rows. "Ancient Dragon" is a creature: the Dragon race plus a level and what it put its points into.
 //
 // A build (rule-set data: the rules template's bestiary entries) is
-//   { race, level, attrs: { Body: 9 }, sec: { Health: 40 }, skills: { Blades: 45 }, traits: [..], abilities: [..],
+//   { race, level, attrs: { Vigor: 9 }, sec: { Health: 40 }, skills: { Blades: 45 }, traits: [..], abilities: [..],
 //     reactions: [..], items: [..], held: { primary, off } }
 // attrs are the allocated scores (the race's own stat changes still come on top); sec the steps bought on secondary
 // stats (a boss's extra Health), as the sheet's own `sec`. traits / abilities / reactions /

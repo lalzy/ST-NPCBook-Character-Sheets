@@ -1,8 +1,8 @@
 // Trait and skill rows: name and notes, then optional blocks added with [+] buttons, any number of each:
 //   Set as negative (traits only; without it a trait is positive) · Non-earnable (traits only: a level-up can't give it) · Effect (one Combat Mode effect) ·
 //   Stat increase / Stat decrease (traits: a stat by name and an amount) · Roll bonus / Roll penalty (skills: rollMods,
-//   "Body +10": changes how likely that roll succeeds, not the stat) · Color (skills: an outline color, `color`).
-// Stored as before, so every reader keeps working: kind ('negative' | ''), noEarn (true | left out), effects ("a; b 2"), stats ("Body +3; Health -1").
+//   "Vigor +10": changes how likely that roll succeeds, not the stat) · Color (skills: an outline color, `color`).
+// Stored as before, so every reader keeps working: kind ('negative' | ''), noEarn (true | left out), effects ("a; b 2"), stats ("Vigor +3; Health -1").
 import { attrKeys, secondaryList, statLabel } from '../../engine/index.js';
 import { esc } from '../../utils/html.js';
 import { effectBlocks, effectAddButton } from './effectBlocks.js';
@@ -18,7 +18,7 @@ const BUDGET_BLOCKS = ['negative', 'up', 'down', 'rollup', 'rolldown', 'stat', '
 const lockedMsg = 'Character creation: a trait\'s negative mark, stat changes and roll modifiers come from its library entry and can\'t be changed here. Change them on the sheet once the character is made.';
 
 
-/** "Body +3; Health -1" → [{ label, amount }] (parts that don't read are kept as label with amount 0). */
+/** "Vigor +3; Health -1" → [{ label, amount }] (parts that don't read are kept as label with amount 0). */
 export function statParts(text) {
     return String(text ?? '').split(/[;\n]+/).map(x => x.trim()).filter(Boolean).map(part => {
         const m = part.match(/^(.*?)\s*([+-−]\s*\d+(?:\.\d+)?)$/);
@@ -79,7 +79,7 @@ export function rowBlocks(data, list, row, { negative = false } = {}) {
     const add = (type, label, title) => (locked && BUDGET_BLOCKS.includes(type) ? '' : `<button class="menu_button gs-rbadd" data-type="${type}" title="${esc(title)}">+ ${label}</button>`);
     return `<div class="gs-rblocks" data-list="${list}">${out.join('')}
         <div class="gs-addblocks">${list === 'traits' ? '' : loreAddButton(list, row)}${negative && row.kind !== 'negative' ? add('negative', 'Set as negative', 'Without it the trait is positive') : ''}${negative && row.noEarn !== true ? add('noearn', 'Non-earnable', 'A level-up can never give it (e.g. Undead); it can still be added by hand') : ''}${effectAddButton()}${list === 'skills'
-            ? `${row.color ? '' : add('color', 'Color', 'An outline in this color around its card, to tell it apart (Fire Magic red…)')}${add('rollup', 'Roll bonus', 'A roll it makes more likely to succeed (Body, Climbing, Dodge…): the stat itself stays as it is')}${add('rolldown', 'Roll penalty', 'A roll it makes less likely to succeed')}`
+            ? `${row.color ? '' : add('color', 'Color', 'An outline in this color around its card, to tell it apart (Fire Magic red…)')}${add('rollup', 'Roll bonus', 'A roll it makes more likely to succeed (Vigor, Climbing, Dodge…): the stat itself stays as it is')}${add('rolldown', 'Roll penalty', 'A roll it makes less likely to succeed')}`
             : `${add('up', 'Stat increase', 'A stat it raises, always on')}${add('down', 'Stat decrease', 'A stat it lowers, always on')}`}</div></div>`;
 }
 

@@ -121,7 +121,7 @@ const requiresOf = (kind, row) => str(row?.requires) || str(libraryEntry(kind, s
 
 /**
  * Character creation (a creation draft only): a skill, trait or ability whose requirements the draft no longer meets
- * (Magic Capacity once Mind is lowered below what it needs, a spell once that trait is gone) comes off the sheet, and
+ * (Magic Capacity once Acuity is lowered below what it needs, a spell once that trait is gone) comes off the sheet, and
  * what it cost is back in its pool. Repeated until everything left is met (one removal can take another's requirement).
  * A race's rows stay. Returns the names taken off, with what each one needed: [{ name, need }].
  */

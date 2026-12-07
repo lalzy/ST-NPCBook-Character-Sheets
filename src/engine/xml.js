@@ -5,6 +5,7 @@ import { num, fmt, signed } from '../utils/number.js';
 import { attrKeys, rules, secondaryList, statLabel, equipFlag, materialCosts, targetAnywhere } from '../rules/ruleset.js';
 import { resourceNames } from './abilities.js';
 import { modTargetLabel, findItem, equipFlagOn, loadedAmmo } from './items.js';
+import { itemAbilityRow } from './itemAbility.js';
 import { isSlotted } from './worn.js';
 
 /** Tag names from the rules config (sheetXml), with plain defaults. */
@@ -79,7 +80,8 @@ function blockXml(b, bi, e, i, c, equipment) {
         case 'ability': {
             if (!String(b.name || '').trim()) return '';
             const a = (c.itemAbilities || []).find(x => x.itemIndex === i && x.blockIndex === bi);
-            return a ? `<ability name="${qa(String(b.name).trim())}" ${abilityAttrs(a)}/>` : `<ability name="${qa(String(b.name).trim())}"${b.effect ? ` effect="${qa(b.effect)}"` : ''}/>`;
+            const row = itemAbilityRow(b);
+            return a ? `<ability name="${qa(String(b.name).trim())}" ${abilityAttrs(a)}/>` : `<ability name="${qa(String(b.name).trim())}"${row?.effect ? ` effect="${qa(row.effect)}"` : ''}/>`;
         }
         case 'charges': {
             const left = String(b.left ?? '').trim();
@@ -161,7 +163,7 @@ function abilitiesXml(c) {
 }
 
 function reactionsXml(sh, c) {
-    // the attributes' own (rules.attrReaction: a very low Personality…) come first, from everyone
+    // the attributes' own (rules.attrReaction: a very low Guile…) come first, from everyone
     const fromAttrs = (c.attrReactions || []).map(x => ({ name: `${x.label} ${x.value}`, effect: '', groups: [{ who: 'everyone', mod: x.mod }] }));
     const reactions = [...fromAttrs, ...sh.reactions.filter(r => String(r.name || '').trim() && (r.groups || []).some(g => String(g.who || '').trim()))];
     return block('reaction_modifiers', reactions.map(r => {

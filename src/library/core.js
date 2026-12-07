@@ -7,6 +7,7 @@
 // Summon spells bring in a Bestiary creature by name; the Summoned trait (the temporary effect) makes it vanish.
 
 import { CORE_TRAIT_TEXT } from './traitText.js';
+import { ITEM_ABILITIES } from './items.js';
 
 const skill = (name, attr, effect, requires = '', effects = '') => ({ name, attr, level: '', points: '', diff: '', effect, stats: '', effects, ...(requires ? { requires } : {}) });
 /** The trait every magic school needs (no magic capacity: no magic skills, so no spells). */
@@ -31,32 +32,32 @@ export const SPELL_TIER_SKILL = { 1: 20, 2: 50, 3: 80 };
 export const CORE_SKILLS = [
   // ── combat ──
   // Parry (a reaction, with a melee weapon in hand) comes with the Duelist trait; Athletics grants Dodge
-  skill('Blades', 'Body', 'Swords, daggers and knives.'),
-  skill('Axes and Maces', 'Body', 'Axes, maces, hammers and clubs.'),
-  skill('Polearms', 'Body', 'Spears, staves and halberds.'),
-  skill('Bows', 'Body', 'Bows.'),
-  skill('Crossbows', 'Mind', 'Crossbows.'),
-  skill('Throwing', 'Body', 'Thrown knives, axes, javelins and rocks.'),
-  skill('Brawling', 'Body', 'Fists, kicks, grapples and unarmed fighting.'),
-  skill('Shield', 'Body', 'Blocking and bashing with a shield.'),
-  skill('Athletics', 'Body', 'Running, climbing, swimming, jumping. Lets you Dodge (rolled with Athletics).', '', 'dodge'),
+  skill('Blades', 'Vigor', 'Swords, daggers and knives.'),
+  skill('Axes and Maces', 'Vigor', 'Axes, maces, hammers and clubs.'),
+  skill('Polearms', 'Vigor', 'Spears, staves and halberds.'),
+  skill('Bows', 'Vigor', 'Bows.'),
+  skill('Crossbows', 'Acuity', 'Crossbows.'),
+  skill('Throwing', 'Vigor', 'Thrown knives, axes, javelins and rocks.'),
+  skill('Brawling', 'Vigor', 'Fists, kicks, grapples and unarmed fighting.'),
+  skill('Shield', 'Vigor', 'Blocking and bashing with a shield.'),
+  skill('Athletics', 'Vigor', 'Running, climbing, swimming, jumping. Lets you Dodge (rolled with Athletics).', '', 'dodge'),
   // ── general ──
-  skill('Stealth', 'Body', 'Moving unseen and unheard.'),
-  skill('Perception', 'Mind', 'Noticing ambushes, traps and details.'),
-  skill('First Aid', 'Mind', 'Bandaging and stopping bleeding.'),
-  skill('Survival', 'Mind', 'Tracking, foraging and finding the way.'),
-  skill('Lore', 'Mind', 'History, monsters, magic and the world.'),
-  skill('Persuasion', 'Personality', 'Convincing, bargaining and charming.'),
-  skill('Intimidation', 'Personality', 'Threats and frightening presence.'),
-  skill('Deception', 'Personality', 'Lies, disguises and bluffs.'),
+  skill('Stealth', 'Vigor', 'Moving unseen and unheard.'),
+  skill('Perception', 'Acuity', 'Noticing ambushes, traps and details.'),
+  skill('First Aid', 'Acuity', 'Bandaging and stopping bleeding.'),
+  skill('Survival', 'Acuity', 'Tracking, foraging and finding the way.'),
+  skill('Lore', 'Acuity', 'History, monsters, magic and the world.'),
+  skill('Persuasion', 'Guile', 'Convincing, bargaining and charming.'),
+  skill('Intimidation', 'Guile', 'Threats and frightening presence.'),
+  skill('Deception', 'Guile', 'Lies, disguises and bluffs.'),
   // ── magic schools (one per magical damage type, Primal for poison; every spell rolls its school). Each needs the Magic Capacity trait ──
-  school('Fire Magic', 'Mind', 'Magic school: flame, heat and burning.'),
-  school('Cold Magic', 'Mind', 'Magic school: frost, ice and binding cold.'),
-  school('Shock Magic', 'Mind', 'Magic school: lightning, speed and movement.'),
-  school('Primal Magic', 'Mind', 'Magic school of nature: venom and spores, beasts called to fight, and the caster\'s own shape changed (crow, bear). Its damage is poison.'),
-  school('Arcane Magic', 'Mind', 'Magic school: raw magic, wards, dispelling and teleporting.'),
-  school('Necrotic Magic', 'Personality', 'Magic school: decay, fear, curses and the dead.'),
-  school('Holy Magic', 'Personality', 'Magic school: healing, blessing, cleansing and holy fire.'),
+  school('Fire Magic', 'Acuity', 'Magic school: flame, heat and burning.'),
+  school('Cold Magic', 'Acuity', 'Magic school: frost, ice and binding cold.'),
+  school('Shock Magic', 'Acuity', 'Magic school: lightning, speed and movement.'),
+  school('Primal Magic', 'Acuity', 'Magic school of nature: venom and spores, beasts called to fight, and the caster\'s own shape changed (crow, bear). Its damage is poison.'),
+  school('Arcane Magic', 'Acuity', 'Magic school: raw magic, wards, dispelling and teleporting.'),
+  school('Necrotic Magic', 'Guile', 'Magic school: decay, fear, curses and the dead.'),
+  school('Holy Magic', 'Guile', 'Magic school: healing, blessing, cleansing and holy fire.'),
 ];
 
 /**
@@ -71,7 +72,7 @@ const spell = (name, school, tier, cost, o = {}) => ({
   skill: `${school} Magic`, category: `${school} Magic`, damage: '', dmgType: '', stat: '', mod: 0, duration: 0,
   resist: o.resist || '', dc: '', save: 'none', defendWith: '', castTime: o.castTime || 0,
   hits: o.hits || (o.damage ? 'roll' : 'auto'), range: o.use === 'melee' ? 0 : (o.range ?? 20), cost, resource: 'Fatigue',
-  effect: `Tier ${tier} ${school.toLowerCase()} spell, ${cost} Fatigue${o.castTime ? `, ${o.castTime} turns to cast` : ''}. ${o.notes || ''}`.trim(),
+  effect: `Tier ${tier} ${school.toLowerCase()} spell, ${cost} Fatigue${o.castTime ? `, ${o.castTime} turn${o.castTime > 1 ? 's' : ''} to cast` : ''}. ${o.notes || ''}`.trim(),
   // the school's damage type (a school named for its type), or its own (Primal Magic: poison)
   effects: [o.damage ? `damage ${o.damage} damage-${SCHOOL_DAMAGE[school] || school.toLowerCase()}` : '', o.effects || ''].filter(Boolean).join('; '),
   requires: `skill: ${school} Magic >= ${SPELL_TIER_SKILL[tier]}`,
@@ -104,7 +105,7 @@ export const CORE_ABILITIES = [
   spell('Snowball', 'Cold', 1, 1, { damage: '1d6', range: 20, effects: 'slow', notes: 'A hard-packed snowball: 1d6 cold and Slowed.' }),
   spell('Freeze', 'Cold', 1, 1, { aim: 'any', hits: 'auto', range: 10, effects: 'cure Burning', notes: 'Freezes water and puts out fire: ends Burning on the target. Out of combat: freezes a pond, a puddle, a flame.' }),
   spell('Glacial Spike', 'Cold', 3, 5, { damage: '1d6', range: 30, castTime: 1, effects: 'damage 2d6 damage-pierce; impale 60 10', notes: 'A spike of ice: 2d6 pierce and 1d6 cold. 60% of hits impale: 10 of the armor does not count, and the target is Impaled (rooted until it breaks free with its primary action).' }),
-  spell('Flash Freeze', 'Cold', 3, 5, { damage: '1d6', range: 15, effects: 'freeze', notes: 'Frozen solid for 1 turn (resisted with Body): it cannot act, defend or move, and a blunt blow of more than 10 shatters it (it dies).' }),
+  spell('Flash Freeze', 'Cold', 3, 5, { damage: '1d6', range: 15, effects: 'freeze', notes: 'Frozen solid for 1 turn (resisted with Vigor): it cannot act, defend or move, and a blunt blow of more than 10 shatters it (it dies).' }),
   spell('Summon Ice Wraith', 'Cold', 3, 6, { aim: 'self', effects: 'summon Ice Wraith, 1, 5', notes: 'An ice wraith fights for the caster for 5 rounds (a Bestiary creature named Ice Wraith).' }),
   // ── Shock ──
   spell('Spark', 'Shock', 1, 1, { damage: '1d6', range: 20, notes: 'A crackling spark.' }),
@@ -123,14 +124,14 @@ export const CORE_ABILITIES = [
   spell('Toxic Dart', 'Primal', 1, 1, { damage: '1d4', range: 20, effects: 'poison', notes: 'A dart of venom: Poisoned for 3 turns.' }),
   spell('Venom Weapon', 'Primal', 1, 2, { aim: 'ally', hits: 'auto', range: 5, effects: 'venom-coat', notes: "Coats the weapon in an ally's hand: its next hit Poisons." }),
   spell('Purge', 'Primal', 1, 2, { range: 1, effects: 'cure Poisoned', notes: 'Draws the poison out of the one touched.' }),
-  spell('Sleep Mist', 'Primal', 2, 3, { anywhere: true, aim: 'enemy', hits: 'direct', range: 20, effects: 'blast 2; sleep', notes: 'Everyone in the mist falls Asleep until hurt (resisted with Mind).' }),
+  spell('Sleep Mist', 'Primal', 2, 3, { anywhere: true, aim: 'enemy', hits: 'direct', range: 20, effects: 'blast 2; sleep', notes: 'Everyone in the mist falls Asleep until hurt (resisted with Acuity).' }),
   spell('Summon Wolf', 'Primal', 2, 4, { aim: 'self', effects: 'summon Wolf, 1, 5', notes: 'A wolf answers the call and fights for the caster for 5 rounds (a Bestiary creature named Wolf).' }),
   spell('Summon Spider', 'Primal', 2, 4, { aim: 'self', effects: 'summon Giant Spider, 1, 5', notes: 'A giant spider crawls in and fights for the caster for 5 rounds (a Bestiary creature named Giant Spider).' }),
   spell('Crow Form', 'Primal', 2, 3, { aim: 'self', range: 0, effects: 'crow-form', notes: 'The caster becomes a crow (the Bird race) for 5 turns: its stats, traits and peck; none of its own traits, spells or items until it changes back (free: Cancel transformation).' }),
   spell('Mushroom Cloud', 'Primal', 2, 4, { anywhere: true, aim: 'enemy', hits: 'direct', range: 20, effects: 'blast 3; dazzle', notes: 'A burst of spores: everyone within 3 yards is Dazzled (blinded, -40) for 2 turns.' }),
   spell('Venom Cloud', 'Primal', 2, 5, { anywhere: true, damage: '1d6', range: 20, hits: 'direct', effects: 'blast 3; poison', notes: 'A choking green cloud.' }),
-  spell('Charm Animal', 'Primal', 2, 3, { aim: 'enemy', hits: 'direct', range: 15, effects: 'charm-animal; mental', notes: 'An animal fights for the caster for the rest of the fight (resisted with Mind). Only animals. When only charmed creatures are left against the caster, the fight ends.' }),
-  spell('Paralyzing Toxin', 'Primal', 3, 7, { damage: '2d6', range: 15, effects: 'paralyze', notes: 'Paralyzed for 1 turn (resisted with Body).' }),
+  spell('Charm Animal', 'Primal', 2, 3, { aim: 'enemy', hits: 'direct', range: 15, effects: 'charm-animal; mental', notes: 'An animal fights for the caster for the rest of the fight (resisted with Acuity). Only animals. When only charmed creatures are left against the caster, the fight ends.' }),
+  spell('Paralyzing Toxin', 'Primal', 3, 7, { damage: '2d6', range: 15, effects: 'paralyze', notes: 'Paralyzed for 1 turn (resisted with Vigor).' }),
   spell('Bear Form', 'Primal', 3, 6, { aim: 'self', range: 0, effects: 'bear-form', notes: 'The caster becomes a bear (the Bear race) for 5 turns: its stats, traits, claws and bite; none of its own traits, spells or items until it changes back (free: Cancel transformation).' }),
   // ── Arcane ──
   spell('Arcane Missile', 'Arcane', 1, 1, { damage: '1d6', range: 25, hits: 'direct', notes: "A bolt of raw magic that can't be dodged or blocked." }),
@@ -149,13 +150,13 @@ export const CORE_ABILITIES = [
   spell('Grave Touch', 'Necrotic', 1, 1, { use: 'melee', damage: '1d6', effects: 'drain', notes: 'Steals life: the caster heals by the damage done.' }),
   spell('Wither', 'Necrotic', 1, 2, { damage: '1d4', range: 15, effects: 'rot', notes: 'Rotting for 3 turns: 1 a turn and -5 to all rolls.' }),
   spell('Speak with Dead', 'Necrotic', 1, 1, { aim: 'any', range: 1, notes: 'A corpse answers a few questions. Out of combat: narrated.' }),
-  spell('Dread', 'Necrotic', 2, 3, { aim: 'enemy', hits: 'direct', range: 15, effects: 'fear', notes: 'Frightened of the caster for 2 turns (resisted with Personality).' }),
+  spell('Dread', 'Necrotic', 2, 3, { aim: 'enemy', hits: 'direct', range: 15, effects: 'fear', notes: 'Frightened of the caster for 2 turns (resisted with Guile).' }),
   spell('Hex', 'Necrotic', 2, 4, { aim: 'enemy', hits: 'direct', range: 20, effects: 'curse', notes: 'Cursed: -10 to all rolls for 3 turns.' }),
   spell('Raise Dead', 'Necrotic', 2, 5, { aim: 'any', hits: 'auto', range: 10, castTime: 2, effects: 'animate-corpse Zombie Skeleton', notes: 'A corpse rises and fights for the caster until it is killed: a fresh one as a Zombie, a decayed one as a Skeleton (Bestiary creatures). A destroyed corpse cannot rise; a corpse rises again once the one it became is killed.' }),
   spell('Life Drain', 'Necrotic', 2, 5, { damage: '2d6', range: 15, effects: 'drain', notes: 'The caster heals by the damage done.' }),
   // batch 12: every living thing around the caster dies and rises as a zombie (its own side too: Controlled Chaos doesn't spare it)
-  spell('All Life Must End', 'Necrotic', 3, 10, { aim: 'self', range: 0, castTime: 5, hits: 'roll', resist: 'Mind', effects: 'burst-others 30; end-life; unsparing',
-    notes: 'Everyone within 30 yards of the caster, friend or foe (not the caster), whose Mind does not beat the necrotic roll dies at once and rises as a Zombie for the caster. The dead are past it. Controlled Chaos does not spare the caster\'s side.' }),
+  spell('All Life Must End', 'Necrotic', 3, 10, { aim: 'self', range: 0, castTime: 5, hits: 'roll', resist: 'Acuity', effects: 'burst-others 30; end-life; unsparing',
+    notes: 'Everyone within 30 yards of the caster, friend or foe (not the caster), whose Acuity does not beat the necrotic roll dies at once and rises as a Zombie for the caster. The dead are past it. Controlled Chaos does not spare the caster\'s side.' }),
   spell('Transform to Shade', 'Necrotic', 3, 6, { aim: 'self', range: 0, effects: 'shade-form', notes: 'The caster becomes a wraith (the Wraith race) for 5 turns: immaterial, a chilling touch, a wail and Blight; none of its own traits, spells or items until it changes back (free: Cancel transformation).' }),
   spell('Siphon Life-force', 'Necrotic', 2, 3, { damage: '2d4', range: 10, aim: 'any', effects: 'siphon', notes: 'The caster gets back Fatigue equal to the injury done. It can be cast on oneself: Health for Fatigue.' }),
   spell('Discarding the Body', 'Necrotic', 3, 1, { aim: 'any', hits: 'auto', range: 1, effects: 'discard-body', notes: 'The one touched gives up an arm or a leg for good, and the caster casts two spells it knows at once this turn. On itself it always agrees; anyone else must agree (its reaction table, a deep bond in Relationships, or the AI decides; most refuse).' }),
@@ -177,7 +178,7 @@ export const CORE_ABILITIES = [
   spell('Resurrect', 'Holy', 3, 6, { aim: 'any', hits: 'direct', range: 1, castTime: 2, effects: 'resurrect 0.25', notes: 'Brings someone back from the dead, with a quarter of their Health, if the body can still be raised (not burned to ash, eaten or shattered). Touch. Rolled like any spell: if it fails, the soul is lost for good (Beyond Return) and nothing can ever bring that one back to life.' }),
   spell('Living Lightning', 'Shock', 3, 4, { aim: 'self', range: 0, castTime: 1, effects: 'living-lightning', notes: 'The caster becomes a greater lightning elemental for good (the Greater Lightning Elemental race): it can never change back, and after the fight its sheet is that race.' }),
   spell('Wall of Ice', 'Cold', 2, 4, { anywhere: true, range: 20, hits: 'direct', effects: 'place Ice Wall, 0; wall-line', notes: 'A block of ice one yard wide on an empty spot (nobody standing there, friend or foe): nothing can pass through it until its 15 Health are gone (a Bestiary creature named Ice Wall, the Ice Wall race). On a map it is 1 yard thick and 10 yards long.' }),
-  spell('Rotting Flesh', 'Necrotic', 3, 4, { aim: 'enemy', range: 20, hits: 'direct', effects: 'rotting-flesh', notes: 'Unless it resists (Body), the target\'s flesh rots: in 3 turns it dies and rises as a skeleton for the caster (a Bestiary creature named Skeleton). Cleanse cures it in time; an Awesome Beast is immune.' }),
+  spell('Rotting Flesh', 'Necrotic', 3, 4, { aim: 'enemy', range: 20, hits: 'direct', effects: 'rotting-flesh', notes: 'Unless it resists (Vigor), the target\'s flesh rots: in 3 turns it dies and rises as a skeleton for the caster (a Bestiary creature named Skeleton). Cleanse cures it in time; an Awesome Beast is immune.' }),
   spell('Fatherland', 'Fire', 3, 8, { aim: 'self', range: 0, damage: '1d6', hits: 'direct', effects: 'hellscape 10 6 1d6', notes: 'Everything within 10 yards of the caster, both ways, becomes a fiery hellscape for 6 rounds: 1d6 fire to everyone in it now and at the end of every round. The caster\'s own spot (ground zero) is spared, until it steps off it or is pushed. Controlled Chaos: it spares the caster and its side.' }),
   spell("Nature's Revenge", 'Primal', 3, 6, { anywhere: true, range: 10, hits: 'direct', effects: 'place Living Tree, 0', notes: 'A living tree rises on an empty spot up to 10 yards away and fights for the caster: rooted for good, 30 Health, weak to fire; two attacks a turn (Root-bind reaching 8 yards, Branch-slam 1d6 blunt). A Bestiary creature named Living Tree, the Living Tree race.' }),
   spell('Stop-time', 'Arcane', 3, 4, { aim: 'self', range: 0, effects: 'stop-time', notes: 'Time stops for everyone but the caster: one more turn right after this one. Once a round.' }),
@@ -240,10 +241,10 @@ export const CORE_TRAITS = [
   trait('Battle Cry', 'Commanding presence: +10 Intimidation, and allies within 2 yards gain Inspired (+5 to all rolls).', 'aura Inspired 2', '', 'Intimidation +10'),
   trait('Silver-tongued', 'Natural talker: +15 to its Persuasion and Deception rolls (not to the skills themselves): a show or a lie that holds up when it is hardest.', 'silver-tongue'),
   // one weapon skill each: a strong arm and a trained edge take limbs off (a cutting strike, at half the usual injury)
-  ...['Blades', 'Axes and Maces', 'Polearms'].map(w => trait(`Executioner (${w})`, `Strong enough to take a limb with one blow: a cutting strike with a ${w} weapon severs a limb at half the usual injury.`, `dismember: ${w}`, '', '', false, `Body >= 11; skill: ${w} >= 61`)),
+  ...['Blades', 'Axes and Maces', 'Polearms'].map(w => trait(`Executioner (${w})`, `Strong enough to take a limb with one blow: a cutting strike with a ${w} weapon severs a limb at half the usual injury.`, `dismember: ${w}`, '', '', false, `Vigor >= 11; skill: ${w} >= 61`)),
   // one school each: specializing pays (no focus on every school at once)
   // level 10 (only at it): a school's signature, +1 die on its spells' main roll (Combat Mode's signature-school)
-  ...['Fire', 'Cold', 'Shock', 'Primal', 'Arcane', 'Necrotic', 'Holy'].map(s => trait(`Signature School (${s})`, `The signature of ${s} Magic: +1 die on its spells' main roll. A damage spell one more of its own element's die (Glacial Spike 2d6 pierce and 2d6 cold); a volley one more strike die (Meteors 3d6); a summon one more damage die on what it brings in.`, `signature-school: ${s} Magic`, '', '', false, `Level == 10; trait: ${MAGIC_TRAIT}; skill: ${s} Magic`)),
+  ...['Fire', 'Cold', 'Shock', 'Primal', 'Arcane', 'Necrotic', 'Holy'].map(s => trait(`Signature School (${s})`, `The signature of ${s} Magic: +1 die on its spells' main roll. A damage spell one more of its own element's die (Glacial Spike 2d6 pierce and 2d6 cold); a volley one more strike die (Meteors 3d6); a summon one more damage die on what it brings in.`, `signature-school: ${s} Magic`, '', '', false, `Level == 10; trait: ${MAGIC_TRAIT}; skill: ${s} Magic >= 99`)),
   ...['Fire', 'Cold', 'Shock', 'Primal', 'Arcane', 'Necrotic', 'Holy'].map(s => trait(`Focused Caster (${s})`, `Specialized in ${s} Magic: its spells cost 1 less Fatigue (never below 1).`, `focus: ${s} Magic`, '', '', false, `trait: ${MAGIC_TRAIT}; skill: ${s} Magic`)),
   trait('Spellwarded', 'Innate resistance to magic: takes half damage from arcane, fire, cold, and shock.', 'resist arcane; resist fire; resist cold; resist shock'),
 
@@ -266,43 +267,43 @@ export const CORE_TRAITS = [
   nature('Flame-born', 'Creature of flame: immune to fire and Burning, takes double cold damage.', 'immune fire; no-condition Burning; weak cold'),
   // ── audit additions (CORE-RULES-2.md) ──
   traitX("Smith's Prodigy", 'Forge-strong arms: a blunt hit that does at least 3/4 of the target\'s Limb Health stuns it. Comes with Smash (a strike with the weapon in hand that pushes 1 yard; primary action).', 'smith-stun', {
-    requires: 'Body >= 10', grants: ['Smash'] }),
-  traitX('Iron Fist', 'Hands like hammers: +4 damage unarmed, and it can parry with empty hands (Brawling).', 'iron-fist 4', { requires: 'Body >= 8; skill: Brawling' }),
+    requires: 'Vigor >= 10', grants: ['Smash'] }),
+  traitX('Iron Fist', 'Hands like hammers: +4 damage unarmed, and it can parry with empty hands (Brawling).', 'iron-fist 4', { requires: 'Vigor >= 8; skill: Brawling' }),
   traitX('Grappler', 'A wrestler: comes with Pin (empty hands, one at a time: Pinned, rooted and -20 to attacks and skills until it breaks free with its primary action).', '', {
-    requires: 'Body >= 8; skill: Brawling', grants: ['Pin'] }),
-  traitX('Gangster', 'Shoot and step back: once a turn, after a ranged attack, it steps 3 yards back (free; the step draws no opportunity attack).', 'step-back 3', { requires: 'Level == 10; Body >= 8; skill: Bows >= 99 | skill: Throwing >= 99' }),
-  traitX('Bridge-cover', 'Holds the line with a polearm: a reaction attack on each enemy that comes into the reach of its polearm; the first a round is free, each after it costs 1 Fatigue (free again from its own turn).', 'bridge-cover', { requires: 'Level == 10; Body >= 8; skill: Polearms >= 99' }),
+    requires: 'Vigor >= 8; skill: Brawling', grants: ['Pin'] }),
+  traitX('Gangster', 'Shoot and step back: once a turn, after a ranged attack, it steps 3 yards back (free; the step draws no opportunity attack).', 'step-back 3', { requires: 'Level == 10; Vigor >= 8; skill: Bows >= 99 | skill: Throwing >= 99' }),
+  traitX('Bridge-cover', 'Holds the line with a polearm: a reaction attack on each enemy that comes into the reach of its polearm; the first a round is free, each after it costs 1 Fatigue (free again from its own turn).', 'bridge-cover', { requires: 'Level == 10; Vigor >= 8; skill: Polearms >= 99' }),
   traitX('Trigger-discipline', 'Finger on the trigger: once a fight, a reaction shot (bow or thrown) at an enemy that moves.', 'trigger-discipline', { requires: 'skill: Bows >= 99 | skill: Throwing >= 99' }),
-  traitX('Fast batter', 'Swings at anything that turns its back: an opportunity attack on every enemy that steps away from it, every time, without being asked.', 'fast-batter', { requires: 'Body >= 12; skill: Blades >= 99 | skill: Axes and Maces >= 99 | skill: Polearms >= 99' }),
+  traitX('Fast batter', 'Swings at anything that turns its back: an opportunity attack on every enemy that steps away from it, every time, without being asked.', 'fast-batter', { requires: 'Vigor >= 12; skill: Blades >= 99 | skill: Axes and Maces >= 99 | skill: Polearms >= 99' }),
   traitX('Devout', 'Faithful: comes with Prayer (the primary and the minor action): its next holy spell has one more die.', '', {
     grants: ['Prayer'] }),
   traitX('Sneakily', 'Hard to see: comes with Hide (a Stealth roll, primary action): -40 to attacks against it until it attacks.', '', {
     requires: 'skill: Stealth >= 50', grants: ['Hide'] }),
-  traitX('Assassin', 'Strikes from the shadows: its attack rolls hit for sure while it is not seen (Hidden or Invisible), aimed shots (a headshot) too.', 'assassin', { requires: 'Level == 10; Mind >= 8; Body >= 10; skill: Stealth >= 99' }),
+  traitX('Assassin', 'Strikes from the shadows: its attack rolls hit for sure while it is not seen (Hidden or Invisible), aimed shots (a headshot) too.', 'assassin', { requires: 'Level == 10; Acuity >= 8; Vigor >= 10; skill: Stealth >= 99' }),
   traitX(SOLD_SOUL, 'A pact with a dark power: it counts as Magic Capacity, but no other trait can be taken (its race\'s don\'t count), and Holy and Primal Magic are shut to it. Comes with Grant Success (no action, twice a fight): its next necrotic spell is cast at once.', '', {
     countsAs: MAGIC_TRAIT, locksTraits: true, requires: 'not skill: Holy Magic; not skill: Primal Magic',
     grants: ['Grant Success'] }),
   traitX('Bulwark', 'A wall with a shield: +10 to resist a hooked shield or a disarm. Comes with Shield Bash (the minor action, shield in hand, 1 Fatigue): 1d4, knocks down and pushes 1 yard.', 'shield-hold 10', {
-    requires: 'Body >= 8; skill: Shield >= 50', grants: ['Shield Bash'] }),
-  traitX("War God's Favor", "The war god's chosen: +2 Body, +5 Health, +1 Limb Health and one more damage die on melee attacks, but it can't block, parry or dodge and wears no armor.", 'no-defense-reactions; melee-die 1', {
-    requires: 'Body >= 8', stats: 'Body +2; Health +5; LimbHealth +1', forbids: 'armor' }),
+    requires: 'Vigor >= 8; skill: Shield >= 50', grants: ['Shield Bash'] }),
+  traitX("War God's Favor", "The war god's chosen: +2 Vigor, +5 Health, +1 Limb Health and one more damage die on melee attacks, but it can't block, parry or dodge and wears no armor.", 'no-defense-reactions; melee-die 1', {
+    requires: 'Vigor >= 8', stats: 'Vigor +2; Health +5; LimbHealth +1', forbids: 'armor' }),
   traitX('Armored Caster', 'Used to casting in armor: armor hinders its spells 10 less (light none, medium -10, heavy -30).', 'armored-caster', { requires: `trait: ${MAGIC_TRAIT}` }),
   traitX('Strategist', 'Commands the field: comes with Command (the minor action, once a turn, 2 Fatigue): an ally gets an extra minor action on its next turn.', '', {
-    requires: 'Mind >= 10', grants: ['Command'] }),
+    requires: 'Acuity >= 10', grants: ['Command'] }),
   traitX('Feral', 'More beast than most: its natural bites and claws go through armor.', 'feral', { requires: 'trait: Beastkin (Wolf) | trait: Beastkin (Cat)' }),
-  traitX('Controlled Chaos', 'Shapes its spells around friends: its spells never harm its own side or itself.', 'spare-allies spell', { requires: `Mind >= 12; trait: ${MAGIC_TRAIT}` }),
+  traitX('Controlled Chaos', 'Shapes its spells around friends: its spells never harm its own side or itself.', 'spare-allies spell', { requires: `Acuity >= 12; trait: ${MAGIC_TRAIT}` }),
   traitX(SYNERGY_TRAIT, 'Balances opposed forces: it can learn opposed schools (Fire and Cold, Necrotic and Holy, Arcane and Primal).', '', { requires: `trait: ${MAGIC_TRAIT}` }),
   traitX('Disarm Specialist', 'Takes the weapon, not the life: comes with Disarm (a strike with the weapon in hand, no damage: the target drops its weapon unless it makes a roll with it).', '', {
     grants: ['Disarm'] }),
-  traitX('Performer', 'A show that stops a fight: comes with Distraction (a Persuasion roll, primary action): the target loses its next turn (resisted with Mind).', '', {
+  traitX('Performer', 'A show that stops a fight: comes with Distraction (a Persuasion roll, primary action): the target loses its next turn (resisted with Acuity).', '', {
     grants: ['Distraction'] }),
-  traitX('Learned', 'Well taught: starts with two more spells.', '', { requires: 'Mind >= 10', pools: 'Abilities +2' }),
-  traitX('Ambidextrous', 'Both hands alike: using the off-hand weapon (or its item ability) is a minor action.', 'ambidextrous', { requires: 'Body >= 8' }),
-  traitX('Need Friends', 'Never fights alone: what it summons stays 5 rounds longer and has +10 Health.', 'summoner 5 10', { requires: `trait: ${MAGIC_TRAIT}; Personality >= 8` }),
+  traitX('Learned', 'Well taught: starts with two more spells.', '', { requires: 'Acuity >= 10', pools: 'Abilities +2' }),
+  traitX('Ambidextrous', 'Both hands alike: using the off-hand weapon (or its item ability) is a minor action.', 'ambidextrous', { requires: 'Vigor >= 8' }),
+  traitX('Need Friends', 'Never fights alone: what it summons stays 5 rounds longer and has +10 Health.', 'summoner 5 10', { requires: `trait: ${MAGIC_TRAIT}; Guile >= 8` }),
   traitX('Quick Hands', 'Fast fingers: using a consumable (a potion, a bomb) is a minor action.', 'quick-hands'),
   traitX('Fortunous', 'Born lucky: +20 to every roll. Only when the character is made.', 'luck 20', { creationOnly: true }),
-  traitX('Caretaker', 'Tends its dead: the zombies and skeletons it raises have +5 Health and +4 damage.', 'caretaker', { requires: `Mind >= 8; skill: Necrotic Magic >= 90; not race: Orc` }),
-  traitX('Necromancer', 'Master of the dead: Raise Dead is cast at once (1 turn less) and takes the minor action.', 'necromancer', { requires: 'Mind >= 10; trait: Caretaker' }),
+  traitX('Caretaker', 'Tends its dead: the zombies and skeletons it raises have +5 Health and +4 damage.', 'caretaker', { requires: `Acuity >= 8; skill: Necrotic Magic >= 90; not race: Orc` }),
+  traitX('Necromancer', 'Master of the dead: Raise Dead is cast at once (1 turn less) and takes the minor action.', 'necromancer', { requires: 'Acuity >= 10; trait: Caretaker' }),
 
   // ── audit additions: flaws (negative) ──
   traitX('Gourmet', 'A taste for flesh: when anyone starts bleeding (itself too) it must bite them. Comes with Eat Corpse (primary: 2d6 temporary Health from a fresh corpse) and Bite (minor, 1d3, 25% Poison, Brawling). Out of a fight the craving shows too (the AI plays it).', 'gourmet', {
@@ -335,23 +336,26 @@ export const CORE_TRAITS = [
   // batch 12: holy gifts of the faithful (Sermon, Maiden Song)
   traitX('Blessed', 'Touched by the divine: comes with Sermon (once a fight): everyone on its side within 4 yards, itself too, heals 3d6 Health.', '', {
     requires: 'race: Human; trait: Devout', grants: ['Sermon'] }),
-  // Blessed Virgin (hidden, the level-10 step of the celestial path; it swapped with Divinity): summoning its patron, if the
-  // patron is a Celestial (the hidden clause), it tries to win it over (Combat effect divinity: a Persuasion roll, signal
-  // "divinity"; Progression's milestone answers: the Celestial, and Divinity in its place)
-  traitX('Blessed Virgin', 'Are you truly devoted?', 'divinity', {
+  // Blessed Virgin (hidden, the level-10 step of the celestial path): no power of its own, only what lets it ascend. Its
+  // hidden trial: summoning its patron, if the patron is a Celestial (the hidden clause), it tries to win it over (Combat
+  // effect celestial-calling: a Persuasion roll, signal "celestial-calling"; Progression's milestone answers: the
+  // Celestial, whose race brings Divinity)
+  traitX('Blessed Virgin', 'Are you truly devoted?', 'celestial-calling', {
     hidden: true, requires: 'race: Human | race: Celestial; card: gender = female; card: sexual experience = virgin; trait: Blessed; Level == 10' }),
-  traitX('Archmage', 'Master of three schools: gains six spells (picked on the level-up it is taken).', '', { requires: `Mind >= 12; Level == 10; 3 of: ${CORE_SKILLS.filter(x => / Magic$/.test(x.name)).map(x => `skill: ${x.name} >= 99`).join(' | ')}` }),
+  traitX('Archmage', 'Master of three schools: gains six spells of its choosing.', '', { requires: `Acuity >= 12; Level == 10; 3 of: ${CORE_SKILLS.filter(x => / Magic$/.test(x.name)).map(x => `skill: ${x.name} >= 99`).join(' | ')}` }),
   // the level 10 fallback: only when no other level 10 perk can be taken. Its workings are Progression's (Core Threshold
   // XP's respec): once in a lifetime, taking it sends the character back to level 1, its Experience back, to level up
   // again to 10. Taken again after that, it is Are you... Serious? instead (nothing)
   traitX('What a horrid mess', 'What have you done...', '', { requires: 'Level == 10; no other: Level == 10' }),
   traitX('Are you... Serious?', "You couldn't help it could you?", '', { noEarn: true }),
   traitX('Heavy-feet', 'Slow and heavy-footed: moving takes the primary action, never the minor one.', 'heavy-feet', { kind: 'negative' }),
-  traitX('Bunny lover', 'Simple and strong: each melee attack costs 8 Fatigue, but all the damage it deals is doubled.', 'bunny-lover', { requires: 'Mind < 2' }),
-  traitX('It was so fluffy...', 'Its attacks cost no Fatigue (Bunny lover\'s neither), and its melee damage rolls one more die.', 'so-fluffy; melee-die 1', { requires: 'Level == 10; trait: Bunny lover; Mind < 2; not trait: Relentless' }),
+  traitX('Bunny lover', 'Simple and strong: each melee attack costs 8 Fatigue, but all the damage it deals is doubled.', 'bunny-lover', { requires: 'Acuity < 2' }),
+  // Lenny, NO! (Bunny lover's next step, before It was so fluffy...): a melee attack a shield (a held item) blocks destroys it
+  traitX('Lenny, NO!', 'Its melee attacks smash what blocks them: a shield (or another held item) that blocks one is destroyed.', 'lenny-no', { requires: 'trait: Bunny lover; Level >= 4; Acuity < 1' }),
+  traitX('It was so fluffy...', 'Its attacks cost no Fatigue (Bunny lover\'s neither), and its melee damage rolls one more die.', 'so-fluffy; melee-die 1', { requires: 'Level == 10; trait: Bunny lover; trait: Lenny, NO!; Acuity < 2; not trait: Relentless' }),
   // ── batch 9 ──
   traitX('Let me just put that back...', 'A surgeon of the battlefield: Field Surgery (1 Fatigue: an ally gains 2d6 temporary health, every bleeding stops) and Transplant (4 Fatigue: a fresh limb in place of one an ally lost this round or the last; it is left numb).', '',
-    { requires: 'Level == 10; Mind >= 12; skill: First Aid >= 99', grants: ['Field Surgery', 'Transplant'] }),
+    { requires: 'Level == 10; Acuity >= 12; skill: First Aid >= 99', grants: ['Field Surgery', 'Transplant'] }),
   traitX('Field medic', 'Quick with a bandage: one bandage a turn is a free action (on itself or anyone in reach).', 'field-medic', { requires: 'skill: First Aid >= 50' }),
   traitX('Magic trick', 'Sleight of hand in a fight: comes with Feint (the minor action, 2 Fatigue): a Deception roll against the target\'s Defense, and the target can\'t block, parry or dodge for a turn.', '', {
     requires: 'skill: Deception >= 50', grants: ['Feint'] }),
@@ -361,9 +365,18 @@ export const CORE_TRAITS = [
     requires: `trait: ${MAGIC_TRAIT}; ${SPELLSWORD_SCHOOLS.map(x => `skill: ${x} Magic >= 50`).join(' | ')}; skill: Blades >= 50 | skill: Axes and Maces >= 50`,
     grants: SPELLSWORD_SCHOOLS.map(x => `Channel ${x} to weapon`) }),
   traitX('Standing-wall', "Nobody gets past: enemies can't walk past it (on a map, an enemy next to it can't move away) while it stands.", 'standing-wall', { requires: 'trait: Guardian' }),
-  traitX('Madman', 'Drinks and daubs without a second thought: drinking a potion or coating a weapon is a free action.', 'madman', { requires: 'skill: Lore >= 30; Mind < 4 | Mind > 12' }),
-  traitX('Insanity', "A broken mind: its Mind counts as 1, and 25% of its turns are lost to madness (a d6 table: hits itself, hits an ally, flees, drops its weapon, stands still, or gives up). Its non-holy spells roll twice (the best counts) and have one more damage die.", 'insanity', { kind: 'negative', stats: 'Mind = 1' }),
+  traitX('Madman', 'Drinks and daubs without a second thought: drinking a potion or coating a weapon is a free action.', 'madman', { requires: 'skill: Lore >= 30; Acuity < 4 | Acuity > 12' }),
+  traitX('Insanity', "A broken mind: its Acuity counts as 1, and 25% of its turns are lost to madness (a d6 table: hits itself, hits an ally, flees, drops its weapon, stands still, or gives up). Its non-holy spells roll twice (the best counts) and have one more damage die.", 'insanity', { kind: 'negative', stats: 'Acuity = 1' }),
   traitX('Near-sighted', 'Poor eyes: -20 to ranged attacks and -10 Perception.', 'near-sighted', { kind: 'negative', stats: 'Perception -10' }),
+  // ── batch 15 (newchanges.md) ──
+  // scrolls and wands need these: the items' read-scrolls / wield-wands needs (Combat Mode's scroll and wand effects)
+  traitX('Booksmart', 'Reads the arcane script: it can use spell scrolls. Nobody without it can.', 'read-scrolls', { requires: 'Acuity >= 14' }),
+  traitX("You're a wizard Harry!", 'Wand-wise: it can use wands. Nobody without it can.', 'wield-wands', { requires: 'Acuity >= 16' }),
+  // an archer's eye for the organs: a ranged pierce hit on the torso that isn't critical rolls 4d100 more for a critical
+  traitX('Makes your teeth go gray', "Aims for the organs: a ranged piercing hit on the torso that isn't a critical rolls 4d100 more, and any critical success among them makes it a critical hit.", 'torso-shot 4', {
+    requires: 'Acuity >= 10; skill: Bows >= 99 | skill: Crossbows >= 99' }),
+  traitX('Not my table!', 'Its critical successes come one sooner: 01-02 instead of 01 (the 4d100 of Makes your teeth go gray too).', 'crit-range 1', {
+    requires: 'Level == 10; trait: Makes your teeth go gray' }),
 
   // ── audit additions: special (non-earnable) ──
   traitX('Necrotic Blood', 'Dead blood: necrotic damage heals it, and healing hurts it.', 'necrotic-blood', { noEarn: true }),
@@ -371,7 +384,7 @@ export const CORE_TRAITS = [
   traitX('Patron Contract', 'Bound to a patron (a twin trait: the patron has it too). Comes with Summon Patron (no school): the patron answers for 5 rounds (a Bestiary creature named in the notes; set it on the ability).', '', {
     noEarn: true, grants: ['Summon Patron'] }),
   traitX('Many Heads', 'A hydra: one bite per head each turn, and it dies only when every head is cut off.', 'heads 3', { noEarn: true }),
-  traitX('Awesome Beast', 'Too mighty to fall in one stroke: it is never frozen solid, shattered or otherwise killed outright.', 'deathless; awesome-beast', { noEarn: true }),
+  traitX('Awesome Beast', 'Too mighty to fall in one stroke: it is never frozen solid, shattered or otherwise killed outright, and its limbs are never severed (crippled, they still become useless).', 'deathless; awesome-beast; no-sever', { noEarn: true }),
   // a failed resurrection (Combat Mode puts it on the sheet after the fight): nothing ever brings it back to life
   traitX('Beyond Return', 'A resurrection failed: the soul is lost for good. Nothing can ever bring this one back to life.', 'no-resurrect', { kind: 'negative', noEarn: true }),
   // spiders and arachne walk their own webs (and anyone else's): a web (an attack with the web tag) does nothing to them
@@ -383,23 +396,23 @@ export const CORE_TRAITS = [
   // when one All Life Must End kills 10 or more living beings; Progression's milestone answers it (the lich, CORE-RULES-2)
   traitX('The Ritual', 'All life end', 'the-ritual', {
     hidden: true, requires: `ability: All Life Must End; not trait: ${SOLD_SOUL}; skill: Necrotic Magic >= 99; Level == 10` }),
-  // Divinity (it swapped with Blessed Virgin): what replaces Blessed Virgin once the celestial patron raised it up
+  // Divinity: every Celestial's (the race brings it), so one raised up by its patron has it too
   traitX('Divinity', 'Chosen of the divine: comes with Maiden Song (once a week): every fallen ally within 4 yards whose body can still be raised lives again, and lost limbs grow back.', '', { noEarn: true,
     grants: ['Maiden Song'] }),
   traitX('Ascended', 'The calling is answered: raised up by its patron, a celestial now. It can grow past the usual last level (two more levels).', '', { noEarn: true }),
-  // War God's Trial (hidden): dying against an ancient boss (a foe of level 30 or more) or alone against lethal odds (its
-  // foes' levels together 3 times its own) sends "war-gods-trial" (Combat effect war-gods-trial): the War God Incarnate
-  traitX("War God's Trial", 'The war god watches. Fall fighting where no mortal could win, and you may rise as more than mortal.', 'war-gods-trial', {
+  // War God's Trial (hidden): dealing the killing blow to an awesome beast (its own hand, not just its party's) sends
+  // "war-gods-trial" (Combat effect war-gods-trial): the War God Incarnate
+  traitX("War God's Trial", 'The war god judges you. Prove yourself worthy', 'war-gods-trial', {
     hidden: true, requires: `trait: War God's Favor; trait: War God's Curse; not trait: ${MAGIC_TRAIT}; not trait: ${SOLD_SOUL}; Level == 10; skill: Blades >= 99 | skill: Axes and Maces >= 99 | skill: Polearms >= 99 | skill: Brawling >= 99` }),
   // Mail order bride! (hidden, the level-10 step): no effect of its own (an ascension perk: its Initiative 99 is the
-  // Living Doll's). Getting away from an ancient dragon (level 30 or more) without losing any Health sends
+  // Living Doll's). Fleeing alone, leaving a party of at least 4 (players or allies) behind in the fight, sends
   // "express-shipping" (Combat effect express-shipping): the Russian Doll
-  traitX('Mail order bride!', 'Flee, Flee and seek freedom', 'express-shipping', { hidden: true, requires: 'trait: Shipped; skill: Athletics >= 99; Level == 10' }),
+  traitX('Mail order bride!', 'Flee, Flee and seek freedom', 'express-shipping', { hidden: true, requires: 'trait: Shipped; trait: Sluggish; skill: Athletics >= 99; Level == 10' }),
   traitX('Incarnate', "The war god's trial is passed: a war god made flesh. It can grow past the usual last level (two more levels).", '', { noEarn: true }),
   traitX('Living Doll', 'Delivered: a Russian doll now. Initiative becomes 99 (set, whatever else changes it). It can grow past the usual last level (two more levels).', '', { noEarn: true, stats: 'Initiative = 99' }),
-  traitX('Deathless', "Can't be killed outright: no instant-death ability (frozen solid, shattered, life ended, rotted away) kills it.", 'deathless', { noEarn: true }),
+  traitX('Deathless', "Can't be killed outright: no instant-death ability (frozen solid, shattered, life ended, rotted away) kills it. Once a fight, when it dies the war god breathes new life into it: it rises again at full Health, every condition gone and its wounds closed (crippled limbs whole); a lost limb stays lost, and without its head it can't come back.", 'deathless; rise-again', { noEarn: true }),
   traitX('Doll-body', 'A doll, not a living thing: moving toward or away is a free action.', 'non-living; free-moves', { noEarn: true }),
-  traitX('Matryoshka', 'Once a fight, the first time it drops to 0 HP, its porcelain shell shatters and a smaller doll pops out at half Health, +10 Defense, every condition gone, and whole: a limb the outer shell lost or had crippled is back. Comes with Shed Shell: it can shed the shell by choice (the same, once its shell is still on). Growing the outer shell back will take 2 full rests (no rest rules yet).', 'nesting-shell', { noEarn: true,
+  traitX('Matryoshka', 'Once a fight, the first time it drops to 0 HP, its silicone shell splits open and a smaller doll pops out at half Health, +10 Defense, every condition gone, and whole: a limb the outer shell lost or had crippled is back. Comes with Shed Shell: it can shed the shell by choice (the same, once its shell is still on). Growing the outer shell back will take 2 full rests (no rest rules yet).', 'nesting-shell', { noEarn: true,
     grants: ['Shed Shell'] }),
   // the ghoul's path (CORE-RULES-2.md): Endless Hunger (a flaw on top of Gourmet: no healing, no temporary health),
   // The Last Supper (level 10, an ascension perk: no effect of its own). Its ascension is told by the story, never
@@ -413,10 +426,10 @@ export const CORE_TRAITS = [
   // level 10, for a body of pure strength that never learned to kill: no combat skill but Brawling, no magic, nothing
   // that changes its actions (PEACEKEEPER_BARS). Its hidden trial (the stone-vow effect): a Golem kept pinned
   traitX('Peacekeeper', 'Hold hands with your own visage', 'stone-vow', {
-    requires: 'Level == 10; Body >= 14; trait: Pacifist; trait: Disarm Specialist; trait: Grappler; not race: Part-golem; not race: Golem' }),
+    requires: 'Level == 10; Vigor >= 14; trait: Pacifist; trait: Disarm Specialist; trait: Grappler; not race: Part-golem; not race: Golem' }),
   traitX('Clubbish hands', "Hands of stone like clubs: it can't hold anything (no weapon, shield or item in hand). Unarmed it fights on.", 'no-hold', { kind: 'negative', noEarn: true }),
   traitX('Part stone disfigurement', 'Half its face and body are grey stone: -20 Appearance.', '', { kind: 'negative', noEarn: true, stats: 'Appearance -20' }),
-  traitX('Unbroken', 'The hold outlasted the stone: a golem now, but one that was a person. Holds, never harms: what it pins breaks free only with a Body roll at minus half its Brawling. It can grow past the usual last level (two more levels).', 'peacekeeper', { noEarn: true }),
+  traitX('Unbroken', 'The hold outlasted the stone: a golem now, but one that was a person. Its hold is unbreakable: what it pins breaks free only with a Vigor roll at minus half its Brawling. It can grow past the usual last level (two more levels).', 'peacekeeper', { noEarn: true }),
   traitX('Monster', 'Seen as a monster: adventurers seek it out to kill it, and town folk and villagers take it for a beast made to kill them (the AI plays it).', '', { kind: 'negative', noEarn: true }),
   traitX('Lichdom', 'The Ritual is done: flesh torn away, a lich risen from it. It can grow past the usual last level (two more levels).', '', { noEarn: true }),
 ];
@@ -438,30 +451,30 @@ CORE_TRAITS.find(t => t.name === 'Are you... Serious?').color = LEVEL10_COLOR;
 
 /**
  * The attribute each earnable positive trait needs (5 is average, 5/5/5; a level-1 character specializes by moving
- * points between attributes, 8/2/5, so 6-8 is a specialization): martial traits Body,
- * learned and perceptive ones Mind, social and willful ones Personality, a school's focus the school's attribute. It
+ * points between attributes, 8/2/5, so 6-8 is a specialization): martial traits Vigor,
+ * learned and perceptive ones Acuity, social and willful ones Guile, a school's focus the school's attribute. It
  * goes first in the trait's requires, before its own (skills, traits). Flaws and creature natures need none.
  */
 const SCHOOL_ATTR = Object.fromEntries(CORE_SKILLS.filter(s => / Magic$/.test(s.name)).map(s => [s.name, s.attr]));
 const TRAIT_ATTRS = {
-  [MAGIC_TRAIT]: 'Mind >= 6 | Personality >= 6',
-  // Body: 6 light, 7 trained, 8 a fighter's build
-  'Fleet-footed': 'Body >= 6', 'Iron Grip': 'Body >= 6', 'Fast Reload': 'Body >= 6', 'Tireless': 'Body >= 6', 'Quick Draw': 'Body >= 6',
-  'Hardy': 'Body >= 6',
-  'Tough': 'Body >= 7', 'Nimble': 'Body >= 7', 'Combat Reflexes': 'Body >= 8', 'Duelist': 'Body >= 7', 'Armored Veteran': 'Body >= 7',
-  'Relentless': 'Body >= 10', 'Thick-skinned': 'Body >= 8', 'Guardian': 'Body >= 8', 'Thorn-hide': 'Body >= 8', 'Regenerating': 'Body >= 14',
-  // Mind
-  'Quick Study': 'Mind >= 6', 'Pathfinder': 'Mind >= 6', 'Alert': 'Mind >= 6',
-  'Deadeye': 'Mind >= 7', 'Double-spells': 'Mind >= 8',
-  // Personality
-  'Silver-tongued': 'Personality >= 6', 'Battle Cry': 'Personality >= 7', 'Spellwarded': 'Personality >= 7',
-  'Iron Will': 'Personality >= 8',
+  [MAGIC_TRAIT]: 'Acuity >= 6 | Guile >= 6',
+  // Vigor: 6 light, 7 trained, 8 a fighter's build
+  'Fleet-footed': 'Vigor >= 6', 'Iron Grip': 'Vigor >= 6', 'Fast Reload': 'Vigor >= 6', 'Tireless': 'Vigor >= 6', 'Quick Draw': 'Vigor >= 6',
+  'Hardy': 'Vigor >= 6',
+  'Tough': 'Vigor >= 7', 'Nimble': 'Vigor >= 7', 'Combat Reflexes': 'Vigor >= 8', 'Duelist': 'Vigor >= 7', 'Armored Veteran': 'Vigor >= 7',
+  'Relentless': 'Vigor >= 10', 'Thick-skinned': 'Vigor >= 8', 'Guardian': 'Vigor >= 8', 'Thorn-hide': 'Vigor >= 8', 'Regenerating': 'Vigor >= 14',
+  // Acuity
+  'Quick Study': 'Acuity >= 6', 'Pathfinder': 'Acuity >= 6', 'Alert': 'Acuity >= 6',
+  'Deadeye': 'Acuity >= 7', 'Double-spells': 'Acuity >= 8',
+  // Guile
+  'Silver-tongued': 'Guile >= 6', 'Battle Cry': 'Guile >= 7', 'Spellwarded': 'Guile >= 7',
+  'Iron Will': 'Guile >= 8',
   // audit additions without an attribute in the audit: the closest fit, at the usual level-1 range (CORE-RULES-2.md)
-  'Quick Hands': 'Body >= 6', 'Feral': 'Body >= 6', 'Sneakily': 'Body >= 6', 'Disarm Specialist': 'Body >= 7', 'Armored Caster': 'Body >= 7', 'Magic Synergy': 'Mind >= 8',
-  'Blessed': 'Personality >= 7', 'Blessed Virgin': 'Personality >= 8',
-  'Devout': 'Personality >= 6', [SOLD_SOUL]: 'Personality >= 6', 'Performer': 'Personality >= 7', 'Fortunous': 'Personality >= 6',
+  'Quick Hands': 'Vigor >= 6', 'Feral': 'Vigor >= 6', 'Sneakily': 'Vigor >= 6', 'Disarm Specialist': 'Vigor >= 7', 'Armored Caster': 'Vigor >= 7', 'Magic Synergy': 'Acuity >= 8',
+  'Blessed': 'Guile >= 7', 'Blessed Virgin': 'Guile >= 8',
+  'Devout': 'Guile >= 6', [SOLD_SOUL]: 'Guile >= 6', 'Performer': 'Guile >= 7', 'Fortunous': 'Guile >= 6',
   // batch 8: a great build for the per-level stat traits
-  'Healthy boy': 'Body >= 14', 'Big brain': 'Mind >= 14',
+  'Healthy boy': 'Vigor >= 14', 'Big brain': 'Acuity >= 14',
   ...Object.fromEntries(Object.entries(SCHOOL_ATTR).map(([school, attr]) => [`Focused Caster (${school.replace(/ Magic$/, '')})`, `${attr} >= 7`])),
 };
 for (const t of CORE_TRAITS) if (TRAIT_ATTRS[t.name]) t.requires = [TRAIT_ATTRS[t.name], t.requires].filter(Boolean).join('; ');
@@ -482,12 +495,12 @@ for (const t of CORE_TRAITS) if (t.name === 'Peacekeeper') t.requires += `; ${PE
  * shows under Other; a test keeps every Core trait in one.
  */
 const TRAIT_SECTIONS = {
-  Combat: ['Juggler', 'Ninja', 'Standing-wall', 'Bunny lover', 'Combat Reflexes', 'Relentless', 'Iron Grip', 'Fast Reload', 'Guardian', 'Duelist', 'Armored Veteran', 'Quick Draw', 'Deadeye',
+  Combat: ['Makes your teeth go gray', 'Not my table!', 'Juggler', 'Ninja', 'Standing-wall', 'Bunny lover', 'Lenny, NO!', 'Combat Reflexes', 'Relentless', 'Iron Grip', 'Fast Reload', 'Guardian', 'Duelist', 'Armored Veteran', 'Quick Draw', 'Deadeye',
     'Executioner (Blades)', 'Executioner (Axes and Maces)', 'Executioner (Polearms)', "Smith's Prodigy", 'Iron Fist', 'Grappler', 'Gangster',
     'Bridge-cover', 'Trigger-discipline', 'Fast batter', 'It was so fluffy...', 'Assassin', 'Bulwark', "War God's Favor", "War God's Trial", 'Strategist', 'Disarm Specialist', 'Ambidextrous', 'Quick Hands', 'Battle Cry', 'Peacekeeper'],
   Physical: ['Tough', 'Fleet-footed', 'Nimble', 'Thick-skinned', 'Tireless', 'Hardy', 'Regenerating', 'Thorn-hide', 'Feral', 'Healthy boy', 'Big brain',
     "Can't catch me!", 'I am the wind!', 'Shipped', 'Mail order bride!', 'The Last Supper'],
-  Magic: [MAGIC_TRAIT, 'Double-spells', 'Focused Caster (Fire)', 'Focused Caster (Cold)', 'Focused Caster (Shock)',
+  Magic: [MAGIC_TRAIT, 'Booksmart', "You're a wizard Harry!", 'Double-spells', 'Focused Caster (Fire)', 'Focused Caster (Cold)', 'Focused Caster (Shock)',
     'Focused Caster (Primal)', 'Focused Caster (Arcane)', 'Focused Caster (Necrotic)', 'Focused Caster (Holy)',
     'Signature School (Fire)', 'Signature School (Cold)', 'Signature School (Shock)', 'Signature School (Primal)', 'Signature School (Arcane)',
     'Signature School (Necrotic)', 'Signature School (Holy)', 'Spellwarded', 'Armored Caster',
@@ -546,46 +559,46 @@ const beastkinWeapon = (name, type) => innate(name, 'Brawling', '1d6+1', type, {
 export const CORE_RACES = [
   // ── playable ──
   race('Human', true, ''),
-  race('Elf', true, 'Elf: keen-minded and fair, an archer born (aimed bow shots lose 10 less), but slight of build.', { stats: 'Mind +1; Appearance +20', effects: 'aim-bonus skill-bows 10', skills: ['Bows'], traits: ['Frail'] }),
-  race('Dwarf', true, 'Dwarf: stout and hard to poison, gruff, at home with axe and hammer, but slow.', { stats: 'Body +1; Personality -1; LimbHealth +1', effects: 'resist poison', skills: ['Axes and Maces'], traits: ['Sluggish'] }),
-  race('Orc', true, 'Orc: big and strong, quick to threaten, but dull, off-putting to others, and blood sends it berserk.', { stats: 'Body +2; Mind -1; Personality -1; Health +6', skills: ['Intimidation'], traits: ['Berserker'], reactions: ['Unsettling'] }),
+  race('Elf', true, 'Elf: keen-minded and fair, an archer born (aimed bow shots lose 10 less), but slight of build.', { stats: 'Acuity +1; Appearance +20', effects: 'aim-bonus skill-bows 10', skills: ['Bows'], traits: ['Frail'] }),
+  race('Dwarf', true, 'Dwarf: stout and hard to poison, gruff, at home with axe and hammer, but slow.', { stats: 'Vigor +1; Guile -1; LimbHealth +1', effects: 'resist poison', skills: ['Axes and Maces'], traits: ['Sluggish'] }),
+  race('Orc', true, 'Orc: big and strong, quick to threaten, but dull, off-putting to others, and blood sends it berserk.', { stats: 'Vigor +2; Acuity -1; Guile -1; Health +6', skills: ['Intimidation'], traits: ['Berserker'], reactions: ['Unsettling'] }),
   // beastkin: a wolf or a cat made humanoid (hands, speech, weapons), with a little of the beast left
   // no magic (Mana-drained); the bite or claws are a real weapon (Brawling, the minor action), stopped by medium or heavy armor
-  race('Beastkin (Wolf)', true, 'Wolf beastkin: a wolf made humanoid; keen nose, sharp teeth, unsettling to others, and no magic.', { stats: 'Body +1; Mind -1; Move +1', skills: ['Brawling', 'Survival', 'Perception'], traits: ['Mana-drained'], reactions: ['Unsettling'],
+  race('Beastkin (Wolf)', true, 'Wolf beastkin: a wolf made humanoid; keen nose, sharp teeth, unsettling to others, and no magic.', { stats: 'Vigor +1; Acuity -1; Move +1', skills: ['Brawling', 'Survival', 'Perception'], traits: ['Mana-drained'], reactions: ['Unsettling'],
     abilities: ['Bite (Wolfkin)'] }),
   race('Beastkin (Cat)', true, 'Cat beastkin: a cat made humanoid; quick, quiet and clawed, but slight, and no magic.', { stats: 'Move +1; Initiative +1', skills: ['Brawling', 'Stealth', 'Athletics'], traits: ['Frail', 'Mana-drained'],
     abilities: ['Claws (Catkin)'] }),
 
   // ── creatures (not playable) ──
-  race('Goblin', false, 'Goblin: small, quick and sneaky; weak in a fair fight.', { stats: 'Body -1; Move +1; Appearance -20', skills: ['Stealth'] }),
+  race('Goblin', false, 'Goblin: small, quick and sneaky; weak in a fair fight.', { stats: 'Vigor -1; Move +1; Appearance -20', skills: ['Stealth'] }),
   beast('Wolf', 'Wolf: a fast pack hunter. No hands: no weapons or armor, does not speak.', { stats: 'Move +4; Initiative +2', skills: ['Brawling', 'Survival', 'Perception'],
     abilities: ['Bite (Wolf)'] }),
-  beast('Bear', 'Bear: huge and strong, thick-hided. No hands: no weapons or armor, does not speak.', { stats: 'Body +3; Mind -2; Health +4', skills: ['Brawling', 'Survival'], traits: ['Thick-skinned'],
+  beast('Bear', 'Bear: huge and strong, thick-hided. No hands: no weapons or armor, does not speak.', { stats: 'Vigor +3; Acuity -2; Health +4', skills: ['Brawling', 'Survival'], traits: ['Thick-skinned'],
     abilities: ['Claws (Bear)', 'Bite (Bear)'] }),
-  beast('Cat', 'Cat: small, silent and quick. No hands: no weapons or armor, does not speak.', { stats: 'Body -3; Move +3; Initiative +2', skills: ['Stealth', 'Athletics', 'Perception'], traits: ['Nimble'],
+  beast('Cat', 'Cat: small, silent and quick. No hands: no weapons or armor, does not speak.', { stats: 'Vigor -3; Move +3; Initiative +2', skills: ['Stealth', 'Athletics', 'Perception'], traits: ['Nimble'],
     abilities: ['Claws (Cat)'] }),
-  beast('Bird', 'Bird (crow, raven, hawk): tiny and flying, hard to hit. No hands: no weapons or armor.', { stats: 'Body -4; Move +10; Defense +15', skills: ['Perception'],
+  beast('Bird', 'Bird (crow, raven, hawk): tiny and flying, hard to hit. No hands: no weapons or armor.', { stats: 'Vigor -4; Move +10; Defense +15', skills: ['Perception'],
     abilities: ['Peck'] }),
-  beast('Rat', 'Rat (a giant one): small, sneaky, comes in swarms. No hands.', { stats: 'Body -3; Move +1', skills: ['Stealth', 'Brawling'],
+  beast('Rat', 'Rat (a giant one): small, sneaky, comes in swarms. No hands.', { stats: 'Vigor -3; Move +1', skills: ['Stealth', 'Brawling'],
     abilities: ['Bite (Rat)'] }),
-  beast('Snake', 'Snake: silent and venomous. No hands.', { stats: 'Body -2', skills: ['Stealth', 'Brawling'],
+  beast('Snake', 'Snake: silent and venomous. No hands.', { stats: 'Vigor -2', skills: ['Stealth', 'Brawling'],
     abilities: ['Venomous Bite (Snake)'] }),
-  beast('Spider', 'Giant spider: venomous, spins webs, climbs anywhere; no web holds it. No hands.', { stats: 'Body +1; Move +2', skills: ['Stealth', 'Athletics', 'Brawling'], traits: ['Web-walk'],
+  beast('Spider', 'Giant spider: venomous, spins webs, climbs anywhere; no web holds it. No hands.', { stats: 'Vigor +1; Move +2', skills: ['Stealth', 'Athletics', 'Brawling'], traits: ['Web-walk'],
     abilities: ['Venomous Bite (Spider)', 'Web'] }),
-  beast('Boar', 'Boar: stubborn and charging. No hands.', { stats: 'Body +1; Health +2', skills: ['Brawling', 'Survival'],
+  beast('Boar', 'Boar: stubborn and charging. No hands.', { stats: 'Vigor +1; Health +2', skills: ['Brawling', 'Survival'],
     abilities: ['Tusks'] }),
-  race('Ogre', false, 'Ogre: huge, brutish and dull; swings clubs and fists.', { stats: 'Body +4; Mind -2; Health +4; Appearance -20', skills: ['Axes and Maces', 'Brawling', 'Intimidation'], traits: ['Sluggish'],
+  race('Ogre', false, 'Ogre: huge, brutish and dull; swings clubs and fists.', { stats: 'Vigor +4; Acuity -2; Health +4; Appearance -20', skills: ['Axes and Maces', 'Brawling', 'Intimidation'], traits: ['Sluggish'],
     abilities: ['Slam (Ogre)'] }),
-  race('Troll', false, 'Troll: tall, clawed and regenerating; fire stops its healing.', { stats: 'Body +4; Mind -2; Health +3', skills: ['Brawling', 'Intimidation'], traits: ['Regenerating'],
+  race('Troll', false, 'Troll: tall, clawed and regenerating; fire stops its healing.', { stats: 'Vigor +4; Acuity -2; Health +3', skills: ['Brawling', 'Intimidation'], traits: ['Regenerating'],
     abilities: ['Claws (Troll)'] }),
-  race('Giant', false, 'Giant: as tall as a house; every blow throws people around.', { stats: 'Body +6; Mind -1; Health +6; LimbHealth +2', skills: ['Brawling', 'Intimidation', 'Throwing'], traits: ['Sluggish'],
+  race('Giant', false, 'Giant: as tall as a house; every blow throws people around.', { stats: 'Vigor +6; Acuity -1; Health +6; LimbHealth +2', skills: ['Brawling', 'Intimidation', 'Throwing'], traits: ['Sluggish'],
     abilities: ['Stomp'] }),
-  race('Demon', false, 'Demon: a fiend of fire and fear; holy power burns it.', { stats: 'Body +2; Personality +1; Health +2', effects: 'immune fire; no-condition Burning; weak holy', skills: ['Brawling', 'Intimidation', 'Deception'],
+  race('Demon', false, 'Demon: a fiend of fire and fear; holy power burns it.', { stats: 'Vigor +2; Guile +1; Health +2', effects: 'immune fire; no-condition Burning; weak holy', skills: ['Brawling', 'Intimidation', 'Deception'],
     abilities: ['Claws (Demon)'] }),
-  race('Ghost', false, 'Ghost: an immaterial dead spirit; weapons pass through it.', { stats: 'Body -2; Move +2', skills: ['Stealth', 'Intimidation'], traits: ['Immaterial', 'Undead'],
+  race('Ghost', false, 'Ghost: an immaterial dead spirit; weapons pass through it.', { stats: 'Vigor -2; Move +2', skills: ['Stealth', 'Intimidation'], traits: ['Immaterial', 'Undead'],
     abilities: ['Chilling Touch (Ghost)', 'Wail (Ghost)'] }),
-  race('Skeleton', false, 'Skeleton: animated bones; arrows and blades find little to hit. Losing its head does not stop it, and it can put lost bones back (Reattach).', { stats: 'Mind -2', effects: 'resist pierce; survive-sever: head', traits: ['Undead'], abilities: ['Reattach'] }),
-  race('Zombie', false, 'Zombie: a shambling animated corpse.', { stats: 'Mind -3; Health +2', traits: ['Undead', 'Sluggish'], skills: ['Brawling'],
+  race('Skeleton', false, 'Skeleton: animated bones; arrows and blades find little to hit. Losing its head does not stop it, and it can put lost bones back (Reattach).', { stats: 'Acuity -2', effects: 'resist pierce; survive-sever: head', traits: ['Undead'], abilities: ['Reattach'] }),
+  race('Zombie', false, 'Zombie: a shambling animated corpse.', { stats: 'Acuity -3; Health +2', traits: ['Undead', 'Sluggish'], skills: ['Brawling'],
     abilities: ['Bite (Zombie)'] }),
   race('Fire Elemental', false, 'Fire elemental: living flame; water and cold hurt it.', { stats: 'Move +2', traits: ['Flame-born', 'Construct'],
     abilities: ['Burning Touch'] }),
@@ -593,52 +606,52 @@ export const CORE_RACES = [
     abilities: ['Frost Touch', 'Ice Shard'] }),
   race('Water Elemental', false, 'Water elemental: a body of water; crushes, drowns and sweeps away. Lightning runs through it.', { stats: 'Move +1', effects: 'resist fire', traits: ['Construct'],
     abilities: ['Engulf', 'Water Jet', 'Crashing Wave'] }),
-  race('Earth Elemental', false, 'Earth elemental: living stone and soil; slow, heavy, and the earth itself grabs and poisons.', { stats: 'Body +3; Health +4', traits: ['Construct', 'Thick-skinned', 'Sluggish'],
+  race('Earth Elemental', false, 'Earth elemental: living stone and soil; slow, heavy, and the earth itself grabs and poisons.', { stats: 'Vigor +3; Health +4', traits: ['Construct', 'Thick-skinned', 'Sluggish'],
     abilities: ['Slam (Earth Elemental)', 'Grasping Earth', 'Spore Burst'] }),
   race('Lightning Elemental', false, 'Lightning elemental: living lightning; fast, and every touch stuns.', { stats: 'Move +4; Initiative +3', effects: 'immune shock; bloodless; immune poison',
     abilities: ['Shock Touch', 'Lightning Arc'] }),
-  race('Air Elemental', false, 'Air elemental: living wind, with no body to cut or pierce; it hits with force and throws people around.', { stats: 'Body -1; Move +6; Defense +10', effects: 'immune physical; bloodless; immune poison',
+  race('Air Elemental', false, 'Air elemental: living wind, with no body to cut or pierce; it hits with force and throws people around.', { stats: 'Vigor -1; Move +6; Defense +10', effects: 'immune physical; bloodless; immune poison',
     abilities: ['Gust', 'Whirlwind'] }),
-  race('Lamia', false, 'Lamia: a woman above, a great snake below; a beguiling sorceress with a venomous bite.', { stats: 'Mind +2; Personality +1; Appearance +20', skills: ['Persuasion', 'Deception', 'Stealth'], traits: [MAGIC_TRAIT],
+  race('Lamia', false, 'Lamia: a woman above, a great snake below; a beguiling sorceress with a venomous bite.', { stats: 'Acuity +2; Guile +1; Appearance +20', skills: ['Persuasion', 'Deception', 'Stealth'], traits: [MAGIC_TRAIT],
     abilities: ['Venomous Bite (Lamia)', 'Constrict'] }),
-  race('Harpy', false, 'Harpy: a winged woman with a bird\'s talons; quick-witted, cruel, and hard to catch.', { stats: 'Body -1; Mind +2; Move +6; Defense +5', skills: ['Perception', 'Intimidation'], traits: [MAGIC_TRAIT],
+  race('Harpy', false, 'Harpy: a winged woman with a bird\'s talons; quick-witted, cruel, and hard to catch.', { stats: 'Vigor -1; Acuity +2; Move +6; Defense +5', skills: ['Perception', 'Intimidation'], traits: [MAGIC_TRAIT],
     abilities: ['Talons', 'Shriek'] }),
-  race('Arachne', false, 'Arachne: a spider below, a human above; a cunning weaver of webs and spells; no web holds her.', { stats: 'Body +1; Mind +2; Move +1', skills: ['Stealth', 'Athletics'], traits: [MAGIC_TRAIT, 'Web-walk'],
+  race('Arachne', false, 'Arachne: a spider below, a human above; a cunning weaver of webs and spells; no web holds her.', { stats: 'Vigor +1; Acuity +2; Move +1', skills: ['Stealth', 'Athletics'], traits: [MAGIC_TRAIT, 'Web-walk'],
     abilities: ['Venomous Bite (Arachne)', 'Web'] }),
   // a dragon's mind is hard to sway (strong-mind: an ancient one more), and its fire spares its own side
-  beast('Dragon', 'Dragon: an ancient winged terror; breathes fire. Its mind is hard to sway, and its breath spares its own side.', { notAnimal: true, stats: 'Body +6; Mind +2; Personality +2; Health +10; LimbHealth +2; Defense +10; Move +5', effects: 'immune fire; no-condition Burning; no-condition Frightened; strong-mind 30; spare-allies', skills: ['Brawling', 'Intimidation', 'Perception', 'Lore'], traits: ['Awesome Beast'],
+  beast('Dragon', 'Dragon: an ancient winged terror; breathes fire. Its mind is hard to sway, and its breath spares its own side.', { notAnimal: true, stats: 'Vigor +6; Acuity +2; Guile +2; Health +10; LimbHealth +2; Defense +10; Move +5', effects: 'immune fire; no-condition Burning; no-condition Frightened; strong-mind 30; spare-allies', skills: ['Brawling', 'Intimidation', 'Perception', 'Lore'], traits: ['Awesome Beast'],
     abilities: ['Bite (Dragon)', 'Claws (Dragon)', 'Fire Breath'] }),
   // ── audit additions (CORE-RULES-2.md) ──
-  race('Fairy', false, 'Fairy: tiny, winged and fey; hard to hit, quick with primal magic, frail.', { stats: 'Body -4; Mind +2; Personality +1; Move +6; Defense +15; Appearance +20', skills: ['Primal Magic', 'Perception', 'Stealth'], traits: [MAGIC_TRAIT, 'Frail'],
+  race('Fairy', false, 'Fairy: tiny, winged and fey; hard to hit, quick with primal magic, frail.', { stats: 'Vigor -4; Acuity +2; Guile +1; Move +6; Defense +15; Appearance +20', skills: ['Primal Magic', 'Perception', 'Stealth'], traits: [MAGIC_TRAIT, 'Frail'],
     abilities: ['Mushroom Cloud', 'Sleep Mist', 'Purge'] }),
-  race('Celestial', false, 'Celestial: a being of the heavens; holy fire and healing, and necrotic power wounds it.', { stats: 'Body +2; Personality +3; Health +4; Appearance +20', effects: 'immune holy; weak necrotic; death-ward', skills: ['Holy Magic', 'Blades', 'Persuasion'], traits: [MAGIC_TRAIT, 'Iron Will'],
-    abilities: ['Holy Spark', 'Mend', 'Bless'] }),
+  race('Celestial', false, 'Celestial: a being of the heavens; holy fire and healing, and necrotic power wounds it.', { stats: 'Vigor +2; Guile +3; Health +4; Appearance +20', effects: 'immune holy; weak necrotic; death-ward', skills: ['Holy Magic', 'Blades', 'Persuasion'], traits: [MAGIC_TRAIT, 'Iron Will', 'Divinity'],
+    abilities: ['Holy Spark', 'Divine Heal', 'Bless'] }),
   // batch 14: the ascensions' race templates (a character keeps its own rows on top)
-  race('War God Incarnate', false, 'War god incarnate: the war god made flesh; no instant death takes it. Its wounds never heal back: a lost limb stays lost, even when it rises from death. Losing its head is the end: nothing ever brings it back.', { stats: 'Body +4; Personality +2; Health +10; LimbHealth +2', effects: 'no-regrow; final-sever: head', skills: ['Blades', 'Axes and Maces', 'Polearms', 'Intimidation'], traits: ['Deathless', 'Iron Will'] }),
-  race('Russian Doll', false, 'Russian doll: a painted doll come alive, hollow and lovely; it moves as if it weighs nothing.', { stats: 'Appearance +20', traits: ['Doll-body', 'Matryoshka'] }),
+  race('War God Incarnate', false, 'War god incarnate: the war god made flesh; no instant death takes it. Its wounds never heal back: a lost limb stays lost, even when it rises from death. Losing its head is the end: nothing ever brings it back.', { stats: 'Vigor +4; Guile +2; Health +10; LimbHealth +2', effects: 'no-regrow; final-sever: head', skills: ['Blades', 'Axes and Maces', 'Polearms', 'Intimidation'], traits: ['Deathless', 'Iron Will'] }),
+  race('Russian Doll', false, 'Russian doll: a painted silicone doll come alive, soft as skin, hollow and lovely; its silicone mends, so it heals like flesh. It moves as if it weighs nothing.', { stats: 'Appearance +20', traits: ['Doll-body', 'Matryoshka'] }),
   // The Last Supper's ascension: no limbs, no eyes, one gigantic mouth with hundreds of razor teeth (Combat Mode's maw
   // body: nothing to aim at but the maw). An old maw that ate its way through the centuries is an awesome beast: nothing
   // kills it outright while its health is above 30 (ancient-maw)
   race('Maw', false, 'Maw: no limbs, no eyes, only one gigantic mouth ringed with hundreds of razor teeth. Nothing but hunger.', { noArms: true, effects: 'body maw; ancient-maw 60 30',
     abilities: ['Bite (Maw)', 'Tongue'] }),
-  race('Spirit', false, 'Spirit: a primal celestial, a nature spirit of wood and beast; no body to cut, primal magic in its voice.', { stats: 'Mind +2; Personality +2; Move +3', effects: 'immune poison; weak necrotic', skills: ['Primal Magic', 'Perception'], traits: ['Immaterial', MAGIC_TRAIT],
+  race('Spirit', false, 'Spirit: a primal celestial, a nature spirit of wood and beast; no body to cut, primal magic in its voice.', { stats: 'Acuity +2; Guile +2; Move +3', effects: 'immune poison; weak necrotic', skills: ['Primal Magic', 'Perception'], traits: ['Immaterial', MAGIC_TRAIT],
     abilities: ['Toxic Dart', 'Purge', 'Summon Wolf'] }),
   // the hydra body (Combat Mode: heads that can be cut off, one bite each; it dies only when they are all gone)
-  race('Hydra', false, 'Hydra: a many-headed serpent; one bite for every head, and it dies only when the last head is cut off. No hands.', { noArms: true, stats: 'Body +4; Mind -2; Health +6; LimbHealth +1', effects: 'animal', skills: ['Brawling', 'Perception'], traits: ['Many Heads', 'Awesome Beast', 'Regenerating'],
+  race('Hydra', false, 'Hydra: a many-headed serpent; one bite for every head, and it dies only when the last head is cut off. No hands.', { noArms: true, stats: 'Vigor +4; Acuity -2; Health +6; LimbHealth +1', effects: 'animal', skills: ['Brawling', 'Perception'], traits: ['Many Heads', 'Awesome Beast', 'Regenerating'],
     abilities: ['Bite (Hydra)'] }),
-  race('Golem', false, 'Golem: a giant of animated stone; slow, heavy and very hard to hurt.', { stats: 'Body +5; Mind -3; Health +6; LimbHealth +2', effects: 'resist cut; resist pierce', traits: ['Construct', 'Sluggish'], skills: ['Brawling'],
+  race('Golem', false, 'Golem: a giant of animated stone; slow, heavy and very hard to hurt.', { stats: 'Vigor +5; Acuity -3; Health +6; LimbHealth +2', effects: 'resist cut; resist pierce', traits: ['Construct', 'Sluggish'], skills: ['Brawling'],
     abilities: ['Slam (Golem)'] }),
   // the pacifist's failed trial (Progression's part-golem milestone): the hold broke after 5 turns, half stone for good
-  race('Part-golem', false, 'Part-golem: half flesh, half stone; slow, club-handed and disfigured, left halfway for good.', { stats: 'Mind -2', traits: ['Sluggish', 'Part stone disfigurement', 'Clubbish hands'] }),
-  race('Lich', false, 'Lich: an undead sorcerer who cheated death; necrotic and cold magic, and holy power burns it. Losing its head does not stop it, and it can put lost limbs back (Reattach).', { stats: 'Mind +3; Personality +2; Health +2', effects: 'survive-sever: head', skills: ['Necrotic Magic', 'Cold Magic', 'Lore'], traits: ['Undead', MAGIC_TRAIT],
-    abilities: ['Life Drain', 'Dread', 'Frost Shard', 'Raise Dead', 'Reattach'] }),
-  race('Wraith', false, 'Wraith: a stronger ghost, a shade of hate; immaterial, a chilling touch, a wail, and Blight.', { stats: 'Mind +1; Personality +2; Move +2; Health +2', skills: ['Stealth', 'Intimidation', 'Necrotic Magic'], traits: ['Immaterial', 'Undead'],
+  race('Part-golem', false, 'Part-golem: half flesh, half stone; slow, club-handed and disfigured, left halfway for good.', { stats: 'Acuity -2', traits: ['Sluggish', 'Part stone disfigurement', 'Clubbish hands'] }),
+  race('Lich', false, 'Lich: an undead sorcerer who cheated death; necrotic and cold magic, and holy power burns it. Losing its head does not stop it, and it can put lost limbs back (Reattach).', { stats: 'Acuity +3; Guile +2; Health +2', effects: 'survive-sever: head', skills: [{ name: 'Necrotic Magic', level: 99 }, { name: 'Cold Magic', level: 99 }, { name: 'Lore', level: 99 }], traits: ['Undead', MAGIC_TRAIT],
+    abilities: ['Life Drain (Lich)', 'Dread (Lich)', 'Frost Shard', 'Raise Dead (Lich)', 'Reattach'] }),
+  race('Wraith', false, 'Wraith: a stronger ghost, a shade of hate; immaterial, a chilling touch, a wail, and Blight.', { stats: 'Acuity +1; Guile +2; Move +2; Health +2', skills: ['Stealth', 'Intimidation', 'Necrotic Magic'], traits: ['Immaterial', 'Undead'],
     abilities: ['Chilling Touch (Wraith)', 'Wail (Wraith)', 'Blight'] }),
   // ── third batch (CORE-RULES-2.md): what the new spells bring ──
-  race('Greater Lightning Elemental', false, 'Greater lightning elemental: a storm given a body; faster and deadlier than a lightning elemental, and every touch stuns.', { stats: 'Body +2; Move +5; Initiative +4; Health +6', effects: 'immune shock; bloodless; immune poison',
+  race('Greater Lightning Elemental', false, 'Greater lightning elemental: a storm given a body; faster and deadlier than a lightning elemental, and every touch stuns.', { stats: 'Vigor +2; Move +5; Initiative +4; Health +6', effects: 'immune shock; bloodless; immune poison',
     abilities: ['Storm Touch', 'Lightning Bolt (Greater Lightning Elemental)'] }),
   beast('Ice Wall', 'Ice wall: a block of ice one yard wide; nothing passes through it. It does not move or act.', { notAnimal: true, stats: 'Health = 15; Move = 0', effects: 'wall; immune cold; immune poison; bloodless' }),
-  beast('Living Tree', 'Living tree: an angry tree, rooted for good and solid (only the immaterial pass through it); it binds with its roots and slams with its branches, two attacks a turn. Fire hurts it.', { notAnimal: true, stats: 'Body +3; Health = 30; Move = 0', effects: 'solid; weak fire; extra-primary; bloodless', skills: ['Brawling'],
+  beast('Living Tree', 'Living tree: an angry tree, rooted for good and solid (only the immaterial pass through it); it binds with its roots and slams with its branches, two attacks a turn. Fire hurts it.', { notAnimal: true, stats: 'Vigor +3; Health = 30; Move = 0', effects: 'solid; weak fire; extra-primary; bloodless', skills: ['Brawling'],
     abilities: ['Root-bind', 'Branch-slam'] }),
 ];
 
@@ -654,7 +667,7 @@ const TRAIT_ABILITIES = [
   power('Shield Bash', 'Shield', { damage: '1d4', type: 'blunt', cost: 1, effects: 'minor-action; shield-bash; knockdown; push 1', notes: 'Knocks the target down and 1 yard back.' }),
   power('Command', '', { use: 'ranged', aim: 'ally', range: 20, cost: 2, effects: 'minor-action; command', notes: 'An ally gets an extra minor action on its next turn. Once a turn.' }),
   power('Disarm', '', { effects: 'with-weapon; disarm-strike', notes: 'A weapon roll against its Defense: no damage, the target drops its weapon (it resists with the weapon\'s skill).' }),
-  power('Distraction', 'Persuasion', { use: 'ranged', range: 10, hits: 'direct', effects: 'distract; mental', notes: 'The target loses its next turn (resisted with Mind; a strong mind, a dragon\'s, rarely falls for it).' }),
+  power('Distraction', 'Persuasion', { use: 'ranged', range: 10, hits: 'direct', effects: 'distract; mental', notes: 'The target loses its next turn (resisted with Acuity; a strong mind, a dragon\'s, rarely falls for it).' }),
   power('Eat Corpse', '', { range: 1, aim: 'any', effects: 'eat-corpse', notes: 'Eats from a fresh corpse within reach: 2d6 temporary Health.' }),
   power('Bite', 'Brawling', { damage: '1d3', type: 'pierce', effects: 'minor-action; venom-chance 25', notes: 'A festering bite: 25% chance to Poison.' }),
   power('Sermon', '', { aim: 'self', effects: 'burst-allies 4; heal 3d6; once-a-fight', notes: 'Its own side within 4 yards (itself too) heals 3d6 Health. Once a fight.' }),
@@ -662,8 +675,10 @@ const TRAIT_ABILITIES = [
   power('Transplant', '', { aim: 'ally', cost: 4, effects: 'transplant', notes: 'A fresh limb in place of an arm or leg another lost this round or the last. It is left with Numbness of that limb; never a second numb arm, or leg.' }),
   power('Feint', 'Deception', { cost: 2, effects: 'minor-action; feint', notes: "A Deception roll against the target's Defense: on a success it can't block, parry or dodge for a turn." }),
   power('Summon Patron', '', { aim: 'self', cost: 6, effects: 'summon Patron, 1, 5', notes: 'The patron (a Bestiary creature named Patron: rename it on the ability) fights for the summoner for 5 rounds.' }),
-  power('Maiden Song', '', { aim: 'self', effects: 'raise-fallen 4 0.25; regrow; once-a-week', notes: 'Every fallen ally within 4 yards (fresh or decayed body) lives again with a quarter of its Health; severed and crippled limbs grow back. Once a week.' }),
-  power('Shed Shell', '', { aim: 'self', effects: 'shed-shell', notes: 'Sheds its porcelain shell by choice: a smaller doll steps out at half Health, +10 Defense, every condition gone, and whole (lost and crippled limbs back). Only while it still has its shell.' }),
+  // a Holy spell every Celestial has (Divinity, the race's), never learned: no roll, once a day
+  { ...power('Maiden Song', 'Holy Magic', { kind: 'spell', aim: 'self', hits: 'auto', effects: 'raise-fallen 4 0.25; regrow; once-a-day', notes: 'Tier 3 holy spell, once a day (no Fatigue). Every fallen ally within 4 yards (fresh or decayed body) lives again with a quarter of its Health; severed and crippled limbs grow back.' }),
+    category: 'Holy Magic', color: SCHOOL_COLOR.Holy, noEarn: true },
+  power('Shed Shell', '', { aim: 'self', effects: 'shed-shell', notes: 'Sheds its silicone shell by choice: a smaller doll steps out at half Health, +10 Defense, every condition gone, and whole (lost and crippled limbs back). Only while it still has its shell.' }),
   // Spellsword's Channel <school> to weapon: spells, but never learned (only Spellsword gives them, each while its school is at 50)
   ...SPELLSWORD_SCHOOLS.map(x => ({ ...power(`Channel ${x} to weapon`, `${x} Magic`, { kind: 'spell', aim: 'self', hits: 'direct', cost: 2, effects: `minor-action; channel-${x.toLowerCase()}`,
     notes: `Tier 2 ${x.toLowerCase()} spell, 2 Fatigue. The weapon in hand does +1d6 ${x.toLowerCase()} on its melee hits for 3 turns.` }), requires: `skill: ${x} Magic >= 50`, category: `${x} Magic`, color: SCHOOL_COLOR[x], noEarn: true })),
@@ -672,7 +687,14 @@ const TRAIT_ABILITIES = [
  * The abilities races bring: natural attacks and innate powers. A name several races share with other numbers is
  * named after its race ("Bite (Wolf)", "Bite (Rat)").
  */
+// a race's own spells (never learned, no school level asked): the Celestial's Divine Heal, the Lich's cheaper
+// necromancy (Life Drain, Dread and Raise Dead at a lower Fatigue)
+const raceSpell = (name, school, tier, cost, o) => { const r = { ...spell(name, school, tier, cost, o), noEarn: true }; delete r.requires; return r; };
 const RACE_ABILITIES = [
+  raceSpell('Divine Heal', 'Holy', 1, 2, { range: 1, effects: 'heal 3d6; first-aid', notes: 'Heals the one touched for 3d6 and stops bleeding (not a severed limb).' }),
+  raceSpell('Life Drain (Lich)', 'Necrotic', 2, 2, { damage: '2d6', range: 15, effects: 'drain', notes: 'The caster heals by the damage done.' }),
+  raceSpell('Dread (Lich)', 'Necrotic', 2, 1, { aim: 'enemy', hits: 'direct', range: 15, effects: 'fear', notes: 'Frightened of the caster for 2 turns (resisted with Guile).' }),
+  raceSpell('Raise Dead (Lich)', 'Necrotic', 2, 4, { aim: 'any', hits: 'auto', range: 10, castTime: 1, effects: 'animate-corpse Zombie Skeleton', notes: 'A corpse rises and fights for the caster until it is killed: a fresh one as a Zombie, a decayed one as a Skeleton (Bestiary creatures). A destroyed corpse cannot rise; a corpse rises again once the one it became is killed.' }),
   beastkinWeapon('Bite (Wolfkin)', 'pierce'),
   beastkinWeapon('Claws (Catkin)', 'cut'),
   innate('Bite (Wolf)', 'Brawling', '1d6', 'pierce', { effects: 'knockdown', notes: 'Drags the one bitten to the ground.' }),
@@ -690,7 +712,7 @@ const RACE_ABILITIES = [
   innate('Stomp', 'Brawling', '2d6', 'blunt', { effects: 'knockdown; push 3', notes: 'Throws the target 3 yards and down.' }),
   innate('Claws (Demon)', 'Brawling', '1d8', 'cut', { effects: 'burn', notes: 'Burning claws set the one hit on fire.' }),
   innate('Chilling Touch (Ghost)', 'Brawling', '1d6', 'cold', { effects: 'chill', notes: 'A cold that numbs: Chilled.' }),
-  innate('Wail (Ghost)', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear', notes: 'Frightened for 2 turns (resisted with Personality).' }),
+  innate('Wail (Ghost)', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear', notes: 'Frightened for 2 turns (resisted with Guile).' }),
   reattach(),
   innate('Bite (Zombie)', 'Brawling', '1d4', 'pierce', { effects: 'rot', notes: 'A rotting bite: Rotting for 3 turns.' }),
   innate('Burning Touch', 'Brawling', '1d6', 'fire', { effects: 'burn', notes: 'Sets the one touched on fire.' }),
@@ -709,7 +731,7 @@ const RACE_ABILITIES = [
   innate('Venomous Bite (Lamia)', 'Brawling', '1d4', 'pierce', { effects: 'poison', notes: 'Poisoned for 3 turns.' }),
   innate('Constrict', 'Brawling', '1d6', 'blunt', { effects: 'grapple', notes: 'Coils around the target: Grappled.' }),
   innate('Talons', 'Brawling', '1d6', 'cut'),
-  innate('Shriek', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear', notes: 'Frightened for 2 turns (resisted with Personality).' }),
+  innate('Shriek', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear', notes: 'Frightened for 2 turns (resisted with Guile).' }),
   innate('Venomous Bite (Arachne)', 'Brawling', '1d6', 'pierce', { effects: 'poison', notes: 'Poisoned for 3 turns.' }),
   innate('Bite (Dragon)', 'Brawling', '2d6', 'pierce'),
   innate('Claws (Dragon)', 'Brawling', '1d8+2', 'cut'),
@@ -719,7 +741,7 @@ const RACE_ABILITIES = [
   innate('Bite (Hydra)', 'Brawling', '1d8', 'pierce'),
   innate('Slam (Golem)', 'Brawling', '1d10', 'blunt', { effects: 'knockdown', notes: 'A stone fist knocks the target down.' }),
   innate('Chilling Touch (Wraith)', 'Brawling', '1d8', 'cold', { effects: 'chill', notes: 'A cold that numbs: Chilled.' }),
-  innate('Wail (Wraith)', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear; mental', notes: 'Frightened for 2 turns (resisted with Personality).' }),
+  innate('Wail (Wraith)', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear; mental', notes: 'Frightened for 2 turns (resisted with Guile).' }),
   innate('Storm Touch', 'Brawling', '2d6', 'shock', { effects: 'stun', notes: 'The one touched loses its next primary action.' }),
   innate('Lightning Bolt (Greater Lightning Elemental)', 'Throwing', '2d6', 'shock', { use: 'ranged', range: 30, effects: 'armor-pierce 10', notes: 'Goes through armor.' }),
   innate('Root-bind', 'Brawling', '', '', { effects: 'bind; reach 7', notes: 'Roots burst up under someone up to 8 yards away: Rooted.' }),
@@ -729,11 +751,16 @@ const RACE_ABILITIES = [
  * The abilities of Combat Mode's Core creatures (its Bestiary): an older dragon's breath, in place of the Dragon race's
  * Fire Breath (the creature's build names it with `replaces`).
  */
-const breath = (age, dice, range, cost, blast, notes) => innate(`Fire Breath (${age})`, 'Brawling', dice, 'fire', { use: 'ranged', range, hits: 'direct', cost, anywhere: true, effects: `blast ${blast}; burn`, notes });
+// more: effects of its own (the Ancient Dragon's: whoever it kills is burned to a crisp, never brought back)
+const breath = (age, dice, range, cost, blast, notes, more = '') => innate(`Fire Breath (${age})`, 'Brawling', dice, 'fire', { use: 'ranged', range, hits: 'direct', cost, anywhere: true, effects: [`blast ${blast}; burn`, more].filter(Boolean).join('; '), notes });
 const CREATURE_ABILITIES = [
   breath('Young Dragon', '4d6', 20, 4, 4, 'A cone of flame (4 Fatigue).'),
   breath('Adult Dragon', '5d6', 25, 5, 5, 'A cone of flame (5 Fatigue).'),
-  breath('Ancient Dragon', '6d6', 30, 8, 5, 'A storm of flame (8 Fatigue).'),
+  breath('Ancient Dragon', '6d6', 30, 8, 5, 'A storm of flame (8 Fatigue). Whoever it kills is burned to a crisp: the body can never be raised or brought back.', 'corpse destroyed'),
 ];
-CORE_ABILITIES.push(...TRAIT_ABILITIES, ...RACE_ABILITIES, ...CREATURE_ABILITIES);
+// an item's ability rolled with a school (a wand, a scroll) has the school's outline like its spells
+const schoolColored = (a) => { const c = SCHOOL_COLOR[String(a.skill || '').replace(/ Magic$/, '')]; return c ? { ...a, color: c } : a; };
+CORE_ABILITIES.push(...TRAIT_ABILITIES, ...RACE_ABILITIES, ...CREATURE_ABILITIES, ...ITEM_ABILITIES.map(schoolColored));
+// the library's sections: a spell under its school, an item's use under Items, every other ability (a trait's, a race's) under Innate
+for (const a of CORE_ABILITIES) if (!a.category) a.category = 'Innate';
 

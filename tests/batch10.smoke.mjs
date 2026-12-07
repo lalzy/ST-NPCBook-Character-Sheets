@@ -30,8 +30,8 @@ const settingsOf = () => context.extensionSettings.NPC_Book_character_sheet;
 // ── lore (flavor text, never sent to the AI) and a trait's description (what it does, never its story note) ──
 const flavor = 'Hair stands on end when it walks by.';
 putLibraryEntry('traits', { ...library('traits').find(t => t.name === 'Tough'), lore: flavor });
-const data = { enabled: true, attrs: { Body: 8, Mind: 5, Personality: 5 }, traits: [{ name: 'Tough', effect: 'hard to hurt', effects: 'tough', lore: flavor, description: '+3 Health and +1 Limb Health.' }],
-  skills: [{ name: 'Blades', attr: 'Body', level: 30 }], abilities: [], equipment: [] };
+const data = { enabled: true, attrs: { Vigor: 8, Acuity: 5, Guile: 5 }, traits: [{ name: 'Tough', effect: 'hard to hurt', effects: 'tough', lore: flavor, description: '+3 Health and +1 Limb Health.' }],
+  skills: [{ name: 'Blades', attr: 'Vigor', level: 30 }], abilities: [], equipment: [] };
 const xml = toXml(normalizeSheet(data));
 ok(!xml.includes('Hair stands') && !xml.includes('+3 Health and'), 'neither lore nor description is in the XML sent to the AI');
 ok(xml.includes('hard to hurt'), 'the story note is');
@@ -61,7 +61,7 @@ tp.answer(1); await tick();
 
 // abilities and items have [+] Lore
 const aHost = $('<div>').appendTo(document.body);
-const aData = { enabled: true, attrs: { Body: 6, Mind: 6, Personality: 5 }, skills: [], traits: [], abilities: [{ name: 'Spark', kind: '', effects: '', lore: 'A blue crackle.' }], equipment: [{ name: 'Old ring', qty: 1, blocks: [] }] };
+const aData = { enabled: true, attrs: { Vigor: 6, Acuity: 6, Guile: 5 }, skills: [], traits: [], abilities: [{ name: 'Spark', kind: '', effects: '', lore: 'A blue crackle.' }], equipment: [{ name: 'Old ring', qty: 1, blocks: [] }] };
 renderSheet(aHost, aData, { prefix: '', key: 'user' }, { inventory: true });
 click(aHost.find('.gs-loretoggle')[0]); await tick();
 ok(aHost.find('.gs-ability .gs-cardsum').text().includes('A blue crackle.'), 'an ability: its lore on the closed card (toggle on)');
@@ -80,7 +80,7 @@ ok(aHost.find('textarea.gs-loref[data-list="equipment"]').length === 1, 'the ite
 window.NPCBookProgression = { isEnabled: () => true };
 ok(playmode(), 'Playmode is on by default with Progression on');
 const pHost = $('<div>').appendTo(document.body);
-const pData = { enabled: true, attrs: { Body: 6, Mind: 5, Personality: 5 }, skills: [], traits: [], abilities: [], equipment: [] };
+const pData = { enabled: true, attrs: { Vigor: 6, Acuity: 5, Guile: 5 }, skills: [], traits: [], abilities: [], equipment: [] };
 renderSheet(pHost, pData, { prefix: '', key: 'user' }, { inventory: true });
 ok(pHost.find('.gs-add[data-list="traits"]')[0].disabled && pHost.find('.gs-libadd[data-kind="traits"]')[0].disabled, 'no new or library traits by hand');
 ok(pHost.find('.gs-add[data-list="traits"]').hasClass('gs-pm-hide') && pHost.find('.gs-libadd[data-kind="traits"]').hasClass('gs-pm-hide'), 'batch 11: hidden, not greyed out');

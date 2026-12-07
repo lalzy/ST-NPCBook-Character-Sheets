@@ -93,14 +93,19 @@ export const GENERIC_RULES = {
         { name: 'Heavy armor', category: 'armor', blocks: [{ type: 'defense', kind: 'armor', value: 5, slots: 'torso, shoulders, arms, legs' }] },
         { name: 'Helmet', category: 'armor', blocks: [{ type: 'defense', kind: 'armor', value: 3, slots: 'head' }] },
         { name: 'Magic wand', category: 'wand', blocks: [
-            { type: 'ability', name: 'Firebolt', kind: 'spell', roll: 'fixed', level: '12', use: 'ranged', range: 30, damage: '2d fire', cost: 1, resource: 'charges:Charges' },
+            { type: 'ability', name: 'Firebolt', cost: 1, resource: 'charges:Charges' },
             { type: 'charges', name: 'Charges', left: 10, max: 10 },
         ] },
         { name: 'Healing potion', category: 'consumable', blocks: [
-            { type: 'ability', name: 'Drink', effects: 'heal 2d', aim: 'self', hits: 'auto', roll: 'fixed', level: '', cost: 1, resource: 'charges:Uses' },
+            { type: 'ability', name: 'Drink', cost: 1, resource: 'charges:Uses' },
             { type: 'charges', name: 'Uses', left: 1, max: 1 },
         ] },
         { name: 'Ring of power', category: 'valuable', blocks: [{ type: 'modifier', amount: 1, target: 'attr:SPI', when: 'equipped' }] },
     ],
     macros: [],
+    // the abilities the item presets use (an item's Ability block names one)
+    library: { abilities: [
+        { name: 'Firebolt', kind: 'spell', roll: 'fixed', level: '12', use: 'ranged', range: 30, damage: '2d fire' },
+        { name: 'Drink', effects: 'heal 2d', aim: 'self', hits: 'auto', roll: 'fixed', level: '' },
+    ] },
 };

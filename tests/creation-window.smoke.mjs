@@ -33,7 +33,7 @@ const p = popups.at(-1);
 ok(p.dlg.querySelector('.gs-budget') && /Available/.test(p.dlg.querySelector('.gs-budget').textContent), 'the window shows the budget: ' + p.dlg.querySelector('.gs-budget').textContent.replace(/\s+/g, ' ').trim());
 ok(!p.dlg.querySelector('.gs-enable-cb'), 'no Enable switch in the window');
 ok(p.dlg.querySelector('.gs-exchange'), 'Exchange button');
-// raise Body past the 0 attribute points: refused
+// raise Vigor past the 0 attribute points: refused
 const inc = p.dlg.querySelector('.gs-stepper[data-cls="attr"] .gs-inc');
 ok(inc.disabled, 'attribute + is off with no attribute points');
 // add a reaction modifier from the library: Ugly
@@ -53,11 +53,11 @@ ap.answer(1); await tick();
 click(p.dlg.querySelector('.gs-libadd[data-kind="traits"]')); await tick();
 const tp0 = popups.at(-1);
 const guardian = [...tp0.dlg.querySelectorAll('.gs-librow')].find(r => r.querySelector('b').textContent === 'Guardian');
-ok(guardian && guardian.classList.contains('gs-libunmet') && !guardian.querySelector('.gs-libpick-add'), 'Guardian (Body 8) is faded at Body 5, not offered');
+ok(guardian && guardian.classList.contains('gs-libunmet') && !guardian.querySelector('.gs-libpick-add'), 'Guardian (Vigor 8) is faded at Vigor 5, not offered');
 tp0.answer(1); await tick();
-// Mind 5 → 4 gives a point back, Body 5 → 6
-click(p.dlg.querySelector('.gs-stepper[data-cls="attr"][data-key="Mind"] .gs-dec'));
-click(p.dlg.querySelector('.gs-stepper[data-cls="attr"][data-key="Body"] .gs-inc'));
+// Acuity 5 → 4 gives a point back, Vigor 5 → 6
+click(p.dlg.querySelector('.gs-stepper[data-cls="attr"][data-key="Acuity"] .gs-dec'));
+click(p.dlg.querySelector('.gs-stepper[data-cls="attr"][data-key="Vigor"] .gs-inc'));
 // a creature's nature (non-earnable) is not offered, and typed by hand it is refused
 click(p.dlg.querySelector('.gs-libadd[data-kind="traits"]')); await tick();
 const tpn = popups.at(-1);
@@ -78,7 +78,7 @@ ok(/non-earnable/.test(msgs.at(-1)) && !$(p.dlg.querySelector('.gs-createhost'))
 const d0 = $(p.dlg.querySelector('.gs-createhost')).data('gsData');
 d0.traits = d0.traits.filter(t => String(t.name || '').trim());
 $(p.dlg.querySelector('.gs-createhost')).data('gsDraw')();
-// three traits from the library (Body 6 each): the third is refused (2 traits)
+// three traits from the library (Vigor 6 each): the third is refused (2 traits)
 for (const n of ['Tireless', 'Hardy', 'Fleet-footed']) {
   click(p.dlg.querySelector('.gs-libadd[data-kind="traits"]')); await tick();
   const tp = popups.at(-1);
@@ -92,7 +92,7 @@ ok(data.enabled === true && data.traits.length === 2 && data.reactions[0].name =
 ok(host.find('.gs-enable-cb').length === 1 && !host.find('.gs-budget:not([hidden])').length, 'the sheet itself: Enable switch, no budget line');
 // over budget in the sheet itself is allowed (no new-game mode on a sheet)
 click(host.find('.gs-stepper[data-cls="attr"] .gs-inc')[0]);
-ok(data.attrs.Body === 7, 'the sheet itself is edited freely (Body 6 → 7)');
+ok(data.attrs.Vigor === 7, 'the sheet itself is edited freely (Vigor 6 → 7)');
 // a made character switched off: just the Enable switch (no New character sheet)
 host.find('.gs-enable-cb').prop('checked', false)[0].dispatchEvent(new window.Event('change', { bubbles: true }));
 ok(!host.find('.gs-newchar').length && host.find('.gs-enable-cb').length === 1, 'made, switched off: Enable switch only');
@@ -118,7 +118,7 @@ ok(npcHost.find('.gs-newchar').length === 1, 'an NPC without a sheet: New charac
 // Progression on, Allow changing character sheets off: view only (rolls still work)
 window.NPCBookProgression = { isEnabled: () => true };
 const vHost = $('<div>').appendTo(document.body);
-const vData = { enabled: true, attrs: { Body: 6, Mind: 5, Personality: 5 }, skills: [{ name: 'Blades', attr: 'Body', level: 30 }] };
+const vData = { enabled: true, attrs: { Vigor: 6, Acuity: 5, Guile: 5 }, skills: [{ name: 'Blades', attr: 'Vigor', level: 30 }] };
 renderSheet(vHost, vData, { prefix: '', key: 'user' });
 ok(vHost.find('.gs-viewonly-note').length === 1, 'view-only note');
 ok(vHost.find('.gs-stepper[data-cls="attr"] .gs-inc')[0].disabled && vHost.find('.gs-f[data-field="name"]')[0].readOnly, 'steppers off, fields read-only');
@@ -130,7 +130,7 @@ ok(!vHost.find('.gs-viewonly-note').length && !vHost.find('.gs-stepper[data-cls=
 
 // outlines: a skill or ability with a color gets one in that color; traits green / red
 const cHost = $('<div>').appendTo(document.body);
-renderSheet(cHost, { enabled: true, skills: [{ name: 'Fire Magic', attr: 'Mind', level: 30, color: '#e53935' }, { name: 'Blades', attr: 'Body', level: 30 }],
+renderSheet(cHost, { enabled: true, skills: [{ name: 'Fire Magic', attr: 'Acuity', level: 30, color: '#e53935' }, { name: 'Blades', attr: 'Vigor', level: 30 }],
   traits: [{ name: 'Tough' }, { name: 'Frail', kind: 'negative' }] }, { prefix: '', key: 'user' });
 const fire = cHost.find('.gs-skillrow')[0];
 ok(fire.classList.contains('gs-outlined') && fire.getAttribute('style').includes('#e53935'), 'Fire Magic: outlined red');
@@ -138,7 +138,7 @@ ok(!cHost.find('.gs-skillrow')[1].classList.contains('gs-outlined'), 'Blades: no
 ok(cHost.find('.gs-trait-positive').length === 1 && cHost.find('.gs-trait-negative').length === 1, 'traits: positive and negative outlines');
 // [+] Color on an open ability and on a skill
 const { openRows } = await import(`${S}/src/ui/sheet/cards.js`);
-const abData = { enabled: true, abilities: [{ name: 'Zap', kind: 'spell' }], skills: [{ name: 'Lore', attr: 'Mind', level: 30 }] };
+const abData = { enabled: true, abilities: [{ name: 'Zap', kind: 'spell' }], skills: [{ name: 'Lore', attr: 'Acuity', level: 30 }] };
 openRows.add(abData.abilities[0]); openRows.add(abData.skills[0]);
 const aHost = $('<div>').appendTo(document.body);
 renderSheet(aHost, abData, { prefix: '', key: 'user' });

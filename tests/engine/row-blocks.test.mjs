@@ -8,10 +8,10 @@ import { resetLibraries } from '../setup-st.mjs';
 import { statParts, statText } from '../../src/ui/sheet/rowBlocks.js';
 
 test('stat blocks: text to parts and back', () => {
-    const parts = statParts('Body +3; Health -1');
-    assert.deepEqual(parts.map(p => [p.label, p.amount]), [['Body', 3], ['Health', -1]]);
-    assert.equal(statText(parts), 'Body +3; Health -1');
-    assert.equal(statText([{ label: 'Mind', amount: -0 }]), 'Mind -0');
+    const parts = statParts('Vigor +3; Health -1');
+    assert.deepEqual(parts.map(p => [p.label, p.amount]), [['Vigor', 3], ['Health', -1]]);
+    assert.equal(statText(parts), 'Vigor +3; Health -1');
+    assert.equal(statText([{ label: 'Acuity', amount: -0 }]), 'Acuity -0');
 });
 
 

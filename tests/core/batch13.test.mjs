@@ -12,18 +12,18 @@ test('creatureSheet: a bare race is the race only, like a fresh character (nothi
     setup();
     const s = creatureSheet({ race: 'Dragon' });
     assert.deepEqual(s, raceSheet('Dragon'));
-    assert.deepEqual(s.attrs, { Body: 5, Mind: 5, Personality: 5 });
+    assert.deepEqual(s.attrs, { Vigor: 5, Acuity: 5, Guile: 5 });
     assert.equal(creatureSheet({ race: 'Nobody' }), null);
 });
 
 test('creatureSheet: level, attributes, skills, library traits / abilities / items, and what it holds and wears', () => {
     setup();
-    const s = creatureSheet({ race: 'Human', level: 5, attrs: { Body: 7, Personality: 7 }, skills: { Blades: 55, Shield: 40 }, traits: ['Tough', 'Battle Cry'],
+    const s = creatureSheet({ race: 'Human', level: 5, attrs: { Vigor: 7, Guile: 7 }, skills: { Blades: 55, Shield: 40 }, traits: ['Tough', 'Battle Cry'],
         items: ['Arming sword', 'Round shield', 'Brigandine', { name: 'Arrows', qty: 12 }], held: { primary: 'Arming sword', off: 'Round shield' } });
     assert.equal(s.level, 5);
-    assert.equal(s.attrs.Body, 7);
+    assert.equal(s.attrs.Vigor, 7);
     assert.equal(s.skills.find(x => x.name === 'Blades').level, 55);
-    assert.equal(s.skills.find(x => x.name === 'Blades').attr, 'Body', 'the library skill');
+    assert.equal(s.skills.find(x => x.name === 'Blades').attr, 'Vigor', 'the library skill');
     assert.equal(s.traits.find(x => x.name === 'Tough').stats, libraryEntry('traits', 'Tough').stats);
     assert.equal(s.equipment.find(x => x.name === 'Arrows').qty, 12);
     assert.deepEqual([heldOf(s).primary, heldOf(s).off], ['Arming sword', 'Round shield']);

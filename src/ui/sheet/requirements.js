@@ -1,5 +1,5 @@
 // Requirement blocks of a skill, trait or ability row: [+] Required skill / attribute / trait / ability, any number of
-// each (e.g. Expert Climber: Body 3, Climbing 40, Juggling 30). Stored as the row's `requires` text (engine/requires.js),
+// each (e.g. Expert Climber: Vigor 3, Climbing 40, Juggling 30). Stored as the row's `requires` text (engine/requires.js),
 // which Sheet API canAcquire checks (a progression extension asks it before a level-up offers the entry).
 // Every choice is picked from a list (the rules' attributes, the sheet's and the libraries' skills, traits, abilities).
 import { attrKeys, secondaryList, statLabel, parseRequires, requiresText } from '../../engine/index.js';

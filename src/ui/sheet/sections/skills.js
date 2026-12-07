@@ -3,7 +3,7 @@ import { esc } from '../../../utils/html.js';
 import { emptyRow, skillRollCell, skillStepper } from '../widgets.js';
 import { reqBlocks } from '../requirements.js';
 import { effectNamesDatalist } from '../effectBlocks.js';
-import { isLibraryDraft } from '../../library.js';
+import { isLibraryDraft, opensAll } from '../../library.js';
 import { rowBlocks } from '../rowBlocks.js';
 import { isOpen, cardToggle, libSaveBtn, outline, delBtn } from '../cards.js';
 import { skillBaseOn } from '../mutations.js';
@@ -36,7 +36,7 @@ const skillRow = (data, raw, lib) => (s, i) => {
                     ? `<input class="text_pole gs-f gs-num" type="number" data-list="skills" data-field="level" value="${esc(s.fromPoints ? (s.level ?? '') : (raw[i]?.level ?? s.level ?? ''))}" title="${s.fromPoints ? 'Level from the points' : 'Level'}"${raceMin(data, raw[i])}${s.fromPoints ? ' disabled' : ''}>`
                     : skillStepper(i, 'level', raw[i]?.level ?? s.level ?? '', ` title="Level"${raceMin(data, raw[i])}`)}
                 <span class="gs-level" data-calc="skill-${i}">${skillRollCell(s)}</span>
-                <span class="gs-itembtns">${lib ? '' : libSaveBtn('skills', raw[i])}${delBtn('skills', raw[i])}</span>
+                <span class="gs-itembtns">${isLibraryDraft(data) ? '' : libSaveBtn('skills', raw[i])}${delBtn('skills', raw[i])}</span>
               </div>
               ${!open && showLore() ? loreLine(raw[i]) : ''}
               ${open ? `<div class="gs-row"><input class="text_pole gs-f gs-effect" data-list="skills" data-field="effect" value="${esc(raw[i]?.effect || '')}" placeholder="Notes (sent to the AI)"></div>
@@ -49,7 +49,7 @@ export const skills = (data, c) => `
           <section>
             <h5>Skills</h5>
             <div class="gs-row gs-skill${skillsUsePoints() ? ` gs-skill-pts${rules().skillDifficulties.length ? ' gs-skill-diff' : ''}` : ''} gs-hdr"><span class="gs-hdrname">Name</span><span>Attr</span>${skillsUsePoints() ? `<span>Pts</span>${rules().skillDifficulties.length ? '<span>Diff</span>' : ''}` : ''}<span>Level</span><span></span><span></span></div>
-            ${c.skills.map(skillRow(data, data.skills || [], isLibraryDraft(data))).join('') || emptyRow('No skills.')}
+            ${c.skills.map(skillRow(data, data.skills || [], opensAll(data))).join('') || emptyRow('No skills.')}
             ${effectNamesDatalist()}
             <button class="menu_button gs-add" data-list="skills" title="A new skill, made here">+ Create skill</button>
             ${isLibraryDraft(data) ? '' : '<button class="menu_button gs-libadd" data-kind="skills" title="Pick from the skills library">+ Skill</button>'}

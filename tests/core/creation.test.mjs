@@ -6,21 +6,21 @@ import { CORE_RULES } from '../../src/core/core.js';
 import { CORE_SKILLS, CORE_ABILITIES } from '../../src/library/core.js';
 
 const sk = (name, attr, level) => ({ name, attr, level });
-const sheet = (o = {}) => ({ enabled: true, attrs: { Body: 5, Mind: 5, Personality: 5 }, skills: [], traits: [], abilities: [], reactions: [], ...o });
+const sheet = (o = {}) => ({ enabled: true, attrs: { Vigor: 5, Acuity: 5, Guile: 5 }, skills: [], traits: [], abilities: [], reactions: [], ...o });
 
 const soldier = () => sheet({
-    attrs: { Body: 7, Mind: 4, Personality: 4 },
-    skills: [sk('Blades', 'Body', 19), sk('First Aid', 'Mind', 19)],
+    attrs: { Vigor: 7, Acuity: 4, Guile: 4 },
+    skills: [sk('Blades', 'Vigor', 19), sk('First Aid', 'Acuity', 19)],
     traits: [{ name: 'Alert' }, { name: 'Combat Reflexes' }],
 });
 const fireMage = () => sheet({
-    attrs: { Body: 4, Mind: 6, Personality: 4 },
-    skills: [sk('Fire Magic', 'Mind', 20), sk('Lore', 'Mind', 18)],
+    attrs: { Vigor: 4, Acuity: 6, Guile: 4 },
+    skills: [sk('Fire Magic', 'Acuity', 20), sk('Lore', 'Acuity', 18)],
     traits: [{ name: 'Magic Capacity' }],
     abilities: [{ name: 'Firebolt', kind: 'spell' }],
 });
 
-test('Core rules: a level-1 character starts with Body/Mind/Personality 5, 30 skill points, 2 traits, 0 abilities', () => {
+test('Core rules: a level-1 character starts with Vigor/Acuity/Guile 5, 30 skill points, 2 traits, 0 abilities', () => {
     setRules(CORE_RULES);
     const c = rules().creation;
     assert.equal(rules().attrBase, 5);
@@ -59,9 +59,9 @@ test('what a sheet spends: new skill 1 point at 5, +1 per level; attributes abov
     setRules(CORE_RULES);
     assert.deepEqual(creationNeeds(soldier()), { attributes: 0, skills: 30, traits: 2, abilities: 0, reaction: 0 });
     assert.deepEqual(creationNeeds(fireMage()), { attributes: -1, skills: 30, traits: 1, abilities: 1, reaction: 0 });
-    assert.equal(creationNeeds(sheet({ skills: [sk('Blades', 'Body', 50)] })).skills, 46);
-    assert.equal(creationNeeds(sheet({ skills: [sk('Blades', 'Body', 6)] })).skills, 2);
-    assert.equal(creationNeeds(sheet({ skills: [sk('Blades', 'Body', 19), sk('First Aid', 'Mind', 19)] })).skills, 30, 'Blades 19 + First Aid 19 = 30 skill points');
+    assert.equal(creationNeeds(sheet({ skills: [sk('Blades', 'Vigor', 50)] })).skills, 46);
+    assert.equal(creationNeeds(sheet({ skills: [sk('Blades', 'Vigor', 6)] })).skills, 2);
+    assert.equal(creationNeeds(sheet({ skills: [sk('Blades', 'Vigor', 19), sk('First Aid', 'Acuity', 19)] })).skills, 30, 'Blades 19 + First Aid 19 = 30 skill points');
     assert.equal(creationNeeds(sheet({ traits: [{ name: 'Frail', kind: 'negative' }, { name: 'Tough' }] })).traits, 0, 'a negative trait pays for a positive one (Core: negativeTraitGain 1)');
     // Core: a reaction modifier is paid in skill points, per modifier (however big): positive 5, negative 5 back
     assert.deepEqual(creationNeeds(sheet({ reactions: [{ name: 'Charming', groups: [{ who: 'everyone', mod: 10 }, { who: 'attracted', mod: 10 }] }] })), { attributes: 0, skills: 5, traits: 0, abilities: 0, reaction: 0 });
@@ -77,10 +77,10 @@ test('strict: every pool on its own; the soldier and the fire-mage fit once thei
     const s = soldier();
     let r = checkCreation(s);
     assert.equal(r.fits, true, r.reason);
-    assert.deepEqual([r.left.attributes, r.left.skills], [0, 0], 'Body 7 / Mind 4 / Personality 4, Blades 19 + First Aid 19: nothing left');
-    s.attrs.Body = 8;
+    assert.deepEqual([r.left.attributes, r.left.skills], [0, 0], 'Vigor 7 / Acuity 4 / Guile 4, Blades 19 + First Aid 19: nothing left');
+    s.attrs.Vigor = 8;
     r = checkCreation(s);
-    assert.equal(r.fits, false, 'Body 8 needs an attribute point: no exchange is made on its own');
+    assert.equal(r.fits, false, 'Vigor 8 needs an attribute point: no exchange is made on its own');
     assert.match(r.reason, /Attribute points -1/);
     const m = fireMage();
     assert.equal(checkCreation(m).fits, false, 'Firebolt needs an ability pick');
@@ -93,14 +93,14 @@ test('strict: every pool on its own; the soldier and the fire-mage fit once thei
 test('strict: 0 attribute points = no raise; lowering one gives a point to spend; 30 skill points = 30', () => {
     setRules(CORE_RULES);
     const fresh = sheet();
-    assert.equal(creationAllows(fresh, sheet({ attrs: { Body: 6, Mind: 5, Personality: 5 } })).allowed, false, 'no attribute points');
-    const lowered = sheet({ attrs: { Body: 5, Mind: 5, Personality: 4 } });
+    assert.equal(creationAllows(fresh, sheet({ attrs: { Vigor: 6, Acuity: 5, Guile: 5 } })).allowed, false, 'no attribute points');
+    const lowered = sheet({ attrs: { Vigor: 5, Acuity: 5, Guile: 4 } });
     assert.equal(checkCreation(lowered).left.attributes, 1, 'shows 1/0: one point gained');
-    assert.equal(creationAllows(lowered, sheet({ attrs: { Body: 6, Mind: 5, Personality: 4 } })).allowed, true);
-    const twelve = sheet({ skills: [sk('Blades', 'Body', 30), sk('Lore', 'Mind', 8)] }); // 26 + 4
+    assert.equal(creationAllows(lowered, sheet({ attrs: { Vigor: 6, Acuity: 5, Guile: 4 } })).allowed, true);
+    const twelve = sheet({ skills: [sk('Blades', 'Vigor', 30), sk('Lore', 'Acuity', 8)] }); // 26 + 4
     assert.equal(checkCreation(twelve).fits, true);
     assert.equal(checkCreation(twelve).left.skills, 0);
-    const thirteen = sheet({ skills: [sk('Blades', 'Body', 30), sk('Lore', 'Mind', 9)] });
+    const thirteen = sheet({ skills: [sk('Blades', 'Vigor', 30), sk('Lore', 'Acuity', 9)] });
     assert.equal(creationAllows(twelve, thirteen).allowed, false, 'unused traits are not turned into skill points by themselves');
     assert.match(creationAllows(twelve, thirteen).reason, /Skill points -1/);
     assert.equal(checkCreation(sheet({ traits: [{ name: 'A' }, { name: 'B' }, { name: 'C' }] })).fits, false, 'a third trait needs an exchange');
@@ -117,19 +117,19 @@ test('strict: 0 attribute points = no raise; lowering one gives a point to spend
     assert.equal(creationAllows(two, three).allowed, false);
 });
 
-test('no attribute maximum: Body 13 / Mind 1 / Personality 1 is a legal level-1 character', () => {
+test('no attribute maximum: Vigor 13 / Acuity 1 / Guile 1 is a legal level-1 character', () => {
     setRules(CORE_RULES);
-    assert.equal(checkCreation(sheet({ attrs: { Body: 13, Mind: 1, Personality: 1 } })).fits, true);
+    assert.equal(checkCreation(sheet({ attrs: { Vigor: 13, Acuity: 1, Guile: 1 } })).fits, true);
 });
 
 test('exchanges: made from what is available, undone only while their points are unspent', () => {
     setRules(CORE_RULES);
     const s = sheet();
     assert.match(trade(s, 'attributes>skills', 1).reason, /Needs 1 Attribute points: 0 available/);
-    s.attrs.Mind = 4;
+    s.attrs.Acuity = 4;
     assert.equal(trade(s, 'attributes>skills', 1).ok, true);
     assert.equal(checkCreation(s).left.skills, 35);
-    s.skills = [sk('Blades', 'Body', 36)]; // 1 + 31 = 32 points
+    s.skills = [sk('Blades', 'Vigor', 36)]; // 1 + 31 = 32 points
     assert.equal(checkCreation(s).fits, true);
     assert.match(trade(s, 'attributes>skills', -1).reason, /only 3 available/);
     s.skills = [];
@@ -141,9 +141,9 @@ test('exchanges: made from what is available, undone only while their points are
 
 test('a character over the budget (after level-ups) can still lower things, not raise', () => {
     setRules(CORE_RULES);
-    const leveled = sheet({ skills: [sk('Blades', 'Body', 99), sk('Lore', 'Mind', 99)] });
-    assert.equal(creationAllows(leveled, { ...leveled, skills: [sk('Blades', 'Body', 99)] }).allowed, true);
-    assert.equal(creationAllows(leveled, { ...leveled, skills: [...leveled.skills, sk('Bows', 'Body', 20)] }).allowed, false);
+    const leveled = sheet({ skills: [sk('Blades', 'Vigor', 99), sk('Lore', 'Acuity', 99)] });
+    assert.equal(creationAllows(leveled, { ...leveled, skills: [sk('Blades', 'Vigor', 99)] }).allowed, true);
+    assert.equal(creationAllows(leveled, { ...leveled, skills: [...leveled.skills, sk('Bows', 'Vigor', 20)] }).allowed, false);
 });
 
 test('rules without a creation budget: nothing to check; a template can set its own', () => {
@@ -169,8 +169,8 @@ test('prerequisites: Fire Magic without Magic Capacity says what is missing', ()
     assert.deepEqual(miss.map(m => m.need), ['the trait Magic Capacity']);
     assert.deepEqual(unmetRequires(sheet({ traits: [{ name: 'Magic Capacity' }] }), fire.requires), []);
     const ward = CORE_ABILITIES.find(a => a.name === 'Fire Ward');
-    assert.deepEqual(unmetRequires(sheet({ skills: [sk('Fire Magic', 'Mind', 25)] }), ward.requires).map(m => m.need), ['the skill Fire Magic at 50 or more (now 25)']);
-    assert.deepEqual(unmetRequires(sheet(), 'Body >= 6; trait: Tough').map(m => m.need), ['Body at 6 or more (now 5)', 'the trait Tough']);
+    assert.deepEqual(unmetRequires(sheet({ skills: [sk('Fire Magic', 'Acuity', 25)] }), ward.requires).map(m => m.need), ['the skill Fire Magic at 50 or more (now 25)']);
+    assert.deepEqual(unmetRequires(sheet(), 'Vigor >= 6; trait: Tough').map(m => m.need), ['Vigor at 6 or more (now 5)', 'the trait Tough']);
 });
 
 test('picking on a sheet: a skill whose prerequisite is missing is refused with a popup', async () => {

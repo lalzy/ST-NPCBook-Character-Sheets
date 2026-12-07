@@ -12,7 +12,7 @@ const POINT_RULES = {
     skillCosts: [{ pts: 1, level: 0 }, { pts: 2, level: 1 }, { pts: 4, level: 2 }], skillCostEach: { pts: 4, level: 1 },
     skillDifficulties: [{ name: 'E', base: 0 }, { name: 'H', base: -2 }],
 };
-const base = () => ({ enabled: true, attrs: { Body: 5, Mind: 5, Personality: 5 } });
+const base = () => ({ enabled: true, attrs: { Vigor: 5, Acuity: 5, Guile: 5 } });
 
 
 
@@ -20,7 +20,7 @@ const base = () => ({ enabled: true, attrs: { Body: 5, Mind: 5, Personality: 5 }
 
 // ── the API over a fake NPC Book ──
 function fakeNpcBook(EXT_ID) {
-    const store = { persona: { enabled: true, attrs: { Body: 5, Mind: 5, Personality: 5 } }, user: null, inst: {}, tpl: { orc: { enabled: true, attrs: { Body: 7, Mind: 3, Personality: 3 } } } };
+    const store = { persona: { enabled: true, attrs: { Vigor: 5, Acuity: 5, Guile: 5 } }, user: null, inst: {}, tpl: { orc: { enabled: true, attrs: { Vigor: 7, Acuity: 3, Guile: 3 } } } };
     const c = (o) => JSON.parse(JSON.stringify(o ?? null));
     return {
         store,

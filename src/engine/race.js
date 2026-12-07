@@ -1,6 +1,6 @@
 // Races: a race (an entry of the races library) is what a character is born with. Picked in the New character window
 // (only there: afterwards it is locked) and then fixed on the sheet:
-//   its own trait row, named after the race: the race's always-on stat changes (stats: "Mind +1; Appearance +20") and
+//   its own trait row, named after the race: the race's always-on stat changes (stats: "Acuity +1; Appearance +20") and
 //     effects (Combat Mode effects: "resist poison"), with its notes
 //   the traits, skills and abilities it brings (traits: ["Frail"], skills: ["Bows"], abilities: natural attacks such as
 //     a bear's claws or a spider's web). Each is a library entry's name, or a whole row written in the race
@@ -38,11 +38,15 @@ function ownTrait(race) {
     return { name, effect: str(race.effect), kind: '', stats: str(race.stats), effects: str(race.effects), noEarn: true, race: name };
 }
 
-/** One entry of a race's traits / skills / abilities: a library entry by name (a bare row when there is none), or a row. */
+/**
+ * One entry of a race's traits / skills / abilities: a library entry by name (a bare row when there is none), or a row.
+ * A skill may be `{ name, level }`: the library's skill, starting at that level for the race (a Lich's Necrotic Magic 99).
+ */
 function rowOf(kind, x, name) {
-    const row = typeof x === 'string' ? (libraryEntry(kind, x) || { name: str(x) }) : copy(x || {});
+    const lib = (n) => libraryEntry(kind, n) || { name: str(n) };
+    const row = typeof x === 'string' ? lib(x) : kind === 'skills' ? { ...copy(lib(x?.name)), ...copy(x || {}) } : copy(x || {});
     delete row.auto;
-    if (kind === 'skills') { row.level = ''; row.points = ''; }
+    if (kind === 'skills') { row.level = typeof x === 'object' && str(x?.level) !== '' ? Number(x.level) : ''; row.points = ''; }
     return { ...row, race: name };
 }
 
@@ -80,12 +84,18 @@ export function setRace(sheet, name, { keepSkills = false } = {}) {
         for (const row of rows[kind]) {
             const i = had.findIndex(r => lc(r?.name) === lc(row.name));
             if (i < 0) continue;
-            if (kind === 'skills') { row.level = had[i].level ?? ''; row.points = had[i].points ?? ''; if (had[i].diff) row.diff = had[i].diff; }
+            // a skill it had keeps its level, or the race's own starting level when that is higher
+            if (kind === 'skills') {
+                const raceLv = str(row.level) !== '' ? Number(row.level) : null;
+                if (raceLv !== null && !(Number(had[i].level) >= raceLv)) row.points = '';
+                else { row.level = had[i].level ?? ''; row.points = had[i].points ?? ''; }
+                if (had[i].diff) row.diff = had[i].diff;
+            }
             had.splice(i, 1);
         }
         sheet[kind] = [...rows[kind], ...had];
     }
-    // a race's new skill starts at the rules' baseline (Core: 5), like any newly learned skill
+    // a race's new skill starts at the rules' baseline (Core: 5), like any newly learned skill, unless the race gives it a level
     const attrVal = compute(sheet).attrVal;
     for (const sk of sheet.skills) {
         if (!isRaceRow(sk) || str(sk.level) !== '' || str(sk.points) !== '') continue;

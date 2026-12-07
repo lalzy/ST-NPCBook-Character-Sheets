@@ -8,40 +8,40 @@ import { resetLibraries } from '../setup-st.mjs';
 
 const fresh = () => { setRules(CORE_RULES); resetLibraries(); seedCoreLibraries(); };
 const as = (race) => {
-    const sh = normalizeSheet({ enabled: true, attrs: { Body: 5, Mind: 5, Personality: 5 } });
+    const sh = normalizeSheet({ enabled: true, attrs: { Vigor: 5, Acuity: 5, Guile: 5 } });
     setRace(sh, race);
     return { sh, c: compute(sh) };
 };
 const names = (rows) => rows.map(r => r.name);
-// a 5/5/5 Human: Health 5 + Body = 10, Limb Health Health / 3 = 3, Initiative Body + Mind = 10, Move 5, Appearance 0
+// a 5/5/5 Human: Health 5 + Vigor = 10, Limb Health Health / 3 = 3, Initiative Vigor + Acuity = 10, Move 5, Appearance 0
 const HUMAN = { Health: 10, LimbHealth: 3, Fatigue: 15, Initiative: 10, Move: 5, Appearance: 0 };
 
 test('Human: no positives, no negatives', () => {
     fresh();
     const { sh, c } = as('Human');
-    assert.deepEqual(c.attrs, { Body: 5, Mind: 5, Personality: 5 });
+    assert.deepEqual(c.attrs, { Vigor: 5, Acuity: 5, Guile: 5 });
     assert.deepEqual(c.values, HUMAN);
     assert.deepEqual([sh.traits, sh.skills, sh.abilities], [[], [], []]);
     resetLibraries();
 });
 
-test('Elf: +1 Mind, +20 Appearance, Bows; Frail (-2 Health, -1 Limb Health)', () => {
+test('Elf: +1 Acuity, +20 Appearance, Bows; Frail (-2 Health, -1 Limb Health)', () => {
     fresh();
     const { sh, c } = as('Elf');
-    assert.deepEqual(c.attrs, { Body: 5, Mind: 6, Personality: 5 });
+    assert.deepEqual(c.attrs, { Vigor: 5, Acuity: 6, Guile: 5 });
     assert.equal(c.values.Appearance, 20);
     assert.equal(c.values.Health, HUMAN.Health - 2);
     assert.equal(c.values.LimbHealth, Math.floor(8 / 3) - 1);
-    assert.equal(c.values.Initiative, 11, 'Body + Mind with Mind 6');
+    assert.equal(c.values.Initiative, 11, 'Vigor + Acuity with Acuity 6');
     assert.deepEqual(names(sh.traits), ['Elf', 'Frail']);
     assert.deepEqual(names(sh.skills), ['Bows']);
     resetLibraries();
 });
 
-test('Dwarf: resist poison, +1 Body, -1 Personality, +1 Limb Health, Axes and Maces; Sluggish (-2 Initiative, -1 Move)', () => {
+test('Dwarf: resist poison, +1 Vigor, -1 Guile, +1 Limb Health, Axes and Maces; Sluggish (-2 Initiative, -1 Move)', () => {
     fresh();
     const { sh, c } = as('Dwarf');
-    assert.deepEqual(c.attrs, { Body: 6, Mind: 5, Personality: 4 });
+    assert.deepEqual(c.attrs, { Vigor: 6, Acuity: 5, Guile: 4 });
     assert.equal(c.values.Health, 11);
     assert.equal(c.values.LimbHealth, Math.floor(11 / 3) + 1);
     assert.equal(c.values.Initiative, 6 + 5 - 2);
@@ -52,10 +52,10 @@ test('Dwarf: resist poison, +1 Body, -1 Personality, +1 Limb Health, Axes and Ma
     resetLibraries();
 });
 
-test('Orc: Body +2, Mind -1, Personality -1, Health +6, Intimidation; Berserker; Unsettling (reaction modifier -10)', () => {
+test('Orc: Vigor +2, Acuity -1, Guile -1, Health +6, Intimidation; Berserker; Unsettling (reaction modifier -10)', () => {
     fresh();
     const { sh, c } = as('Orc');
-    assert.deepEqual(c.attrs, { Body: 7, Mind: 4, Personality: 4 }, 'the race -1 only');
+    assert.deepEqual(c.attrs, { Vigor: 7, Acuity: 4, Guile: 4 }, 'the race -1 only');
     assert.equal(c.values.Health, 5 + 7 + 6);
     assert.equal(c.values.Appearance, 0);
     assert.deepEqual(names(sh.traits), ['Orc', 'Berserker']);
@@ -66,10 +66,10 @@ test('Orc: Body +2, Mind -1, Personality -1, Health +6, Intimidation; Berserker;
     resetLibraries();
 });
 
-test('Beastkin (Wolf): Body +1, Mind -1, Move +1, Survival, Perception, Bite (innate); Unsettling (reaction modifier)', () => {
+test('Beastkin (Wolf): Vigor +1, Acuity -1, Move +1, Survival, Perception, Bite (innate); Unsettling (reaction modifier)', () => {
     fresh();
     const { sh, c } = as('Beastkin (Wolf)');
-    assert.deepEqual(c.attrs, { Body: 6, Mind: 4, Personality: 5 });
+    assert.deepEqual(c.attrs, { Vigor: 6, Acuity: 4, Guile: 5 });
     assert.equal(c.values.Move, 6);
     assert.equal(c.values.Appearance, 0);
     for (const s of ['Survival', 'Perception']) assert.ok(names(sh.skills).includes(s), s);
@@ -81,7 +81,7 @@ test('Beastkin (Wolf): Body +1, Mind -1, Move +1, Survival, Perception, Bite (in
 test('Beastkin (Cat): Move +1, Initiative +1, Stealth, Athletics, Claws (innate); Frail', () => {
     fresh();
     const { sh, c } = as('Beastkin (Cat)');
-    assert.deepEqual(c.attrs, { Body: 5, Mind: 5, Personality: 5 });
+    assert.deepEqual(c.attrs, { Vigor: 5, Acuity: 5, Guile: 5 });
     assert.equal(c.values.Move, 6);
     assert.equal(c.values.Initiative, 11);
     assert.equal(c.values.Health, 8, 'Frail');

@@ -1,6 +1,6 @@
 // The balance pass (CORE-RULES-2.md): level 10 perks only at level 10, Archmage with a school focus, the schools'
 // signatures, Resurrect rolled (Beyond Return), Meteors 2d6 outside, Wrath of the Heavens, The Ritual for any race, the
-// Russian Doll's Shed Shell, the Maw at 60 / 30, the war god's scars, and Max Fatigue from Mind only.
+// Russian Doll's Shed Shell, the Maw at 60 / 30, the war god's scars, and Max Fatigue from Acuity only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setRules, canTake, setRace, compute } from '../../src/engine/index.js';
@@ -13,10 +13,11 @@ const look = (kind, name) => { const e = libraryEntry(kind, name); return e ? li
 const setup = () => { setRules(CORE_RULES); resetLibraries(); seedCoreLibraries(); };
 const T = (name) => look('traits', name);
 const SCHOOLS = ['Fire', 'Cold', 'Shock', 'Primal', 'Arcane', 'Necrotic', 'Holy'];
-const sheet = (o = {}) => ({ enabled: true, created: true, level: 10, attrs: { Body: 5, Mind: 5, Personality: 5 }, skills: [], traits: [], abilities: [], reactions: [], equipment: [], ...o });
+const sheet = (o = {}) => ({ enabled: true, created: true, level: 10, attrs: { Vigor: 5, Acuity: 5, Guile: 5 }, skills: [], traits: [], abilities: [], reactions: [], equipment: [], ...o });
 
 test('every level 10 perk asks level 10 exactly: none can be taken past it (an ascended 11 or 12)', () => {
-    const ten = CORE_TRAITS.filter(t => /\bLevel\b/.test(t.requires || ''));
+    // a trait that asks a level of 10 or more is a level 10 perk; a lower level (Lenny, NO!: level 4) is an ordinary step
+    const ten = CORE_TRAITS.filter(t => [...(t.requires || '').matchAll(/\bLevel\s*[<>=!]+\s*(\d+)/g)].some(m => Number(m[1]) >= 10));
     assert.ok(ten.length >= 14, ten.map(t => t.name).join());
     for (const t of ten) {
         assert.doesNotMatch(t.requires, /Level >= 10/, t.name);
@@ -24,19 +25,20 @@ test('every level 10 perk asks level 10 exactly: none can be taken past it (an a
     }
 });
 
-test('Signature School: one per school, level 10 exactly, magic and the school; its Combat effect names the school', () => {
+test('Signature School: one per school, level 10 exactly, magic and the school at 99; its Combat effect names the school', () => {
     setup();
     for (const s of SCHOOLS) {
         const t = T(`Signature School (${s})`);
         assert.ok(t, s);
         assert.equal(t.effects, `signature-school: ${s} Magic`);
         assert.equal(t.category, 'Magic');
-        const mage = (o = {}) => sheet({ skills: [{ name: `${s} Magic`, attr: 'Mind', level: 50 }], traits: [T('Magic Capacity')], ...o });
+        const mage = (o = {}) => sheet({ skills: [{ name: `${s} Magic`, attr: 'Acuity', level: 99 }], traits: [T('Magic Capacity')], ...o });
         assert.equal(canTake(mage(), 'traits', t).allowed, true, `${s}: ${canTake(mage(), 'traits', t).reason}`);
         assert.equal(canTake(mage({ level: 9 }), 'traits', t).allowed, false, `${s}: level 9`);
         assert.equal(canTake(mage({ level: 11 }), 'traits', t).allowed, false, `${s}: level 11`);
         assert.equal(canTake(mage({ traits: [] }), 'traits', t).allowed, false, `${s}: no magic`);
         assert.equal(canTake(mage({ skills: [] }), 'traits', t).allowed, false, `${s}: not the school`);
+        assert.equal(canTake(mage({ skills: [{ name: `${s} Magic`, attr: 'Acuity', level: 98 }] }), 'traits', t).allowed, false, `${s}: below 99`);
     }
 });
 
@@ -80,12 +82,12 @@ test('Matryoshka comes with Shed Shell; the Maw is an awesome beast at 60 down t
     assert.match(CORE_RACES.find(r => r.name === 'War God Incarnate').effects, /no-regrow/);
 });
 
-test('Max Fatigue is 10 + Mind: Body gives none', () => {
+test('Max Fatigue is 10 + Acuity: Vigor gives none', () => {
     setup();
-    const a = compute(sheet({ attrs: { Body: 9, Mind: 3, Personality: 5 } }));
-    const b = compute(sheet({ attrs: { Body: 3, Mind: 9, Personality: 5 } }));
+    const a = compute(sheet({ attrs: { Vigor: 9, Acuity: 3, Guile: 5 } }));
+    const b = compute(sheet({ attrs: { Vigor: 3, Acuity: 9, Guile: 5 } }));
     assert.equal(a.values?.Fatigue ?? a.secondary?.Fatigue, 13);
     assert.equal(b.values?.Fatigue ?? b.secondary?.Fatigue, 19);
-    const c = sheet({ attrs: { Body: 5, Mind: 5, Personality: 5 } }); setRace(c, 'Human');
+    const c = sheet({ attrs: { Vigor: 5, Acuity: 5, Guile: 5 } }); setRace(c, 'Human');
     assert.equal(compute(c).values?.Fatigue ?? compute(c).secondary?.Fatigue, 15, 'the average character as before');
 });

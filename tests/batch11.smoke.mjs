@@ -33,7 +33,7 @@ const shown = (el) => !!el && !$(el).closest('.gs-pm-hide').length;
 
 window.NPCBookProgression = { isEnabled: () => true };
 const host = $('#host');
-const data = { enabled: true, created: true, attrs: { Body: 6, Mind: 5, Personality: 5 }, skills: [{ name: 'Blades', attr: 'Body', level: 30 }],
+const data = { enabled: true, created: true, attrs: { Vigor: 6, Acuity: 5, Guile: 5 }, skills: [{ name: 'Blades', attr: 'Vigor', level: 30 }],
   traits: [{ name: 'Tough', effects: 'tough' }], abilities: [{ name: 'Zap', kind: 'spell' }], reactions: [{ name: 'Ugly', groups: [{ who: 'all', mod: -1 }] }],
   equipment: [{ name: 'Sword', qty: 1, blocks: [{ type: 'attack', use: 'melee', damage: '1d6' }] }] };
 renderSheet(host, data, { prefix: '', key: 'user' }, { inventory: true });
@@ -82,7 +82,7 @@ const { openCreation } = await import(`${S}/src/ui/sheet/creation.js`);
 openCreation({ enabled: false }); await tick();
 const cw = $(popups.at(-1).dlg);
 const draft = cw.find('.gs-createhost').data('gsData');
-draft.skills.push({ name: 'Blades', attr: 'Body', level: 10 }); draft.traits.push({ name: 'Tough' }); draft.equipment.push({ name: 'Sword', qty: 1, blocks: [] });
+draft.skills.push({ name: 'Blades', attr: 'Vigor', level: 10 }); draft.traits.push({ name: 'Tough' }); draft.equipment.push({ name: 'Sword', qty: 1, blocks: [] });
 const ch = cw.find('.gs-createhost');
 renderSheet(ch, draft, { prefix: '', key: 'user' }, { creation: true }); await tick();
 click(ch.find('.gs-trait .gs-cardline')[0]); await tick();

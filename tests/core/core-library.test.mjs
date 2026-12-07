@@ -16,8 +16,8 @@ test('every spell rolls a magic school skill, costs Fatigue and has a tier', () 
     assert.ok(spells.length >= 91);
     for (const a of spells) {
         assert.ok(schools.has(a.skill), `${a.name}: ${a.skill}`);
-        assert.equal(a.resource, 'Fatigue');
-        assert.ok(a.cost >= 1 && a.cost <= 10, a.name);
+        // Maiden Song (every Celestial's, once a day) is paid with its once a day, not Fatigue
+        if (!/\bonce-a-day\b/.test(a.effects)) { assert.equal(a.resource, 'Fatigue', a.name); assert.ok(a.cost >= 1 && a.cost <= 10, a.name); }
         assert.match(a.effect, /^Tier [123] /, a.name);
         if (a.damage) assert.equal(a.dmgType, a.skill.split(' ')[0].toLowerCase());
     }
@@ -40,9 +40,9 @@ test('a spell on a sheet rolls its school; a summon spell sends its creature, co
     setRules(CORE_RULES);
     const raise = CORE_ABILITIES.find(a => a.name === 'Summon Golem');
     const fire = CORE_ABILITIES.find(a => a.name === 'Fireball');
-    const sh = { enabled: true, attrs: { Body: 5, Mind: 6, Personality: 7 }, skills: [{ name: 'Arcane Magic', attr: 'Personality', level: 50 }], abilities: [raise, fire] };
+    const sh = { enabled: true, attrs: { Vigor: 5, Acuity: 6, Guile: 7 }, skills: [{ name: 'Arcane Magic', attr: 'Guile', level: 50 }], abilities: [raise, fire] };
     const c = compute(sh);
-    assert.equal(c.abilities[0].level, 60, 'the school 50, rolled with Personality 7: +10');
+    assert.equal(c.abilities[0].level, 60, 'the school 50, rolled with Guile 7: +10');
     const m = sheetMacros(sh).find(x => x.name === 'summon');
     assert.deepEqual(m.args, ['Golem', '1', '6']);
     const t = sheetMacros({ ...sh, traits: [CORE_TRAITS.find(t => t.name === 'Summoned')] }).find(x => x.name === 'temporary');
@@ -70,12 +70,12 @@ test('libraries belong to the rules template: each has its own entries and defau
     // an older install: one library for everything
     const { library: lib } = await import('../../src/library/store.js');
     useLibraryScope('my-fantasy');
-    setRules({ ...CORE_RULES, library: { skills: [{ name: 'Swordplay', attr: 'Body' }] } });
+    setRules({ ...CORE_RULES, library: { skills: [{ name: 'Swordplay', attr: 'Vigor' }] } });
     seedCoreLibraries();
     putLibraryEntry('abilities', { name: 'My Fire Spell', kind: 'spell' });
     assert.deepEqual(lib('skills').map(s => s.name), ['Swordplay']);
     useLibraryScope('my-scifi');
-    setRules({ ...CORE_RULES, library: { skills: [{ name: 'Blasters', attr: 'Body' }] } });
+    setRules({ ...CORE_RULES, library: { skills: [{ name: 'Blasters', attr: 'Vigor' }] } });
     seedCoreLibraries();
     assert.deepEqual(lib('skills').map(s => s.name), ['Blasters']);
     assert.equal(lib('abilities').length, 0, 'your fantasy spell stays with the fantasy template');
@@ -114,7 +114,7 @@ test('audit fixes: every shield bashes with the Shield skill; wands spend their 
     for (const w of CORE_ITEMS.filter(i => /^Wand of/.test(i.name))) {
         const ab = w.blocks.find(b => b.type === 'ability');
         assert.equal(ab.resource, 'charges:Uses', w.name);
-        assert.match(ab.skill, / Magic$/);
+        assert.match(CORE_ABILITIES.find(a => a.name === ab.name).skill, / Magic$/);
         assert.equal(w.blocks.find(b => b.type === 'charges').max, 5);
     }
 });
@@ -143,59 +143,67 @@ test('Primal Magic (was Poison): poison damage, summons a wolf and a spider, cro
     assert.ok(CORE_TRAITS.some(t => t.name === 'Focused Caster (Primal)'));
 });
 
-test('Executioner: one per cutting weapon skill, needs Body over 10 and the skill over 60', () => {
+test('Executioner: one per cutting weapon skill, needs Vigor over 10 and the skill over 60', () => {
     const ex = CORE_TRAITS.filter(t => /^Executioner/.test(t.name));
     assert.deepEqual(ex.map(t => t.name), ['Executioner (Blades)', 'Executioner (Axes and Maces)', 'Executioner (Polearms)']);
     for (const t of ex) {
         const w = t.name.match(/\((.+)\)/)[1];
         assert.equal(t.effects, `dismember: ${w}`);
-        assert.equal(t.requires, `Body >= 11; skill: ${w} >= 61`);
+        assert.equal(t.requires, `Vigor >= 11; skill: ${w} >= 61`);
     }
 });
 
 test('every earnable positive trait needs an attribute (flaws and creature natures none)', () => {
-    const attr = /\b(Body|Mind|Personality) >= \d+/;
+    const attr = /\b(Vigor|Acuity|Guile) >= \d+/;
     for (const t of CORE_TRAITS) {
         if (t.noEarn || t.kind === 'negative') { assert.ok(!attr.test(t.requires || ''), t.name); continue; }
         // batch 8 (Svein's): the speed chain needs its traits (they carry the attributes); the late-game ones ask 12-14
         if (["Can't catch me!", 'I am the wind!', 'Shipped'].includes(t.name)) { assert.match(t.requires, /trait: /, t.name); continue; }
-        // batch 9 (Svein's): these ask skills (and traits), not attributes; Madman asks Mind below 4 or above 12
+        // batch 9 (Svein's): these ask skills (and traits), not attributes; Madman asks Acuity below 4 or above 12
         if (['Field medic', 'Magic trick', 'Juggler', 'Ninja', 'Spellsword', 'Standing-wall'].includes(t.name)) { assert.match(t.requires, /skill: |trait: /, t.name); assert.ok(!attr.test(t.requires), t.name); continue; }
         // batch 14 (Svein's): the paths past level 10 ask what he set (skills at 99, traits, the race, the card), no attribute
         if (['The Ritual', 'Divinity', "War God's Trial", 'Mail order bride!'].includes(t.name)) { assert.match(t.requires, /skill: .* >= 99/, t.name); assert.ok(!attr.test(t.requires), t.name); continue; }
         // the ghoul's level-10 trait (CORE-RULES-2.md): Gourmet, Endless Hunger, and nothing that heals or adds Health
         if (t.name === 'The Last Supper') { assert.match(t.requires, /Level == 10; trait: Gourmet; trait: Endless Hunger/); assert.ok(!attr.test(t.requires)); continue; }
-        // the pacifist's level-10 trait (CORE-RULES-2.md): Body 14 as Svein set it, with the path's traits
-        if (t.name === 'Peacekeeper') { assert.match(t.requires, /^Level == 10; Body >= 14; trait: Pacifist; trait: Disarm Specialist; trait: Grappler/); continue; }
-        // a school's level-10 signature (CORE-RULES-2.md): level 10 exactly, magic and the school, no attribute
-        if (/^Signature School \(/.test(t.name)) { assert.match(t.requires, /^Level == 10; trait: Magic Capacity; skill: \w+ Magic$/, t.name); continue; }
+        // the pacifist's level-10 trait (CORE-RULES-2.md): Vigor 14 as Svein set it, with the path's traits
+        if (t.name === 'Peacekeeper') { assert.match(t.requires, /^Level == 10; Vigor >= 14; trait: Pacifist; trait: Disarm Specialist; trait: Grappler/); continue; }
+        // a school's level-10 signature (CORE-RULES-2.md): level 10 exactly, magic and the school at 99, no attribute
+        if (/^Signature School \(/.test(t.name)) { assert.match(t.requires, /^Level == 10; trait: Magic Capacity; skill: \w+ Magic >= 99$/, t.name); continue; }
         // the level 10 fallback (CORE-RULES-2.md): level 10, and only when no other level 10 perk is open
         if (t.name === 'What a horrid mess') { assert.equal(t.requires, 'Level == 10; no other: Level == 10'); continue; }
-        if (t.name === 'Bunny lover') { assert.equal(t.requires, 'Mind < 2'); continue; } // batch 9: positive, for the very dim
+        if (t.name === 'Lenny, NO!') { assert.equal(t.requires, 'trait: Bunny lover; Level >= 4; Acuity < 1'); continue; }
+        if (t.name === 'Bunny lover') { assert.equal(t.requires, 'Acuity < 2'); continue; } // batch 9: positive, for the very dim
         // the balance pass (Svein's, CORE-RULES-2.md): exactly the values he set
         const BALANCE = {
-            'Regenerating': 'Body >= 14; Level == 10',
-            'Controlled Chaos': 'Mind >= 12; trait: Magic Capacity',
-            'Assassin': 'Level == 10; Mind >= 8; Body >= 10; skill: Stealth >= 99',
-            'Gangster': 'Level == 10; Body >= 8; skill: Bows >= 99 | skill: Throwing >= 99',
-            'Bridge-cover': 'Level == 10; Body >= 8; skill: Polearms >= 99',
+            'Regenerating': 'Vigor >= 14; Level == 10',
+            'Controlled Chaos': 'Acuity >= 12; trait: Magic Capacity',
+            'Assassin': 'Level == 10; Acuity >= 8; Vigor >= 10; skill: Stealth >= 99',
+            'Gangster': 'Level == 10; Vigor >= 8; skill: Bows >= 99 | skill: Throwing >= 99',
+            'Bridge-cover': 'Level == 10; Vigor >= 8; skill: Polearms >= 99',
             'Trigger-discipline': 'skill: Bows >= 99 | skill: Throwing >= 99',
-            'Fast batter': 'Body >= 12; skill: Blades >= 99 | skill: Axes and Maces >= 99 | skill: Polearms >= 99',
-            'Let me just put that back...': 'Level == 10; Mind >= 12; skill: First Aid >= 99',
-            'It was so fluffy...': 'Level == 10; trait: Bunny lover; Mind < 2; not trait: Relentless',
+            'Fast batter': 'Vigor >= 12; skill: Blades >= 99 | skill: Axes and Maces >= 99 | skill: Polearms >= 99',
+            'Let me just put that back...': 'Level == 10; Acuity >= 12; skill: First Aid >= 99',
+            'It was so fluffy...': 'Level == 10; trait: Bunny lover; trait: Lenny, NO!; Acuity < 2; not trait: Relentless',
+            // Svein's (2026-12-05): Bunny lover's next step, for the dimmest (Acuity below 1, no attribute floor)
+            'Lenny, NO!': 'trait: Bunny lover; Level >= 4; Acuity < 1',
+            // Svein's batch 15 (newchanges.md): scrolls and wands are for the learned; an archer at 99 for the organ shot
+            'Booksmart': 'Acuity >= 14',
+            "You're a wizard Harry!": 'Acuity >= 16',
+            'Makes your teeth go gray': 'Acuity >= 10; skill: Bows >= 99 | skill: Crossbows >= 99',
+            'Not my table!': 'Level == 10; trait: Makes your teeth go gray',
         };
         if (BALANCE[t.name]) { assert.equal(t.requires, BALANCE[t.name], t.name); continue; }
-        if (t.name === 'Madman') { assert.equal(t.requires, 'skill: Lore >= 30; Mind < 4 | Mind > 12'); continue; }
-        if (['Healthy boy', 'Big brain', 'Archmage'].includes(t.name)) { for (const m of t.requires.matchAll(/(?:Body|Mind|Personality) >= (\d+)/g)) assert.ok(Number(m[1]) >= 12 && Number(m[1]) <= 14, t.name); continue; }
+        if (t.name === 'Madman') { assert.equal(t.requires, 'skill: Lore >= 30; Acuity < 4 | Acuity > 12'); continue; }
+        if (['Healthy boy', 'Big brain', 'Archmage'].includes(t.name)) { for (const m of t.requires.matchAll(/(?:Vigor|Acuity|Guile) >= (\d+)/g)) assert.ok(Number(m[1]) >= 12 && Number(m[1]) <= 14, t.name); continue; }
         assert.match(t.requires || '', attr, t.name);
-        // pickable at level 1 (5/5/5, specialized 8/2/5): 6 to 8; Executioner asks Body over 10 by design, and the audit's
+        // pickable at level 1 (5/5/5, specialized 8/2/5): 6 to 8; Executioner asks Vigor over 10 by design, and the audit's
         // high-end traits (CORE-RULES-2.md) ask 10
         const HIGH = ['Relentless', "Smith's Prodigy", 'Strategist', 'Learned', 'Necromancer'];
-        if (HIGH.includes(t.name)) { for (const m of (t.requires || '').matchAll(/(?:Body|Mind|Personality) >= (\d+)/g)) assert.ok(Number(m[1]) >= 8 && Number(m[1]) <= 10, `${t.name}: ${t.requires}`); continue; }
-        if (!/^Executioner/.test(t.name)) for (const m of (t.requires || '').matchAll(/(?:Body|Mind|Personality) >= (\d+)/g)) assert.ok(Number(m[1]) >= 6 && Number(m[1]) <= 8, `${t.name}: ${t.requires}`);
+        if (HIGH.includes(t.name)) { for (const m of (t.requires || '').matchAll(/(?:Vigor|Acuity|Guile) >= (\d+)/g)) assert.ok(Number(m[1]) >= 8 && Number(m[1]) <= 10, `${t.name}: ${t.requires}`); continue; }
+        if (!/^Executioner/.test(t.name)) for (const m of (t.requires || '').matchAll(/(?:Vigor|Acuity|Guile) >= (\d+)/g)) assert.ok(Number(m[1]) >= 6 && Number(m[1]) <= 8, `${t.name}: ${t.requires}`);
     }
-    assert.equal(CORE_TRAITS.find(t => t.name === 'Guardian').requires, 'Body >= 8');
-    assert.equal(CORE_TRAITS.find(t => t.name === 'Focused Caster (Necrotic)').requires, 'Personality >= 7; trait: Magic Capacity; skill: Necrotic Magic');
+    assert.equal(CORE_TRAITS.find(t => t.name === 'Guardian').requires, 'Vigor >= 8');
+    assert.equal(CORE_TRAITS.find(t => t.name === 'Focused Caster (Necrotic)').requires, 'Guile >= 7; trait: Magic Capacity; skill: Necrotic Magic');
 });
 
 test('colors: every magic school and its spells share one outline color; other skills have none', async () => {

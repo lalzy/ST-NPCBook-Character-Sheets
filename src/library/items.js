@@ -2,7 +2,7 @@
 // and consumables, put in the items library once (seedCoreLibraries in store.js). Edit or delete them like your own.
 //
 // What they do is all in their blocks and effects (Combat Mode's core effects): a name never does anything.
-//   Weapons: an Attack block rolled with a Core skill (untrained: the rules' unskilled level, Body x 5). Effects on the attack block: that attack only.
+//   Weapons: an Attack block rolled with a Core skill (untrained: the rules' unskilled level, Vigor x 5). Effects on the attack block: that attack only.
 //   Bows reload with the minor action, crossbows with the primary (the reload effect); slings and thrown weapons don't.
 //   Ammo types: a bow consumes the type "arrow", a crossbow "bolt", a sling "sling stone". Every ammo item of that
 //   type (Arrows, Bodkin arrows, Fire arrows…) can be loaded; what a kind does (armor-pierce, burn…) is on the ammo
@@ -13,6 +13,7 @@
 // No item stops a severed limb's bleeding (the tourniquet effect): that is for magic only.
 //   Shields bash too: an Attack block rolled with Shield (push 1; knockdown).
 //   Wands: an Ability block that spends the wand's own Uses, no Fatigue; scrolls: a one-use consumable casting a spell.
+//   Their abilities carry the wand / scroll tag: only one with You're a wizard Harry! (wands) or Booksmart (scrolls) uses them.
 
 const attack = (o) => ({ type: 'attack', label: o.label || '', roll: 'skill', skill: o.skill, attr: '', level: '', damage: o.damage, dmgType: o.type || '',
     use: o.range ? 'ranged' : 'melee', range: o.range || o.reach || 0, hits: 'roll',
@@ -59,26 +60,34 @@ const shield = (name, uses, fatigue, bash, wt, cost, pen = {}, notes = '') => ({
 });
 
 /**
- * A consumable: an Ability block that spends one of the item's Uses. o: roll (a skill; none = no roll, it just works),
- * aim (ally / enemy / self / any), range, hits, effects.
+ * The abilities the items use, each an abilities library entry (named by the item's Ability block). An item pays for
+ * one with its own Uses (the block's "Paid from" and cost); the ability itself costs nothing.
+ */
+export const ITEM_ABILITIES = [];
+// listed in the abilities library's Items section
+const itemAbility = (a) => { ITEM_ABILITIES.push({ ...a, category: 'Items' }); return a.name; };
+
+/**
+ * A consumable: an Ability block (an abilities library entry, `use` its name) that spends one of the item's Uses.
+ * o: roll (a skill; none = no roll, it just works), aim (ally / enemy / self / any), range, hits, effects.
  */
 const consumable = (name, use, uses, wt, cost, o = {}) => ({
     name, category: o.category || 'consumable', qty: 1, weight: wt, value: cost, effect: o.notes || '',
     blocks: [
-        { type: 'ability', name: use, kind: '', roll: o.roll ? 'skill' : 'fixed', level: '', skill: o.roll || '', use: o.melee ? 'melee' : 'ranged',
+        { type: 'ability', name: itemAbility({ name: use, kind: '', roll: o.roll ? 'skill' : 'fixed', level: '', skill: o.roll || '', use: o.melee ? 'melee' : 'ranged',
             aim: o.aim || 'ally', damage: '', dmgType: '', stat: '', mod: 0, duration: 0, resist: '', dc: '', save: 'none', defendWith: '', castTime: 0,
-            hits: o.hits || (o.roll ? 'direct' : 'auto'), range: o.range ?? 1, cost: 1, resource: 'charges:Uses', effect: o.notes || '',
+            hits: o.hits || (o.roll ? 'direct' : 'auto'), range: o.range ?? 1, cost: 0, resource: '', effect: o.notes || '',
             // tags: used up (Quick Hands: a minor action), and magic (wands, scrolls, potions: Mage-phobic won't)
             effects: ['consumable', o.magic || ['magic item', 'scroll'].includes(o.category) ? 'magic' : '', o.effects || ''].filter(Boolean).join('; '),
-            ...(o.anywhere ? { anywhere: true } : {}) },
+            ...(o.anywhere ? { anywhere: true } : {}) }), resource: 'charges:Uses', cost: 1 },
         { type: 'charges', name: 'Uses', left: uses, max: uses },
         ...(o.mods || []),
     ],
 });
 /** A wand: an ability rolled with its school that spends the wand's Uses (no Fatigue). */
-const wand = (name, use, school, damage, range, cost, o = {}) => consumable(name, use, 5, 0.5, cost, { category: 'magic item', roll: `${school} Magic`, aim: 'enemy', range, hits: o.hits || 'roll', effects: `damage ${damage} damage-${school.toLowerCase()}`, notes: `${o.notes || ''} 5 uses, no Fatigue.`.trim() });
+const wand = (name, use, school, damage, range, cost, o = {}) => consumable(name, `${use} (wand)`, 5, 0.5, cost, { category: 'magic item', roll: `${school} Magic`, aim: 'enemy', range, hits: o.hits || 'roll', effects: `wand; damage ${damage} damage-${school.toLowerCase()}`, notes: `${o.notes || ''} 5 uses, no Fatigue.`.trim() });
 /** A spell scroll: one use, the spell at no Fatigue, rolled with its school. */
-const scroll = (spell, school, o = {}) => consumable(`Scroll of ${spell}`, spell, 1, 0.1, o.value || 40, { category: 'scroll', roll: o.hits === 'auto' ? '' : `${school} Magic`, ...o, notes: `${o.notes || ''} One use, no Fatigue.`.trim() });
+const scroll = (spell, school, o = {}) => consumable(`Scroll of ${spell}`, `${spell} (scroll)`, 1, 0.1, o.value || 40, { category: 'scroll', roll: o.hits === 'auto' ? '' : `${school} Magic`, ...o, effects: ['scroll', o.effects || ''].filter(Boolean).join('; '), notes: `${o.notes || ''} One use, no Fatigue.`.trim() });
 /** An item that adds to a stat while equipped (a Modifier block). */
 const bonus = (target, amount) => ({ type: 'modifier', amount, target, when: 'equipped' });
 
@@ -111,8 +120,8 @@ const CORE_ITEM_LIST = [
     // the Hooked Axe: while it is equipped, Hook-shield (a weapon roll against Defense: the target's shield can't block, 2 turns)
     { ...melee('Hooked axe', 'Axes and Maces', 1, '1d6+1', 'cut', { wt: 3, value: 25, notes: "A bearded axe: Hook-shield pulls a shield aside (it can't block for 2 turns)." }), effects: 'metal',
         blocks: [...melee('Hooked axe', 'Axes and Maces', 1, '1d6+1', 'cut').blocks,
-            { type: 'ability', name: 'Hook-shield', kind: '', roll: 'skill', level: '', skill: 'Axes and Maces', use: 'melee', aim: 'enemy', damage: '', dmgType: '', stat: '', mod: 0, duration: 0, resist: '', dc: '', save: 'none', defendWith: '', castTime: 0,
-                hits: 'roll', range: 0, cost: 0, resource: '', effect: "Hooks the target's shield aside: it can't block for 2 turns (resisted with Shield).", effects: 'hook-shield' }] },
+            { type: 'ability', name: itemAbility({ name: 'Hook-shield', kind: '', roll: 'skill', level: '', skill: 'Axes and Maces', use: 'melee', aim: 'enemy', damage: '', dmgType: '', stat: '', mod: 0, duration: 0, resist: '', dc: '', save: 'none', defendWith: '', castTime: 0,
+                hits: 'roll', range: 0, cost: 0, resource: '', effect: "Hooks the target's shield aside: it can't block for 2 turns (resisted with Shield).", effects: 'hook-shield' }) }] },
 
     // ── ranged weapons ── (bows reload with the minor action, crossbows with the primary)
     ranged('Shortbow', 'Bows', 2, '1d6', 'pierce', 35, { wt: 2, value: 25, ammoType: 'arrow', reload: 'minor' }),
@@ -124,7 +133,7 @@ const CORE_ITEM_LIST = [
     ranged('Throwing knives', 'Throwing', 1, '1d4', 'pierce', 10, { qty: 5, wt: 0.2, value: 2, notes: 'Sold in sets of 5; each throw uses one.' }),
     ranged('Javelin', 'Throwing', 1, '1d6+1', 'pierce', 20, { wt: 2, value: 3 }),
     ranged('Bola', 'Throwing', 1, '0', '', 10, { wt: 1, value: 4, effects: 'bind', notes: 'Wraps the legs: Rooted for 2 rounds.' }),
-    ranged('Net', 'Throwing', 1, '0', '', 5, { wt: 3, value: 5, effects: 'grapple', notes: "Grappled: can't move, -20 to attacks, 2 turns (resisted with Body)." }),
+    ranged('Net', 'Throwing', 1, '0', '', 5, { wt: 3, value: 5, effects: 'grapple', notes: "Grappled: can't move, -20 to attacks, 2 turns (resisted with Vigor)." }),
 
     // ── ammunition ──
     ammo('Arrows', 'arrow', 20, 1, 1, 'For shortbows and longbows.'),
@@ -173,23 +182,23 @@ const CORE_ITEM_LIST = [
     consumable('Bandages', 'Bandage', 5, 0.5, 2, { roll: 'First Aid', effects: 'bandage; first-aid', notes: 'Stops bleeding (not a severed limb).' }),
     consumable("Healer's kit", 'Treat wounds', 10, 2, 15, { roll: 'First Aid', effects: 'first-aid; heal 1d3', notes: 'Stops bleeding (not a severed limb) and heals 1d3.' }),
     // ── consumables: potions and draughts (no roll) ──
-    consumable('Minor healing potion', 'Drink', 1, 0.5, 25, { magic: true, effects: 'potion; heal 1d6' }),
-    consumable('Healing potion', 'Drink', 1, 0.5, 60, { magic: true, effects: 'potion; heal 2d6' }),
-    consumable('Greater healing potion', 'Drink', 1, 0.5, 150, { magic: true, effects: 'potion; heal 3d6; first-aid', notes: 'Heals 3d6 and stops bleeding (not a severed limb).' }),
-    consumable('Draught of vigor', 'Drink', 1, 0.5, 30, { magic: true, effects: 'potion; rest 5', notes: 'Takes 5 Fatigue off.' }),
-    consumable('Antidote', 'Drink', 1, 0.5, 20, { effects: 'potion; cure Poisoned' }),
+    consumable('Minor healing potion', 'Drink minor healing potion', 1, 0.5, 25, { magic: true, effects: 'potion; heal 1d6' }),
+    consumable('Healing potion', 'Drink healing potion', 1, 0.5, 60, { magic: true, effects: 'potion; heal 2d6' }),
+    consumable('Greater healing potion', 'Drink greater healing potion', 1, 0.5, 150, { magic: true, effects: 'potion; heal 3d6; first-aid', notes: 'Heals 3d6 and stops bleeding (not a severed limb).' }),
+    consumable('Draught of vigor', 'Drink draught of vigor', 1, 0.5, 30, { magic: true, effects: 'potion; rest 5', notes: 'Takes 5 Fatigue off.' }),
+    consumable('Antidote', 'Drink antidote', 1, 0.5, 20, { effects: 'potion; cure Poisoned' }),
     // ── consumables: weapon coatings (put on the weapon in hand) ──
-    consumable('Blade venom', 'Coat weapon', 1, 0.2, 30, { aim: 'self', range: 0, effects: 'coating; venom-coat', notes: 'The next hit of the weapon in hand Poisons (lasts the fight).' }),
-    consumable('Fire oil', 'Coat weapon', 1, 0.5, 25, { aim: 'self', range: 0, effects: 'coating; fire-oil', notes: 'The weapon in hand burns for 3 turns: +1d4 fire and Burning on its melee hits.' }),
-    consumable('Silver oil', 'Coat weapon', 1, 0.5, 35, { aim: 'self', range: 0, effects: 'coating; silver-oil', notes: 'The weapon in hand does +1d4 arcane for 3 turns: it harms the Immaterial.' }),
-    consumable('Holy oil', 'Coat weapon', 1, 0.5, 30, { aim: 'self', range: 0, effects: 'coating; holy-oil', notes: 'The weapon in hand does +1d4 holy for 3 turns (Undead take double).' }),
+    consumable('Blade venom', 'Coat with blade venom', 1, 0.2, 30, { aim: 'self', range: 0, effects: 'coating; venom-coat', notes: 'The next hit of the weapon in hand Poisons (lasts the fight).' }),
+    consumable('Fire oil', 'Coat with fire oil', 1, 0.5, 25, { aim: 'self', range: 0, effects: 'coating; fire-oil', notes: 'The weapon in hand burns for 3 turns: +1d4 fire and Burning on its melee hits.' }),
+    consumable('Silver oil', 'Coat with silver oil', 1, 0.5, 35, { aim: 'self', range: 0, effects: 'coating; silver-oil', notes: 'The weapon in hand does +1d4 arcane for 3 turns: it harms the Immaterial.' }),
+    consumable('Holy oil', 'Coat with holy oil', 1, 0.5, 30, { aim: 'self', range: 0, effects: 'coating; holy-oil', notes: 'The weapon in hand does +1d4 holy for 3 turns (Undead take double).' }),
     // ── consumables: thrown (Throwing roll; the target defends) ──
-    consumable('Firepot', 'Throw', 1, 1, 15, { roll: 'Throwing', aim: 'enemy', range: 15, hits: 'roll', effects: 'damage 1d4 damage-fire; blast 1; burn' }),
-    consumable('Holy water', 'Throw', 1, 0.5, 25, { roll: 'Throwing', aim: 'enemy', range: 10, hits: 'roll', effects: 'damage 1d4 damage-holy; smite', notes: 'Undead take double holy damage.' }),
-    consumable('Smoke bomb', 'Throw', 1, 0.5, 15, { roll: 'Throwing', aim: 'any', range: 10, hits: 'auto', effects: 'darkness 3', notes: 'Everyone within 3 yards is In darkness (-20), 2 turns.' }),
-    consumable('Acid flask', 'Throw', 1, 1, 20, { roll: 'Throwing', aim: 'enemy', range: 10, hits: 'roll', effects: 'damage 1d4 damage-poison; sunder', notes: 'Eats armor: -5 Defense on the one hit for the rest of the fight.' }),
-    consumable('Caltrops', 'Scatter', 1, 1, 5, { roll: 'Throwing', aim: 'enemy', range: 5, hits: 'auto', effects: 'blast 2; slow', notes: 'Everyone within 2 yards of where they land is Slowed.' }),
-    consumable('Blinding powder', 'Throw', 1, 0.2, 15, { roll: 'Throwing', aim: 'enemy', range: 5, hits: 'roll', effects: 'dazzle', notes: 'Dazzled: blinded (-40) for 2 turns.' }),
+    consumable('Firepot', 'Throw firepot', 1, 1, 15, { roll: 'Throwing', aim: 'enemy', range: 15, hits: 'roll', effects: 'damage 1d4 damage-fire; blast 1; burn' }),
+    consumable('Holy water', 'Throw holy water', 1, 0.5, 25, { roll: 'Throwing', aim: 'enemy', range: 10, hits: 'roll', effects: 'damage 1d4 damage-holy; smite', notes: 'Undead take double holy damage.' }),
+    consumable('Smoke bomb', 'Throw smoke bomb', 1, 0.5, 15, { roll: 'Throwing', aim: 'any', range: 10, hits: 'auto', effects: 'darkness 3', notes: 'Everyone within 3 yards is In darkness (-20), 2 turns.' }),
+    consumable('Acid flask', 'Throw acid flask', 1, 1, 20, { roll: 'Throwing', aim: 'enemy', range: 10, hits: 'roll', effects: 'damage 1d4 damage-poison; sunder', notes: 'Eats armor: -5 Defense on the one hit for the rest of the fight.' }),
+    consumable('Caltrops', 'Scatter caltrops', 1, 1, 5, { roll: 'Throwing', aim: 'enemy', range: 5, hits: 'auto', effects: 'blast 2; slow', notes: 'Everyone within 2 yards of where they land is Slowed.' }),
+    consumable('Blinding powder', 'Throw blinding powder', 1, 0.2, 15, { roll: 'Throwing', aim: 'enemy', range: 5, hits: 'roll', effects: 'dazzle', notes: 'Dazzled: blinded (-40) for 2 turns.' }),
     // ── wands (5 uses, no Fatigue; rolled with their school) ──
     wand('Wand of Firebolts', 'Firebolt', 'Fire', '1d6', 20, 60),
     wand('Wand of Frost Shards', 'Frost Shard', 'Cold', '1d6', 20, 60),

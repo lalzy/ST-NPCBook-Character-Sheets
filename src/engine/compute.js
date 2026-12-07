@@ -9,6 +9,7 @@ import { basicLift, damage } from './strength.js';
 import { computeAbilities } from './abilities.js';
 import { totalDR, parseDice, gearBonuses } from './dice.js';
 import { num } from '../utils/number.js';
+import { itemAbilityRow } from './itemAbility.js';
 import { itemBlocks, isEquipped, activeMods, modSum, chargePool } from './items.js';
 
 /**
@@ -88,7 +89,8 @@ function computeSkills(skills, attrVal, mods = []) {
 }
 
 /**
- * Abilities stored on equipped items (a wand of fireball, a flaming sword, a ring…). The wielder does not need to know them.
+ * Abilities used through equipped items (a wand of fireball, a flaming sword, a ring…): each an abilities library entry the
+ * item's Ability block names (itemAbilityRow). The wielder does not need to know them.
  * roll fixed: the level is the block's own number or formula; roll skill: like a character ability (skill / attribute / auto).
  * Cost can be paid from one of the item's charge pools ("charges:<name>"); an empty pool marks it empty.
  */
@@ -97,15 +99,17 @@ function computeItemAbilities(equipment, skills, attrVal, thrust, swing) {
     (equipment || []).forEach((e, i) => {
         if (!isEquipped(e)) return;
         itemBlocks(e).forEach((b, bi) => {
-            if (b.type !== 'ability' || !String(b.name || '').trim()) return;
-            const [a] = computeAbilities([b], skills, attrVal, thrust, swing);
-            if (b.roll === 'fixed') {
-                const raw = String(b.level ?? '').trim();
+            if (b.type !== 'ability') return;
+            const row = itemAbilityRow(b);
+            if (!row) return;
+            const [a] = computeAbilities([row], skills, attrVal, thrust, swing);
+            if (row.roll === 'fixed') {
+                const raw = String(row.level ?? '').trim();
                 const lv = raw === '' ? null : (Number.isFinite(Number(raw)) ? Number(raw) : evalFormula(raw, attrVal, null));
                 a.level = lv === null ? (a.hits === 'auto' ? 0 : null) : Math.floor(lv);
                 a.via = String(e.name || 'item');
             }
-            const pool = chargePool(e, b.resource);
+            const pool = chargePool(e, row.resource);
             if (pool) a.resource = `${pool.name} (${String(e.name || '').trim()})`;
             out.push({ ...a, item: String(e.name || ''), itemIndex: i, blockIndex: bi, pool, empty: !!pool && pool.left !== null && pool.left < a.cost });
         });
@@ -133,7 +137,7 @@ export function compute(sheet) {
     // item Modifier blocks and trait stats (attributes, secondary stats, skills, defenses…)
     // item penalties scaled by trait / skill `penalties` (an armored veteran)
     const mods = [...scalePenalties(activeMods(sh.equipment), penaltyScales(sh.traits, sh.skills)), ...traitMods(sh.traits, sh.skills, sh.reactions, levelVars(sh))];
-    // a trait's set value ("Mind = 1": madness) replaces the attribute after every modifier
+    // a trait's set value ("Acuity = 1": madness) replaces the attribute after every modifier
     const sets = traitSets(sh.traits);
     const a = Object.fromEntries(attrKeys().map(k => [k, `attr:${k}` in sets ? sets[`attr:${k}`] : num(sh.attrs[k], base) + modSum(mods, `attr:${k}`)]));
     const { v, bases, vars, lift } = secondaryValues({ ...levelVars(sh), ...a }, sh.sec, sh.hpRolls, mods, sets);
@@ -161,7 +165,7 @@ export function compute(sheet) {
         ? rules().resources.map(x => ({ name: x.name, max: Math.max(0, Math.floor(evalFormula(x.max, vars, 0) ?? 0)) }))
         : (role('stamina') && v[role('stamina')] !== undefined ? [{ name: statLabelOf(role('stamina')), max: v[role('stamina')] }] : []);
 
-    // the reaction modifiers the attributes give by themselves (rules.attrReaction): Personality 1 → -20 from everyone
+    // the reaction modifiers the attributes give by themselves (rules.attrReaction): Guile 1 → -20 from everyone
     const attrReactions = attrReactionsOf(a);
 
     return {

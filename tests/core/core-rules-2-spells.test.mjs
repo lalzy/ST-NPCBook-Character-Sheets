@@ -12,7 +12,7 @@ import { resetLibraries } from '../setup-st.mjs';
 // the sheet's rows ask for Roll Dice on window (none here: no roll buttons)
 globalThis.window ??= {};
 const fresh = () => { setRules(CORE_RULES); resetLibraries(); seedCoreLibraries(); };
-const sheet = (o = {}) => normalizeSheet({ enabled: true, attrs: { Body: 5, Mind: 7, Personality: 5 }, ...o });
+const sheet = (o = {}) => normalizeSheet({ enabled: true, attrs: { Vigor: 5, Acuity: 7, Guile: 5 }, ...o });
 const html = (sh) => abilities(sh, compute(sh));
 
 test('Core splits spells: a spell is pickable, a natural attack or a prayer is not', () => {
@@ -26,7 +26,7 @@ test('Core splits spells: a spell is pickable, a natural attack or a prayer is n
 
 test('a level-up (canTake) can give a spell, never another ability', () => {
     fresh();
-    const sh = sheet({ traits: [{ name: 'Magic Capacity' }], skills: [{ name: 'Fire Magic', attr: 'Mind', level: 30 }] });
+    const sh = sheet({ traits: [{ name: 'Magic Capacity' }], skills: [{ name: 'Fire Magic', attr: 'Acuity', level: 30 }] });
     assert.equal(canTake(sh, 'abilities', libraryEntry('abilities', 'Firebolt')).allowed, true);
     // an innate ability (a natural attack, as a race's Bite) put in the library by hand
     const r = canTake(sh, 'abilities', { name: 'Gnaw', kind: 'innate', skill: 'Brawling' });
@@ -74,7 +74,24 @@ test('every ability is in the library: traits grant and races bring abilities by
     assert.equal(names.size, CORE_ABILITIES.length, 'one entry per name');
     for (const t of CORE_TRAITS) for (const g of t.grants || []) assert.ok(typeof g === 'string' && names.has(g), `${t.name}: ${JSON.stringify(g)}`);
     for (const r of CORE_RACES) for (const a of r.abilities || []) assert.ok(typeof a === 'string' && names.has(a), `${r.name}: ${JSON.stringify(a)}`);
+    // an item's Ability block names a library entry and adds only what the item pays (Paid from, cost)
+    const { CORE_ITEMS } = await import('../../src/library/items.js');
+    for (const e of CORE_ITEMS) for (const b of (e.blocks || []).filter(x => x.type === 'ability')) {
+        assert.ok(names.has(b.name), `${e.name}: ${b.name}`);
+        assert.deepEqual(Object.keys(b).filter(k => !['type', 'name', 'resource', 'cost'].includes(k)), [], e.name);
+    }
     resetLibraries();
+});
+
+test('an item uses its library ability and pays with its own Uses', () => {
+    fresh();
+    const sh = normalizeSheet({ enabled: true, level: 1, attrs: { Vigor: 5, Acuity: 5, Guile: 5 }, skills: [], traits: [], abilities: [],
+        equipment: [{ ...libraryEntry('items', 'Healing potion'), qty: 1 }] });
+    const potion = combatActions(sh).find(a => a.name === 'Drink healing potion (Healing potion)');
+    assert.ok(potion);
+    assert.equal(potion.hits, 'auto');
+    assert.deepEqual(potion.charges, { pool: 'Uses', left: 1, max: 1 });
+    assert.equal(compute(sh).itemAbilities[0].cost, 1, 'the item\'s cost');
 });
 
 test('learned = a spell that is learnable; Spellsword\'s Channel spells and every other ability only come from a trait or a race', () => {
@@ -85,7 +102,7 @@ test('learned = a spell that is learnable; Spellsword\'s Channel spells and ever
     assert.equal(pickableAbility(ch), false, 'a spell, but not learnable');
     for (const n of ['Sermon', 'Shield Bash', 'Bite', 'Bite (Wolf)', 'Reattach']) assert.equal(pickableAbility(libraryEntry('abilities', n)), false, n);
     // a trait still brings its abilities from the library (Spellsword: the Channel of each school at 50)
-    const sh = sheet({ traits: [libraryEntry('traits', 'Spellsword')], skills: [{ name: 'Fire Magic', attr: 'Mind', level: 50 }, { name: 'Cold Magic', attr: 'Mind', level: 20 }] });
+    const sh = sheet({ traits: [libraryEntry('traits', 'Spellsword')], skills: [{ name: 'Fire Magic', attr: 'Acuity', level: 50 }, { name: 'Cold Magic', attr: 'Acuity', level: 20 }] });
     const got = compute(sh).abilities.filter(a => a.grantedBy === 'Spellsword').map(a => a.name);
     assert.deepEqual(got, ['Channel Fire to weapon']);
     resetLibraries();

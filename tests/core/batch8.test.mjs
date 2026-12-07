@@ -9,7 +9,7 @@ import { resetLibraries } from '../setup-st.mjs';
 
 const fresh = () => { setRules(CORE_RULES); resetLibraries(); seedCoreLibraries(); };
 const T = (name) => { const t = CORE_TRAITS.find(x => x.name === name); assert.ok(t, name); return t; };
-const sheet = (o = {}) => normalizeSheet({ enabled: true, attrs: { Body: 5, Mind: 5, Personality: 5 }, ...o });
+const sheet = (o = {}) => normalizeSheet({ enabled: true, attrs: { Vigor: 5, Acuity: 5, Guile: 5 }, ...o });
 
 test('level: on the sheet (Core starts at 1), in the computed sheet, set by applyChanges, read by requirements', () => {
     fresh();
@@ -27,23 +27,23 @@ test('level: on the sheet (Core starts at 1), in the computed sheet, set by appl
     assert.equal(unmetRequires(sh, 'Level >= 5', { Level: 5 }).length, 0, 'a level-up checks the next level');
 });
 
-test('Healthy boy and Big brain: +1 Health / Max Fatigue a level; Body / Mind 14', () => {
+test('Healthy boy and Big brain: +1 Health / Max Fatigue a level; Vigor / Acuity 14', () => {
     fresh();
     const base = compute(sheet({ level: 10 })).values;
     const hb = compute(sheet({ level: 10, traits: [T('Healthy boy'), T('Big brain')] })).values;
     assert.equal(hb.Health - base.Health, 10);
     assert.equal(hb.Fatigue - base.Fatigue, 10);
     assert.equal(compute(sheet({ level: 3, traits: [T('Healthy boy')] })).values.Health - compute(sheet({ level: 3 })).values.Health, 3);
-    assert.equal(canTake(sheet({ attrs: { Body: 13, Mind: 5, Personality: 5 } }), 'traits', T('Healthy boy')).allowed, false);
-    assert.equal(canTake(sheet({ attrs: { Body: 14, Mind: 5, Personality: 5 } }), 'traits', T('Healthy boy')).allowed, true);
-    assert.equal(canTake(sheet({ attrs: { Body: 5, Mind: 14, Personality: 5 } }), 'traits', T('Big brain')).allowed, true);
+    assert.equal(canTake(sheet({ attrs: { Vigor: 13, Acuity: 5, Guile: 5 } }), 'traits', T('Healthy boy')).allowed, false);
+    assert.equal(canTake(sheet({ attrs: { Vigor: 14, Acuity: 5, Guile: 5 } }), 'traits', T('Healthy boy')).allowed, true);
+    assert.equal(canTake(sheet({ attrs: { Vigor: 5, Acuity: 14, Guile: 5 } }), 'traits', T('Big brain')).allowed, true);
 });
 
 test("Can't catch me!, I am the wind!, Shipped: the chain, and set values", () => {
     fresh();
-    const start = sheet({ attrs: { Body: 6, Mind: 6, Personality: 5 } });
+    const start = sheet({ attrs: { Vigor: 6, Acuity: 6, Guile: 5 } });
     assert.equal(canTake(start, 'traits', T("Can't catch me!")).allowed, false);
-    const fast = sheet({ race: 'Human', attrs: { Body: 6, Mind: 6, Personality: 5 }, traits: [T('Pathfinder'), T('Fleet-footed')] });
+    const fast = sheet({ race: 'Human', attrs: { Vigor: 6, Acuity: 6, Guile: 5 }, traits: [T('Pathfinder'), T('Fleet-footed')] });
     assert.equal(canTake(fast, 'traits', T("Can't catch me!")).allowed, true);
     const c0 = compute(fast).values;
     const c1 = compute({ ...fast, traits: [...fast.traits, T("Can't catch me!")] }).values;
@@ -61,39 +61,41 @@ test("Can't catch me!, I am the wind!, Shipped: the chain, and set values", () =
     assert.equal(v.Move, 20);
     assert.notEqual(v.Initiative, 99, 'Initiative 99 is the doll\'s (Living Doll)');
     // Mail order bride! (level 10): an ascension perk, no effect of its own; the Living Doll has Initiative 99
-    const bride = { ...shipped, level: 10, skills: [{ name: 'Athletics', attr: 'Body', level: 99 }] };
+    // it needs Sluggish too
+    assert.equal(canTake({ ...shipped, level: 10, skills: [{ name: 'Athletics', attr: 'Vigor', level: 99 }] }, 'traits', T('Mail order bride!')).allowed, false, 'needs Sluggish');
+    const bride = { ...shipped, level: 10, skills: [{ name: 'Athletics', attr: 'Vigor', level: 99 }], traits: [...shipped.traits, T('Sluggish')] };
     assert.equal(canTake(bride, 'traits', T('Mail order bride!')).allowed, true, canTake(bride, 'traits', T('Mail order bride!')).reason);
     assert.equal(canTake({ ...bride, level: 9 }, 'traits', T('Mail order bride!')).allowed, false, 'level 10');
     const w0 = compute({ ...bride, traits: [...bride.traits, T('Mail order bride!')] }).values;
-    assert.equal(w0.Initiative, v.Initiative, 'Mail order bride! changes nothing');
+    assert.equal(w0.Initiative, compute(bride).values.Initiative, 'Mail order bride! changes nothing');
     const w = compute({ ...bride, traits: [...bride.traits, T('Mail order bride!'), T('Living Doll')] }).values;
     assert.equal(w.Initiative, 99);
     assert.equal(w.Move, 20);
 });
 
-test('Archmage: Mind 12, level 10 exactly, three schools at 99; a school focus is allowed', () => {
+test('Archmage: Acuity 12, level 10 exactly, three schools at 99; a school focus is allowed', () => {
     fresh();
-    const skills = (n) => ['Fire Magic', 'Cold Magic', 'Shock Magic'].slice(0, n).map(name => ({ name, attr: 'Mind', level: 99 }));
-    const mage = (o = {}) => sheet({ level: 10, attrs: { Body: 5, Mind: 12, Personality: 5 }, skills: skills(3), traits: [T('Magic Capacity')], ...o });
+    const skills = (n) => ['Fire Magic', 'Cold Magic', 'Shock Magic'].slice(0, n).map(name => ({ name, attr: 'Acuity', level: 99 }));
+    const mage = (o = {}) => sheet({ level: 10, attrs: { Vigor: 5, Acuity: 12, Guile: 5 }, skills: skills(3), traits: [T('Magic Capacity')], ...o });
     assert.equal(canTake(mage(), 'traits', T('Archmage')).allowed, true, canTake(mage(), 'traits', T('Archmage')).reason);
     assert.equal(canTake(mage({ skills: skills(2) }), 'traits', T('Archmage')).allowed, false, 'two schools');
     assert.match(canTake(mage({ skills: skills(2) }), 'traits', T('Archmage')).reason, /3 of/);
     assert.equal(canTake(mage({ level: 9 }), 'traits', T('Archmage')).allowed, false, 'level 9');
     assert.equal(canTake(mage({ level: 9 }), 'traits', T('Archmage'), { Level: 10 }).allowed, true, 'the level-up to 10');
-    assert.equal(canTake(mage({ attrs: { Body: 5, Mind: 11, Personality: 5 } }), 'traits', T('Archmage')).allowed, false, 'Mind 11');
+    assert.equal(canTake(mage({ attrs: { Vigor: 5, Acuity: 11, Guile: 5 } }), 'traits', T('Archmage')).allowed, false, 'Acuity 11');
     assert.equal(canTake(mage({ traits: [T('Magic Capacity'), T('Focused Caster (Fire)')] }), 'traits', T('Archmage')).allowed, true, 'a school focus: allowed now');
     assert.equal(canTake(mage({ level: 11 }), 'traits', T('Archmage')).allowed, false, 'level 10 only: not past it');
 });
 
-test('Bunny lover: Mind under 2, counting the race (an Elf with Mind 1 is Mind 2) and set values (Insanity)', () => {
+test('Bunny lover: Acuity under 2, counting the race (an Elf with Acuity 1 is Acuity 2) and set values (Insanity)', () => {
     fresh();
-    assert.equal(canTake(sheet({ attrs: { Body: 5, Mind: 1, Personality: 5 } }), 'traits', T('Bunny lover')).allowed, true);
-    const elf = sheet({ attrs: { Body: 5, Mind: 1, Personality: 5 } });
+    assert.equal(canTake(sheet({ attrs: { Vigor: 5, Acuity: 1, Guile: 5 } }), 'traits', T('Bunny lover')).allowed, true);
+    const elf = sheet({ attrs: { Vigor: 5, Acuity: 1, Guile: 5 } });
     setRace(elf, 'Elf');
-    assert.equal(compute(elf).attrs.Mind, 2);
-    assert.equal(canTake(elf, 'traits', T('Bunny lover')).allowed, false, 'the Elf\'s +1 Mind counts');
+    assert.equal(compute(elf).attrs.Acuity, 2);
+    assert.equal(canTake(elf, 'traits', T('Bunny lover')).allowed, false, 'the Elf\'s +1 Acuity counts');
     elf.traits.push(T('Insanity'));
-    assert.equal(canTake(elf, 'traits', T('Bunny lover')).allowed, true, 'Insanity: Mind = 1');
+    assert.equal(canTake(elf, 'traits', T('Bunny lover')).allowed, true, 'Insanity: Acuity = 1');
     assert.notEqual(T('Bunny lover').kind, 'negative', 'batch 9: a positive trait');
     assert.equal(T('Bunny lover').category, 'Combat');
     assert.equal(T('Heavy-feet').kind, 'negative');

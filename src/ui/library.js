@@ -26,6 +26,11 @@ const drafts = new WeakSet();
 export const isLibraryDraft = (data) => drafts.has(data);
 /** Mark a sheet draft as a library being edited (a race's traits, skills and abilities: ui/sheet/raceEditor.js). */
 export const markLibraryDraft = (data) => { drafts.add(data); return data; };
+/** A library draft whose rows are cards like a sheet's (a race's traits, skills and abilities): closed, opened by a click. */
+const cardDrafts = new WeakSet();
+export const markCardDraft = (data) => { drafts.add(data); cardDrafts.add(data); return data; };
+/** Every row shown open, as its editor (a single library entry being edited), not as a closed card. */
+export const opensAll = (data) => drafts.has(data) && !cardDrafts.has(data);
 
 /**
  * One line about an entry, for the search list. A trait's Story note (`effect`: for the AI) is never shown: its

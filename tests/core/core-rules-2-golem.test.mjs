@@ -1,4 +1,4 @@
-// CORE-RULES-2.md (the pacifist's path): Peacekeeper (level 10: Pacifist, Disarm Specialist, Grappler, Body 14; no
+// CORE-RULES-2.md (the pacifist's path): Peacekeeper (level 10: Pacifist, Disarm Specialist, Grappler, Vigor 14; no
 // combat skill but Brawling, no magic, nothing that changes its actions), the Part-golem race and its flaws, and the
 // golem's Unbroken and Monster.
 import test from 'node:test';
@@ -13,21 +13,21 @@ const look = (kind, name) => { const e = libraryEntry(kind, name); return e ? li
 const setup = () => { setRules(CORE_RULES); resetLibraries(); seedCoreLibraries(); };
 const T = (name) => look('traits', name);
 const pacifist = (o = {}, race = 'Human') => {
-    const s = { enabled: true, created: true, level: 10, attrs: { Body: 14, Mind: 4, Personality: 5 }, skills: [{ name: 'Brawling', attr: 'Body', level: 60 }],
+    const s = { enabled: true, created: true, level: 10, attrs: { Vigor: 14, Acuity: 4, Guile: 5 }, skills: [{ name: 'Brawling', attr: 'Vigor', level: 60 }],
         traits: [T('Pacifist'), T('Disarm Specialist'), T('Grappler')], abilities: [], reactions: [], equipment: [], ...o };
     setRace(s, race);
     return s;
 };
 const can = (s) => canTake(s, 'traits', libraryEntry('traits', 'Peacekeeper'));
 
-test('Peacekeeper: level 10, Body 14, the pacifist path; only the hidden trial (the hold is Unbroken\'s)', () => {
+test('Peacekeeper: level 10, Vigor 14, the pacifist path; only the hidden trial (the hold is Unbroken\'s)', () => {
     setup();
     const P = libraryEntry('traits', 'Peacekeeper');
     assert.equal(P.effects, 'stone-vow');
     assert.equal(libraryEntry('traits', 'Unbroken').effects, 'peacekeeper');
     assert.equal(can(pacifist()).allowed, true, can(pacifist()).reason);
     assert.equal(can(pacifist({ level: 9 })).allowed, false, 'level 10');
-    assert.equal(can(pacifist({ attrs: { Body: 13, Mind: 4, Personality: 5 } })).allowed, false, 'Body 14');
+    assert.equal(can(pacifist({ attrs: { Vigor: 13, Acuity: 4, Guile: 5 } })).allowed, false, 'Vigor 14');
     for (const t of ['Pacifist', 'Disarm Specialist', 'Grappler'])
         assert.equal(can(pacifist({ traits: [T('Pacifist'), T('Disarm Specialist'), T('Grappler')].filter(x => x.name !== t) })).allowed, false, t);
 });
@@ -35,7 +35,7 @@ test('Peacekeeper: level 10, Body 14, the pacifist path; only the hidden trial (
 test('Peacekeeper: any combat skill but Brawling, magic, or anything that changes its actions bars it (its race too)', () => {
     setup();
     for (const sk of COMBAT_SKILLS.filter(x => x !== 'Brawling'))
-        assert.equal(can(pacifist({ skills: [{ name: 'Brawling', attr: 'Body', level: 60 }, { name: sk, attr: 'Body', level: 1 }] })).allowed, false, sk);
+        assert.equal(can(pacifist({ skills: [{ name: 'Brawling', attr: 'Vigor', level: 60 }, { name: sk, attr: 'Vigor', level: 1 }] })).allowed, false, sk);
     assert.equal(can(pacifist({ traits: [T('Pacifist'), T('Disarm Specialist'), T('Grappler'), T('Magic Capacity')] })).allowed, false, 'magic');
     assert.equal(can(pacifist({ traits: [T('Pacifist'), T('Disarm Specialist'), T('Grappler'), T('Sold Soul')] })).allowed, false, 'counts as magic');
     for (const t of ['Combat Reflexes', 'Fast Reload', 'Relentless', 'Quick Draw', 'Ambidextrous', 'Quick Hands', 'Gangster', 'Weak Willed', 'Heavy-feet'])
@@ -48,10 +48,10 @@ test('Peacekeeper: any combat skill but Brawling, magic, or anything that change
     assert.equal(can(pacifist({}, 'Part-golem')).allowed, false);
 });
 
-test('the Part-golem race: Mind -2, Sluggish, Part stone disfigurement (-20 Appearance), Clubbish hands (no-hold)', () => {
+test('the Part-golem race: Acuity -2, Sluggish, Part stone disfigurement (-20 Appearance), Clubbish hands (no-hold)', () => {
     const R = CORE_RACES.find(r => r.name === 'Part-golem');
     assert.equal(R.playable, false);
-    assert.equal(R.stats, 'Mind -2');
+    assert.equal(R.stats, 'Acuity -2');
     assert.deepEqual(R.traits, ['Sluggish', 'Part stone disfigurement', 'Clubbish hands']);
     const by = (n) => CORE_TRAITS.find(t => t.name === n);
     assert.equal(by('Part stone disfigurement').stats, 'Appearance -20');

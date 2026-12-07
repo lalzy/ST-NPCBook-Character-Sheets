@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sheetMacros, effectsIn } from '../../src/engine/macros.js';
+import { putLibraryEntry } from '../../src/library/store.js';
+import { resetLibraries } from '../setup-st.mjs';
 
 const pick = (list) => list.map(m => `${m.row}:${m.from}:${m.name}${m.args.length ? ` ${m.args.join(',')}` : ''}`);
 
@@ -16,12 +18,14 @@ test('effects are optional: a spell with no effect is only its notes (Wish: narr
 });
 
 test('the Effects field and {{macros}} in notes count, scoped to their row', () => {
+    // an item's Ability block names an abilities library entry
+    resetLibraries(); putLibraryEntry('abilities', { name: 'Flame Wave', effect: 'A wave of fire {{area 3}}' });
     const sh = {
         enabled: true,
         traits: [{ name: 'Snow-born', effects: 'immunity cold' }],
         equipment: [{
             name: 'Longsword', qty: 1, effects: 'flaming',
-            blocks: [{ type: 'attack', label: 'Swing', effects: 'fire-damage 1d6' }, { type: 'ability', name: 'Flame Wave', effect: 'A wave of fire {{area 3}}' }],
+            blocks: [{ type: 'attack', label: 'Swing', effects: 'fire-damage 1d6' }, { type: 'ability', name: 'Flame Wave' }],
         }],
         abilities: [{ name: 'Fireball', effects: 'fire; area: 5' }],
     };

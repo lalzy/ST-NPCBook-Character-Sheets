@@ -2,11 +2,11 @@
 // { name, effect (notes), kind: 'negative' (Set as negative) | '' (positive), stats, effects }.
 // On the sheet: name and notes, then blocks: Set as negative · Effect (one per entry of effects) · Stat increase /
 // decrease (one per part of stats). Skill rows have the same stats and effects (no kind).
-//   stats    always-on stat modifiers, written "Body +3; Limb Health -1; Dodge +1" (attributes, secondary stats,
+//   stats    always-on stat modifiers, written "Vigor +3; Limb Health -1; Dodge +1" (attributes, secondary stats,
 //            skills or the defenses by name or key); they count everywhere on the sheet, like an item's Modifier block
 //   effects  Combat Mode effects (behaviour in a fight: immune to bleeding, a berserk state that starts on a trigger…)
 //   penalties  how much of the penalties items give it keeps: "Athletics x0.5; Stealth x0.5" (armor hinders less)
-//   stats "Mind = 1"  a set value (an attribute or secondary stat): it replaces the value after every modifier (madness)
+//   stats "Acuity = 1"  a set value (an attribute or secondary stat): it replaces the value after every modifier (madness)
 //   cost       how many of the creation Traits pool it takes (default 1; a costly trait 2)
 //   pools      what it adds to the creation pools: "Abilities +2" (a learned character starts with two more)
 //   countsAs   other traits it counts as for requirements: "Magic Capacity" (a pact that brings magic with it)
@@ -45,7 +45,7 @@ export function statTarget(name) {
     return `skill:${String(name).trim()}`;
 }
 
-/** "Body +3; Limb Health -1" → [{ target, amount, label }]; parts that don't read are left out. */
+/** "Vigor +3; Limb Health -1" → [{ target, amount, label }]; parts that don't read are left out. */
 export function parseTraitStats(text, vars = {}) {
     const out = [];
     for (const part of String(text ?? '').split(/[;,\n]+/)) {
@@ -64,7 +64,7 @@ export function parseTraitStats(text, vars = {}) {
     return out;
 }
 
-/** "Mind = 1; Move = 0" → [{ target, value, label }]: values a trait sets (attributes and secondary stats only). */
+/** "Acuity = 1; Move = 0" → [{ target, value, label }]: values a trait sets (attributes and secondary stats only). */
 export function parseTraitSets(text) {
     const out = [];
     for (const part of String(text ?? '').split(/[;,\n]+/)) {
@@ -173,8 +173,8 @@ export function traitMods(traits, skills = [], reactions = [], vars = {}) {
 }
 
 /**
- * Roll modifiers of the sheet's skills (a skill's rollMods: "Body +10; Climbing +5"): they change how likely a roll
- * succeeds, not the stat itself (no Health from Body, no skill baselines). { [lower-case roll name]: total }.
+ * Roll modifiers of the sheet's skills (a skill's rollMods: "Vigor +10; Climbing +5"): they change how likely a roll
+ * succeeds, not the stat itself (no Health from Vigor, no skill baselines). { [lower-case roll name]: total }.
  * A name is an attribute (key or label), a skill, an ability, Dodge, or another rollable check.
  */
 export function rollModsOf(sheet) {
