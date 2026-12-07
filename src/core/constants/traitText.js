@@ -186,6 +186,7 @@ export const CORE_TRAIT_TEXT = {
     'It is glowing!': t('Steel and spell as one.', 'You suffer no armor penalties, and can imbue your weapon with 2 Channel elements at once.'),
     'Death to all Mages!': t('No spell survives you.', 'Gain Counter-spell as a 5-per-battle innate ability (not a spell, no Fatigue).'),
     'Wild Wild West': t('Two hands, two bolts.', 'Crossbows are 1-handed for you with no off-hand damage penalty. When dual-wielding crossbows, reloading reloads both.'),
+    'BOOOM!': t('Madness incarnate.', "Replaces Insanity's madness table with 1d3 at 30% chance (1: cast a random spell on self, 2: cast a random spell on an ally, 3: does nothing). Allows switching spells (as long as you meet the school requirements) outside of combat."),
     'Zombie': t('Risen to serve.', 'Raised as an undead zombie under the necromancer\'s control, retaining its stats and abilities.', 'An undead zombie bound to its necromancer\'s will.'),
     'Lycanthropy': t('Become the beast you were meant to be!', 'Become the beast you were meant to be!'),
     // ── the hidden steps and the level 10 oddities: the cryptic message is the description, nothing told the AI ──

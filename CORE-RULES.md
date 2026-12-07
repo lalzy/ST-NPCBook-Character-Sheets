@@ -38,15 +38,16 @@ There are 2 types of attributes. Primary, and secondary. Secondary attributes ca
 Currently there are 6 playable races. A race's positives and negatives can not be removed or traded in, they are permanent part of the race. For easy usage consider The Building a character to be all baselines and any stats added by a race to be added ontop. So if you reduce Vigor  to 1(giving you +4 attribute to spend elsewhere) once you're done with your character, add the +1 Vigor  for a dwarf ontop of that (making your Vigor  2 and not 1).
 
 **hint: DO NOT UNDERESTIMATE THE NEGATIVE TRAITS, THEY ARE BRUTAL.**
+See [NON LEARNABLE (RACE) TRAITS](#non-learnable-(race)-traits) below.
 
 | Race | Positives | negatives | notes |
 | -- | -- | -- | -- |
 | Human | N/A |  N/A | |
-| Elf | Elf Trait (+1 Acuity, +20 apperance), bow-skill |  Frail (-2 health, -1 limbhealth) | |
-| Dwarf | Dwarf Trait (resist poison, +1 Vigor , -1 Guile, +1 limb health), axes and maces skill |  Sluggish (-2 initaitve, -1 move) |  |
-| Orc | Orc Trait (Vigor +2, Acuity-1, Guile-1, health+4), intimidation skill |  Unsettling (-20 apperance, -10 Persuation), Berserk (Lock on to anyone else that starts to bleed and do not regain composure until they are dead, +10 attack when in berserk trance) | Unsettling is an reaction-modifier. |
-| Beastkin (Wolf) | Beastkin-Wolf trait(Vigor +1, Acuity-1, move+1), survival skill, perception skill, ability: bite |  Unsettling (-20 apperance, -10 Persuation)  | |
-| Beastkin (cat) | Beastkin-Cat trait(move+1, initiative+1), stealth, atheltics, Ability: Claws |  Frail (-2 health, -1 limbhealth) | |
+| Beastkin (Wolf) | Beastkin (wolf) trait, survival skill, perception skill, ability: bite |  Unsettling (-20 apperance, -10 Persuation)  | |
+| Beastkin (cat) | Beastkin (Cat) trait, stealth, atheltics, Ability: Claws |  Frail (-2 health, -1 limbhealth) | |
+| Dwarf | Dwarf Trait, axes and maces skill |  Sluggish (-2 initaitve, -1 move) |  |
+| Elf | Elf Trait |  Frail (-2 health, -1 limbhealth) | |
+| Orc | Orc Trait, intimidation skill |  Unsettling (-20 apperance, -10 Persuation), Berserk (Lock on to anyone else that starts to bleed and do not regain composure until they are dead, +10 attack when in berserk trance) | Unsettling is an reaction-modifier. |
 
 
 ### Building a character (level 1)
@@ -285,6 +286,15 @@ Traits are passives that grant various benefits. These can range from extra acti
 | Weak Constitution | N/A | -4 Max Fatigue, and poison Hurts you double |
 | Weak Willed | N/A | One minor action less every turn |
 
+## NON LEARNABLE (RACE) TRAITS
+| name | effect |
+| --- | --- |
+| Beastkin (Cat) | move+1, initiative+1 |
+| Beastkin (wolf) | vigor:+1, Acuity:-1, Move:+1 |
+| Dwarf | resist:poison, Vigor:+1, Guile:-1, LimbHealth:+1 |
+| Elf | aim-bonus:bows[10], Acuity:+1, Apperance:+20 |
+| Orc | Vigor:+2, Acuity:-1, Guile:-1, Health:+6 |
+
 ## Spell List
 To keep it simple. School = that spell-school (skill) is required. And tiers are:
 tier 1: 20
@@ -300,6 +310,7 @@ These traits can only be taken at lv10 and cements your build.
 | name |  requirements| effect |
 | Archmage | 3 spell schools at 99 | Gain six spells of your choosing |
 | Assassin | Vigor:10, Acuity:8, Stealth:99 | Your attacks always hit when unseen (hidden or invisible), includes aimed shots |
+| BOOOM! | Req: Insanity, Magic Capacity | Replaces Insanity's madness table with 1d3 at 30% chance (1: cast a random spell on self, 2: cast a random spell on an ally, 3: does nothing). Allows switching spells (as long as you meet the school requirements) outside of combat. |
 | Bridge-cover | Vigor:8, Polearms:99 | A reaction attack with your polearm on each enemy that comes into its reach. The first each round is free, each after it costs 1 Fatigue; free again from your turn. |
 | Gangster | Vigor:8, any of (bows:99, Throwing:99) | Once a turn, after a ranged attack, you step 3 yards back for free. The step draws no opportunity attack. |
 | It was so fluffy... | Bunny Lover, Lenny, NO!, Acuity: 1, DOES NOT HAVE: Relentless |  Your attacks cost no Fatigue (Bunny lover's neither), and your melee damage rolls one more die. |

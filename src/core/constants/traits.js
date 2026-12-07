@@ -209,6 +209,8 @@ export const CORE_TRAITS = [
     requires: 'Acuity >= 10; skill: Bows >= 99 | skill: Crossbows >= 99' }),
   traitX('Not my table!', 'Its critical successes come one sooner: 01-02 instead of 01 (the 4d100 of Makes your teeth go gray too).', 'crit-range 1', {
     requires: 'Level == 10; trait: Makes your teeth go gray' }),
+  traitX('BOOOM!', "Replaces Insanity's madness table with 1d3 at 30% chance (1: cast a random spell on self, 2: cast a random spell on an ally, 3: does nothing). Allows switching spells (as long as you meet the school requirements) outside of combat.", 'booom', {
+    requires: `Level == 10; trait: Insanity; trait: ${MAGIC_TRAIT}` }),
 
   // ── audit additions: special (non-earnable) ──
   traitX('Necrotic Blood', 'Dead blood: necrotic damage heals it, and healing hurts it.', 'necrotic-blood', { noEarn: true }),
@@ -308,7 +310,7 @@ const TRAIT_SECTIONS = {
     'Focused Caster (Primal)', 'Focused Caster (Arcane)', 'Focused Caster (Necrotic)', 'Focused Caster (Holy)',
     'Signature School (Fire)', 'Signature School (Cold)', 'Signature School (Shock)', 'Signature School (Primal)', 'Signature School (Arcane)',
     'Signature School (Necrotic)', 'Signature School (Holy)', 'Spellwarded', 'Armored Caster',
-    'Controlled Chaos', 'Magic Synergy', 'Need Friends', 'Caretaker', 'Necromancer', 'Sold Soul', 'Patron Contract', 'Archmage', 'Spellsword', 'The Ritual', 'Blessed Virgin'],
+    'Controlled Chaos', 'Magic Synergy', 'Need Friends', 'Caretaker', 'Necromancer', 'Sold Soul', 'Patron Contract', 'Archmage', 'BOOOM!', 'Spellsword', 'The Ritual', 'Blessed Virgin'],
   'Skills and knowledge': ['Pathfinder', 'Alert', 'Quick Study', 'Sneakily', 'Learned', 'Booksmart', "You're a wizard Harry!", 'Field medic', 'Let me just put that back...', 'Madman', 'Killing Monsters...', 'Mad science!', 'The ancients!', 'Constantine', 'What a horrid mess', 'Are you... Serious?'],
   'Social and will': ['Iron Will', 'Silver-tongued', 'Devout', 'Blessed', 'Divinity', 'Performer', 'Sit a while and listen', 'Quiet....', 'Let me spin you a tale', 'By the power of my Quil!', 'Commander', 'Keikaku', 'Fortunous', 'Magic trick'],
   'Creature nature': ['Devoured', 'Unbroken', 'Summoned', 'Short-lived', 'Immaterial', 'Undead', 'Zombie', 'Construct', 'Frost-born', 'Flame-born', 'Necrotic Blood', 'Charm-immune', 'Many Heads', 'Awesome Beast', 'Beyond Return', 'Web-walk', 'Legendary', 'Lichdom', 'Ascended', 'Incarnate', 'Living Doll', 'Deathless', 'Doll-body', 'Matryoshka'],

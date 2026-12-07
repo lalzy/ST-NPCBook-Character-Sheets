@@ -71,6 +71,7 @@ const ARCHETYPE_TITLES = {
     'mad science!': 'Alchemist',
     'the ancients!': 'Studious',
     'constantine': 'Vampire Slayer',
+    'booom!': 'Madness Incarnate',
 };
 
 export function archetypeTitleOf(trait) {

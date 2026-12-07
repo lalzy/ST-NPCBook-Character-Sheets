@@ -20,7 +20,7 @@ export { parseDice, weaponDamage, typedDamage, totalDR, armorList, gearBonuses }
 export { relativeLevel, pointsForRelative, skillBaseLevel, skillRollBonus } from './skills.js';
 export { combatActions, weaponSkill, linkAttackSkills } from './combat.js';
 export { BLOCK_TYPES, MOD_WHEN, NEW_BLOCK, blocksFromText, itemFromText, itemBlocks, isCarried, isEquipped, equipFlagOn, modTargets, modTargetLabel, slotList, ammoOf, findItem, ammoTypeOf, isAmmo, ammoTypes, ammoItemsOf, loadedAmmo, setLoadedWith, ammoBonus, consumesAmmo, ammoTypesUsed, chargesOf, spendUse, ammoCandidates, poolCostsOf, consumablePools, expandFormulas } from './items.js';
-export { LIST_OF, checkRequires, unmetRequires, canTake, traitLock, applyPatch } from './advance.js';
+export { LIST_OF, checkRequires, unmetRequires, canTake, traitLock, applyPatch, canSwitchSpells, canSwitchSpell, switchSpell } from './advance.js';
 export { CREATION_POOLS, creationRules, creationNeeds, creationLeft, checkCreation, creationAllows, trade, tradeId, sheetTrades } from './creation.js';
 export { parseRequires, requiresText, isEarnable } from './requires.js';
 export { armorSlots, slotOf, isArmor, itemSlots, fits, isSlotted, wearable, wornOf, setWorn, syncEquipped, slotForbidden } from './worn.js';

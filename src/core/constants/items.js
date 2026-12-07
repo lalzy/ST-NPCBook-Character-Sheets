@@ -196,11 +196,11 @@ const CORE_ITEM_LIST = [
     consumable('Silver oil', 'Coat with silver oil', 1, 0.5, 35, { aim: 'self', range: 0, effects: 'coating; silver-oil', notes: 'The weapon in hand does +1d4 silver for 3 turns (harms Vampires and the Immaterial).' }),
     consumable('Holy oil', 'Coat with holy oil', 1, 0.5, 30, { aim: 'self', range: 0, effects: 'coating; holy-oil', notes: 'The weapon in hand does +1d4 holy for 3 turns (Undead take double).' }),
     // ── consumables: thrown (Throwing roll; the target defends) ──
-    consumable('Firepot', 'Throw firepot', 1, 1, 15, { roll: 'Throwing', aim: 'enemy', range: 15, hits: 'roll', effects: 'damage 1d4 damage-fire; blast 1; burn' }),
+    consumable('Firepot', 'Throw firepot', 1, 1, 15, { roll: 'Throwing', aim: 'enemy', range: 15, hits: 'roll', anywhere: true, effects: 'damage 1d4 damage-fire; blast 1; burn' }),
     consumable('Holy water', 'Throw holy water', 1, 0.5, 25, { roll: 'Throwing', aim: 'enemy', range: 10, hits: 'roll', effects: 'damage 1d4 damage-holy; smite', notes: 'Undead take double holy damage.' }),
-    consumable('Smoke bomb', 'Throw smoke bomb', 1, 0.5, 15, { roll: 'Throwing', aim: 'any', range: 10, hits: 'auto', effects: 'darkness 3', notes: 'Everyone within 3 yards is In darkness (-20), 2 turns.' }),
+    consumable('Smoke bomb', 'Throw smoke bomb', 1, 0.5, 15, { roll: 'Throwing', aim: 'any', range: 10, hits: 'auto', anywhere: true, effects: 'darkness 3; zone 3 2', notes: 'Everyone within 3 yards is In darkness (-20); leaves a smoke cloud zone for 2 rounds.' }),
     consumable('Acid flask', 'Throw acid flask', 1, 1, 20, { roll: 'Throwing', aim: 'enemy', range: 10, hits: 'roll', effects: 'damage 1d4 damage-poison; sunder', notes: 'Eats armor: -5 Defense on the one hit for the rest of the fight.' }),
-    consumable('Caltrops', 'Scatter caltrops', 1, 1, 5, { roll: 'Throwing', aim: 'enemy', range: 5, hits: 'auto', effects: 'blast 2; slow', notes: 'Everyone within 2 yards of where they land is Slowed.' }),
+    consumable('Caltrops', 'Scatter caltrops', 1, 1, 5, { roll: 'Throwing', aim: 'enemy', range: 5, hits: 'auto', anywhere: true, effects: 'blast 2; slow; zone 2 5; ground', notes: 'Scatters caltrops over a 2-yard ground hazard zone for 5 rounds: everyone inside is Slowed.' }),
     consumable('Blinding powder', 'Throw blinding powder', 1, 0.2, 15, { roll: 'Throwing', aim: 'enemy', range: 5, hits: 'roll', effects: 'dazzle', notes: 'Dazzled: blinded (-40) for 2 turns.' }),
     // ── wands (5 uses, no Fatigue; rolled with their school) ──
     wand('Wand of Firebolts', 'Firebolt', 'Fire', '1d6', 20, 60),

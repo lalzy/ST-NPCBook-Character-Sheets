@@ -28,7 +28,7 @@ export const viewOnly = (data) => !!data && playmode() && !isLibraryDraft(data) 
 
 // what still works on a view-only sheet: rolls, opening and closing cards, switching the sheet on / off, a new character,
 // the lore toggle, and items from the library into the inventory
-const KEEP = '.gs-roll, .gs-attack, .gs-ability-roll, .gs-cardtoggle, .gs-toggle, .gs-enable-cb, .gs-newchar, .gs-loretoggle, .gs-libadd[data-kind="items"]';
+const KEEP = '.gs-roll, .gs-attack, .gs-ability-roll, .gs-swap-spell, .gs-cardtoggle, .gs-toggle, .gs-enable-cb, .gs-newchar, .gs-loretoggle, .gs-libadd[data-kind="items"]';
 
 /** Hide an element in Playmode (CSS: .gs-pm-hide { display: none }). */
 const HIDE = 'gs-pm-hide';

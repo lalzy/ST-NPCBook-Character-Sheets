@@ -38,3 +38,10 @@ export function libraryEffectsOnly(v) {
     for (const e of list) (fx.has(splitEffect(e).name) ? kept : dropped).push(e);
     return { kept: kept.join('; '), dropped };
 }
+
+/** True when Combat Mode currently has an active (non-finished) fight open. */
+export function inCombat() {
+    const f = globalThis.window?.CombatMode?.api?.fight?.();
+    return Boolean(f && f.phase !== 'over');
+}
+

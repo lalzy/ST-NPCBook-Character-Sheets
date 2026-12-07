@@ -77,6 +77,7 @@ export function setRace(sheet, name, { keepSkills = false } = {}) {
     if (keepSkills) sheet.skills = (Array.isArray(sheet.skills) ? sheet.skills : []).map(r => { if (!isRaceRow(r)) return r; const own = { ...r }; delete own.race; return own; });
     for (const kind of RACE_LISTS) sheet[kind] = (Array.isArray(sheet[kind]) ? sheet[kind] : []).filter(r => !isRaceRow(r));
     sheet.race = race ? str(race.name) : '';
+    sheet.size = Number(race?.size) || 1;
     if (!race) return '';
     const rows = raceRows(race);
     for (const kind of RACE_LISTS) {

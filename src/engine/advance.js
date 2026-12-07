@@ -1,6 +1,6 @@
 // Advancement (Sheet API v2): prerequisites on library entries and one batch of sheet changes, applied to a copy.
 // Pure (no DOM, no storage): the API (integrations/sheetApi.js) looks up library entries and stores the result.
-import { attrKeys, attrBase, secondaryList, skillsUsePoints, skillAttrs, defaultAttr, rules, pickableAbility } from '../rules/ruleset.js';
+import { attrKeys, attrBase, secondaryList, skillsUsePoints, skillAttrs, defaultAttr, rules, pickableAbility, isSpell } from '../rules/ruleset.js';
 import { evalFormula } from '../rules/formula.js';
 import { normalizeSheet, defaultSheet } from './sheet.js';
 import { compute } from './compute.js';
@@ -354,3 +354,39 @@ export function applyPatch(sheet, patch = {}, lookup = () => null) {
         return { ok: false, error: e.message };
     }
 }
+
+/** True when `sheet` has the BOOOM! trait (allows switching spells outside of combat). */
+export function canSwitchSpells(sheet) {
+    const traits = sheet?.traits || [];
+    return traits.some(t => lc(t?.name) === 'booom!' || String(t?.effects || '').toLowerCase().split(/[;\n]+/).some(e => e.trim() === 'booom'));
+}
+
+/**
+ * Can `sheet` switch its spell at `index` for `newSpell`?
+ * Requires BOOOM!, outside of combat, an existing non-race spell at `index`, and `newSpell` passing `canTake` (school/tier requirements).
+ */
+export function canSwitchSpell(sheet, index, newSpell, { inCombat = false, vars = {} } = {}) {
+    if (!canSwitchSpells(sheet)) return { allowed: false, reason: 'Requires the BOOOM! trait' };
+    if (inCombat) return { allowed: false, reason: 'Spells can only be switched outside of combat' };
+    const sh = normalizeSheet(sheet);
+    const old = Array.isArray(sh.abilities) ? sh.abilities[index] : null;
+    if (!old) return { allowed: false, reason: 'No spell at that slot' };
+    if (!isSpell(old)) return { allowed: false, reason: `${old.name || 'That ability'} is not a spell` };
+    if (isRaceRow(old)) return { allowed: false, reason: `${old.name} comes from your race and cannot be switched` };
+    if (!newSpell || !isSpell(newSpell) || !pickableAbility(newSpell)) return { allowed: false, reason: 'Replacement must be a pickable spell' };
+    return canTake(sh, 'abilities', newSpell, vars);
+}
+
+/**
+ * Switch the spell at `index` on `sheet` (in place) for `newSpell`, keeping total spell count unchanged.
+ * Returns { ok: true, replaced, added } or { ok: false, error }.
+ */
+export function switchSpell(sheet, index, newSpell, opts = {}) {
+    const check = canSwitchSpell(sheet, index, newSpell, opts);
+    if (!check.allowed) return { ok: false, error: check.reason };
+    const replaced = sheet.abilities[index];
+    const added = sheetRow('abilities', newSpell);
+    sheet.abilities[index] = added;
+    return { ok: true, replaced, added };
+}
+

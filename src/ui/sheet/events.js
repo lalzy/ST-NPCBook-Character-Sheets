@@ -12,7 +12,7 @@ import { bindEffectBlocks } from './effectBlocks.js';
 import { bindCards, openRows } from './cards.js';
 import { pendingOpt } from './sections/inventory.js';
 import { askRemoveItem } from './removeItem.js';
-import { pickFromLibrary, saveToLibrary } from '../library.js';
+import { pickFromLibrary, swapSpellFromLibrary, saveToLibrary } from '../library.js';
 import { prereqOk, budgetSnapshot, budgetOk, restoreSnapshot, guarded, canAddRow, enforcing, openExchange, dropUnmet, tellDropped } from './guard.js';
 import { openCreation } from './creation.js';
 import { creationLocked, viewOnly } from './viewOnly.js';
@@ -288,6 +288,17 @@ export function bindSheetEvents(host, data, who, { draw, refresh }) {
         await pickFromLibrary(kind, liveData, (row) => { changed++; if (kind === 'items') openItems.add(row); if (kind === 'skills') startSkillAtBase(liveData(), row); }, () => { changed++; },
             (row) => canAddRow(liveData(), kind, row));
         if (changed) (host.data('gsDraw') || draw)();
+    });
+    // BOOOM! (Madness Incarnate): switch an existing spell outside of combat
+    host.on('click.gs', '.gs-swap-spell', async (e) => {
+        e.preventDefault();
+        const oe = e.originalEvent || e;
+        if (oe.gsSwapSpell) return;
+        oe.gsSwapSpell = true;
+        const i = Number($(e.currentTarget).data('i'));
+        const liveData = () => host.data('gsData') || data;
+        const swapped = await swapSpellFromLibrary(liveData, i);
+        if (swapped) (host.data('gsDraw') || draw)();
     });
     host.on('click.gs', '.gs-libsave', (e) => {
         e.preventDefault();

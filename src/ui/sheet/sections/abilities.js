@@ -1,6 +1,6 @@
 // Abilities: spells, psionics, powers… (Spells and Abilities apart with the rules' spellKinds). Each row is Name | Kind | Cast time, then only the [+] blocks it needs
 // (see ../abilityEditor.js), then its requirement blocks.
-import { resourceNames, damageTypes, splitsSpells, isSpell } from '../../../engine/index.js';
+import { resourceNames, damageTypes, splitsSpells, isSpell, canSwitchSpells, isRaceRow } from '../../../engine/index.js';
 import { esc } from '../../../utils/html.js';
 import { rollDice } from '../../../integrations/rollDice/index.js';
 import { emptyRow } from '../widgets.js';
@@ -62,15 +62,17 @@ const abilityRow = (data) => (a, i) => {
     const lib = opensAll(data);
     const pools = resourceNames().map(r => [r, r]);
     const del = delBtn('abilities', raw);
+    const swapBtn = (!isLibraryDraft(data) && canSwitchSpells(data) && isSpell(raw) && !isRaceRow(raw))
+        ? `<button class="menu_button gs-swap-spell" data-i="${i}" title="BOOOM!: switch this spell outside of combat"><i class="fa-solid fa-shuffle"></i></button>` : '';
     if (!lib && !isOpen(raw)) {
         const sum = [raw.kind, raw.effects || (raw.fx && raw.fx !== 'none' ? raw.fx : ''), Number(raw.cost) ? `${raw.cost} ${raw.resource || ''}`.trim() : '', Number(raw.castTime) > 1 ? `${raw.castTime} turns` : '']
             .map(x => String(x || '').trim()).filter(Boolean).join(' · ');
         return `
               <div class="gs-ability gs-card gs-closed${outline(raw).cls}" data-i="${i}"${outline(raw).style}>
-                ${cardLine({ name: raw.name, placeholder: 'New ability', summary: cardSummary(raw, esc(sum)), right: `<span class="gs-level">${abilityLevelLabel(a)}</span>`, buttons: `${rollAbilityBtn(a, isLibraryDraft(data))}${isLibraryDraft(data) ? '' : libSaveBtn('abilities', raw)}${del}` })}
+                ${cardLine({ name: raw.name, placeholder: 'New ability', summary: cardSummary(raw, esc(sum)), right: `<span class="gs-level">${abilityLevelLabel(a)}</span>`, buttons: `${rollAbilityBtn(a, isLibraryDraft(data))}${swapBtn}${isLibraryDraft(data) ? '' : libSaveBtn('abilities', raw)}${del}` })}
               </div>`;
     }
-    const buttons = `${lib ? '' : cardToggle(true)}${rollAbilityBtn(a, isLibraryDraft(data))}${lib ? '' : libSaveBtn('abilities', raw)}${del}`;
+    const buttons = `${lib ? '' : cardToggle(true)}${rollAbilityBtn(a, isLibraryDraft(data))}${swapBtn}${lib ? '' : libSaveBtn('abilities', raw)}${del}`;
     return `
               <div class="gs-ability gs-card${outline(raw).cls}" data-i="${i}"${outline(raw).style}>
                 ${abilityEditor(raw, bindRow, { mode: 'row', i, level: abilityLevelLabel(a), buttons, pools, poolAuto: '', data, list: 'abilities' })}

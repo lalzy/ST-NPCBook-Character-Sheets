@@ -3,7 +3,8 @@
 // ui/libraryWindow.js, the same as Combat Mode's effects library): search, New, Edit (the sheet's own editor for one
 // entry), Delete, import / export and Restore defaults.
 import { shieldPopup, confirmShielded } from './popupShield.js';
-import { normalizeSheet, itemBlocks, defaultAttr, rules, unmetRequires, pickableAbility, traitLock, traitSections, abilitySections } from '../engine/index.js';
+import { normalizeSheet, itemBlocks, defaultAttr, rules, unmetRequires, pickableAbility, isSpell, traitLock, traitSections, abilitySections, switchSpell } from '../engine/index.js';
+import { inCombat } from '../integrations/combat.js';
 import { esc } from '../utils/html.js';
 import { TITLE } from '../core/constants.js';
 import { linkAttackSkills } from '../engine/index.js';
@@ -176,6 +177,81 @@ export async function pickFromLibrary(kind, sheet, onAdd, onRemove, canAdd) {
     render();
     setTimeout(() => dlg.querySelector('.gs-libq')?.focus(), 50);
     await showing;
+}
+
+/**
+ * BOOOM! (Madness Incarnate): switch an existing spell on `sheet` at `index` for another spell from the abilities
+ * library that the character meets the school/tier requirements for (outside of combat only).
+ */
+export async function swapSpellFromLibrary(sheet, index, onSwap) {
+    const live = () => (typeof sheet === 'function' ? sheet() : sheet) || {};
+    const cur = (live().abilities || [])[index];
+    if (!cur) return false;
+    if (inCombat()) {
+        if (typeof toastr !== 'undefined') toastr.warning('BOOOM!: spells can only be switched outside of combat.', TITLE);
+        return false;
+    }
+    const c = ctx();
+    const html = `
+      <div class="gs-libpick">
+        <h3><i class="fa-solid fa-shuffle"></i> Switch Spell: ${esc(cur.name || 'Spell')}</h3>
+        <input class="text_pole gs-libq" placeholder="Search spells…">
+        <small class="gs-dim gs-libcount"></small>
+        <div class="gs-liblist"></div>
+        <small class="gs-dim">BOOOM! lets you switch this spell for any spell whose school requirements you meet (outside of combat).</small>
+      </div>`;
+    const popup = new c.Popup(html, c.POPUP_TYPE.TEXT, '', { okButton: 'Cancel', wide: true, allowVerticalScrolling: true });
+    shieldPopup(popup.dlg);
+    const showing = popup.show();
+    const dlg = popup.dlg;
+    const lcn = (s) => String(s ?? '').trim().toLowerCase();
+    const onSheet = (r) => (live().abilities || []).some(x => lcn(x?.name) === lcn(r?.name));
+    const whyNot = (r) => {
+        if (onSheet(r)) return '';
+        const lock = traitLock(live(), 'abilities', r);
+        if (lock) return lock;
+        if (!String(r?.requires ?? '').trim()) return '';
+        const miss = unmetRequires(live(), r.requires, cardVars(live()));
+        return miss.length ? `Needs ${miss.map(m => m.need).join('; ')}` : '';
+    };
+    const openSecs = new Set();
+    watchSections(dlg, openSecs);
+    let swapped = false;
+    const render = () => {
+        const words = nameWords(dlg.querySelector('.gs-libq').value);
+        const all = library('abilities')
+            .map((r, i) => ({ r, i, why: whyNot(r), hay: `${nameWords(r.name).join(' ')} ${nameWords(entryLine('abilities', r, false)).join(' ')} ${nameWords(r.lore).join(' ')} ${nameWords(r.description).join(' ')}` }))
+            .filter(x => isSpell(x.r) && pickableAbility(x.r));
+        dlg.querySelector('.gs-libcount').textContent = `${all.filter(x => !x.why && !onSheet(x.r)).length} of ${all.filter(x => !onSheet(x.r)).length} spells available with your school requirements`;
+        const rank = (x) => (onSheet(x.r) ? 1 : x.why ? 2 : 0);
+        const rows = all
+            .filter(x => words.every(w => x.hay.includes(w)))
+            .sort((a, b) => (rank(a) - rank(b)) || String(a.r.name).localeCompare(String(b.r.name)));
+        dlg.querySelector('.gs-liblist').innerHTML = sectionedRows('abilities', rows, ({ r, i, why }) => `
+            <div class="gs-librow${why ? ' gs-libunmet' : ''}${entryColor('abilities', r) ? ' gs-outlined' : ''}" data-i="${i}"${entryColor('abilities', r) ? ` style="--gs-outline:${entryColor('abilities', r)}"` : ''}${why ? ` title="${esc(why)}"` : ''}>
+              <div class="gs-libmain"><b>${esc(r.name)}</b>${loreLine(r, 'gs-liblore')}<div class="gs-dim">${esc(entryLine('abilities', r, false))}</div>${why ? `<div class="gs-libwhy">${esc(why)}</div>` : ''}</div>
+              ${onSheet(r) ? '<span class="gs-dim">Known</span>' : why ? '<span class="gs-libno" title="School requirements not met"><i class="fa-solid fa-lock"></i></span>' : '<button class="menu_button gs-libpick-swap"><i class="fa-solid fa-shuffle"></i> Switch</button>'}
+            </div>`, { open: openSecs, searching: words.length > 0 }) || '<div class="gs-dim">Nothing matches.</div>';
+    };
+    dlg.querySelector('.gs-libq').addEventListener('input', render);
+    dlg.addEventListener('click', (e) => {
+        const b = e.target.closest('.gs-libpick-swap');
+        if (!b) return;
+        const r = library('abilities')[Number(b.closest('.gs-librow').dataset.i)];
+        if (!r) return;
+        const res = switchSpell(live(), index, libraryRow('abilities', r), { inCombat: inCombat(), vars: cardVars(live()) });
+        if (!res.ok) {
+            if (typeof toastr !== 'undefined') toastr.warning(res.error, TITLE);
+            return;
+        }
+        swapped = true;
+        onSwap?.(res.added, res.replaced);
+        popup.complete?.(1);
+    });
+    render();
+    setTimeout(() => dlg.querySelector('.gs-libq')?.focus(), 50);
+    await showing;
+    return swapped;
 }
 
 /** Save a sheet row to its library (asks before replacing an entry of the same name). */

@@ -263,3 +263,58 @@ test('New races exist (Fenrir, Nekomata, Shapeshifter, Dryad, Neck, Dog, Cat) an
     const harpy = findRace('Harpy');
     assert.ok(harpy.abilities?.includes('Lullaby'), 'Harpy must have Lullaby ability');
 });
+
+test('BOOOM! (Madness Incarnate): Magic Lv10 archetype, requirements, and out-of-combat spell switching', async () => {
+    const { canSwitchSpells, canSwitchSpell, switchSpell } = await import('../../src/engine/index.js');
+    const { archetypeTitleOf, isLevel10Trait } = await import('../../src/ui/archetypes.js');
+    const { CORE_ABILITIES } = await import('../../src/core/constants/abilities.js');
+
+    const booom = findTrait('BOOOM!');
+    assert.ok(booom, 'BOOOM! trait must exist in CORE_TRAITS');
+    assert.equal(booom.category, 'Magic', 'BOOOM! must be in Magic category');
+    assert.equal(isLevel10Trait(booom), true, 'BOOOM! must be a Level 10 trait');
+    assert.equal(booom.effects, 'booom', 'BOOOM! must carry the booom effect');
+    assert.equal(archetypeTitleOf(booom), 'Madness Incarnate', 'Archetype title must be Madness Incarnate');
+
+    // Requirements: Level 10, Insanity, Magic Capacity
+    const missingInsanity = { level: 10, attrs: { Vigor: 5, Acuity: 6, Guile: 5 }, skills: [], traits: [findTrait('Magic Capacity')], abilities: [] };
+    assert.equal(canTake(missingInsanity, 'traits', booom, { Level: 10 }).allowed, false, 'Cannot take BOOOM! without Insanity');
+
+    const missingMagic = { level: 10, attrs: { Vigor: 5, Acuity: 6, Guile: 5 }, skills: [], traits: [findTrait('Insanity')], abilities: [] };
+    assert.equal(canTake(missingMagic, 'traits', booom, { Level: 10 }).allowed, false, 'Cannot take BOOOM! without Magic Capacity');
+
+    const lowLevel = { level: 9, attrs: { Vigor: 5, Acuity: 6, Guile: 5 }, skills: [], traits: [findTrait('Insanity'), findTrait('Magic Capacity')], abilities: [] };
+    assert.equal(canTake(lowLevel, 'traits', booom, { Level: 9 }).allowed, false, 'Cannot take BOOOM! before Level 10');
+
+    const eligible = { level: 10, attrs: { Vigor: 5, Acuity: 6, Guile: 5 }, skills: [], traits: [findTrait('Insanity'), findTrait('Magic Capacity')], abilities: [] };
+    assert.equal(canTake(eligible, 'traits', booom, { Level: 10 }).allowed, true, 'Eligible at Lv10 with Insanity + Magic Capacity');
+    assert.equal(canSwitchSpells(eligible), false, 'Cannot switch spells before taking BOOOM!');
+
+    // Spell switching with BOOOM!
+    const fireSpell1 = CORE_ABILITIES.find(a => a.kind === 'spell' && /Fire Magic >= 20/i.test(String(a.requires || '')));
+    const fireSpell2 = CORE_ABILITIES.find(a => a.kind === 'spell' && a.name !== fireSpell1?.name && /Fire Magic >= 20/i.test(String(a.requires || '')));
+    const coldSpell = CORE_ABILITIES.find(a => a.kind === 'spell' && /Cold Magic >= 20/i.test(String(a.requires || '')));
+    assert.ok(fireSpell1 && fireSpell2 && coldSpell, 'Core spell fixtures must exist');
+
+    const mage = {
+        level: 10,
+        attrs: { Vigor: 5, Acuity: 6, Guile: 5 },
+        skills: [{ name: 'Fire Magic', level: 50 }],
+        traits: [findTrait('Insanity'), findTrait('Magic Capacity'), booom],
+        abilities: [{ ...fireSpell1 }],
+    };
+    assert.equal(canSwitchSpells(mage), true, 'canSwitchSpells is true with BOOOM!');
+
+    // Blocked in combat
+    assert.equal(canSwitchSpell(mage, 0, fireSpell2, { inCombat: true }).allowed, false, 'Cannot switch spells during combat');
+
+    // Blocked when lacking school requirements
+    assert.equal(canSwitchSpell(mage, 0, coldSpell, { inCombat: false }).allowed, false, 'Cannot switch to a spell without meeting its school requirements');
+
+    // Allowed outside of combat when school requirements are met (keeps same total count)
+    const res = switchSpell(mage, 0, fireSpell2, { inCombat: false });
+    assert.equal(res.ok, true, `Expected spell switch to succeed: ${res.error}`);
+    assert.equal(mage.abilities.length, 1, 'Spell count must remain unchanged after switching');
+    assert.equal(mage.abilities[0].name, fireSpell2.name, 'Spell slot must be replaced with the new spell');
+});
+

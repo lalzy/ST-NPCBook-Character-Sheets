@@ -42,7 +42,7 @@ export const CORE_ABILITIES = [
   spell('Freezing Grasp', 'Cold', 1, 2, { use: 'melee', damage: '1d6', effects: 'chill', notes: 'Numbs the one touched: no minor action, no move next turn.' }),
   spell('Ice Bind', 'Cold', 2, 3, { aim: 'enemy', hits: 'direct', range: 15, effects: 'bind', notes: "Ice locks the target's feet: Rooted for 2 rounds." }),
   spell('Frost Armor', 'Cold', 2, 3, { aim: 'self', range: 0, effects: 'armor-buff', notes: 'A coat of ice: +10 Defense for 3 turns.' }),
-  spell('Ice Slick', 'Cold', 2, 2, { anywhere: true, aim: 'enemy', hits: 'direct', range: 20, effects: 'blast 2; knockdown; slow', notes: 'Ice over the ground: everyone on it falls prone and is Slowed.' }),
+  spell('Ice Slick', 'Cold', 2, 2, { anywhere: true, aim: 'enemy', hits: 'direct', range: 20, effects: 'blast 2; knockdown; slow; ground', notes: 'Ice over the ground: everyone on it falls prone and is Slowed (ground hazard).' }),
   spell('Ice Lance', 'Cold', 2, 3, { damage: '1d6', range: 25, effects: 'damage 1d6 damage-pierce; chill', notes: 'A spear of ice: 1d6 cold and 1d6 pierce, Chilled (no minor action, no move next turn).' }),
   spell('Blizzard', 'Cold', 3, 8, { anywhere: true, damage: '3d6', range: 30, castTime: 2, effects: 'blast 4; slow; zone 4 3 1d6', notes: 'Freezing wind and ice over a wide area; everyone hit is Slowed. The storm stays 3 rounds: whoever is inside at the end of a round takes 1d6 cold and is Slowed.' }),
   spell('Snowball', 'Cold', 1, 1, { damage: '1d6', range: 20, effects: 'slow', notes: 'A hard-packed snowball: 1d6 cold and Slowed.' }),
@@ -115,7 +115,7 @@ export const CORE_ABILITIES = [
   spell('Greater Heal', 'Holy', 3, 6, { range: 1, effects: 'heal 3d6; first-aid', notes: 'Heals a lot and stops bleeding.' }),
   spell('Consecrate', 'Holy', 3, 5, { anywhere: true, damage: '2d6', range: 20, hits: 'direct', effects: 'blast 4; consecrate 1d6', notes: 'Holy ground 4 yards around the spot: enemies take 2d6 holy (the undead are Frightened too), and the caster\'s side inside is healed 1d6 instead.' }),
   spell('Protection', 'Holy', 2, 3, { aim: 'ally', range: 10, effects: 'protection', notes: 'A ward for 2 turns: -15 to attacks against the one warded, and half damage from necrotic. On an ally or the caster.' }),
-  spell('Divine Wrath', 'Holy', 3, 4, { damage: '4d6', range: 30, castTime: 2, effects: 'blast 3; smite', notes: 'Holy fire from above.' }),
+  spell('Divine Wrath', 'Holy', 3, 4, { anywhere: true, damage: '4d6', range: 30, castTime: 2, effects: 'blast 3; smite', notes: 'Holy fire from above.' }),
   spell('Summon Guardian Spirit', 'Holy', 3, 8, { aim: 'self', effects: 'summon Guardian Spirit, 1, 6', notes: 'A guardian spirit fights for the caster for 6 rounds (a Bestiary creature named Guardian Spirit).' }),
   // ── third batch (CORE-RULES-2.md) ──
   spell('Resurrect', 'Holy', 3, 6, { aim: 'any', hits: 'direct', range: 1, castTime: 2, effects: 'resurrect 0.25', notes: 'Brings someone back from the dead, with a quarter of their Health, if the body can still be raised (not burned to ash, eaten or shattered). Touch. Rolled like any spell: if it fails, the soul is lost for good (Beyond Return) and nothing can ever bring that one back to life.' }),
@@ -214,9 +214,10 @@ const RACE_ABILITIES = [
   innate('Venomous Bite (Spider)', 'Brawling', '1d6', 'pierce', { effects: 'poison', notes: 'Poisoned for 3 turns.' }),
   innate('Web', 'Athletics', '', '', { use: 'ranged', range: 10, effects: 'bind; web', notes: 'Shoots a sticky web: Rooted for 2 rounds (spiders and arachne walk webs: Web-walk).' }),
   innate('Tusks', 'Brawling', '1d6', 'pierce', { effects: 'knockdown', notes: 'A goring charge knocks the target down.' }),
-  innate('Slam (Ogre)', 'Brawling', '1d6', 'blunt', { effects: 'knockdown', notes: 'A huge fist knocks the target down.' }),
-  innate('Claws (Troll)', 'Brawling', '1d8', 'cut'),
-  innate('Stomp', 'Brawling', '2d6', 'blunt', { effects: 'knockdown; push 3', notes: 'Throws the target 3 yards and down.' }),
+  innate('Slam (Ogre)', 'Brawling', '1d6', 'blunt', { effects: 'knockdown; reach 1', notes: 'A huge fist knocks the target down (2-yard reach).' }),
+  innate('Claws (Troll)', 'Brawling', '1d8', 'cut', { effects: 'reach 1', notes: 'Long rending claws (2-yard reach).' }),
+  innate('Stomp', 'Brawling', '2d6', 'blunt', { effects: 'knockdown; push 3; reach 2', notes: 'Throws the target 3 yards and down (3-yard reach).' }),
+  innate('Boulder Throw', 'Throwing', '2d6', 'blunt', { use: 'ranged', range: 20, effects: 'knockdown', notes: 'Hurls a massive boulder up to 20 yards: 2d6 blunt and knocks the target down.' }),
   innate('Claws (Demon)', 'Brawling', '1d8', 'cut', { effects: 'burn', notes: 'Burning claws set the one hit on fire.' }),
   innate('Chilling Touch (Ghost)', 'Brawling', '1d6', 'cold', { effects: 'chill', notes: 'A cold that numbs: Chilled.' }),
   innate('Wail (Ghost)', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear', notes: 'Frightened for 2 turns (resisted with Guile).' }),
@@ -228,8 +229,8 @@ const RACE_ABILITIES = [
   innate('Engulf', 'Brawling', '1d6', 'blunt', { effects: 'grapple', notes: 'Pulls the one hit inside to drown: Grappled.' }),
   innate('Water Jet', 'Throwing', '1d4', 'blunt', { use: 'ranged', range: 15, effects: 'push 2', notes: 'A blast of water throws the target back 2 yards.' }),
   innate('Crashing Wave', 'Brawling', '1d6', 'blunt', { use: 'ranged', range: 10, hits: 'direct', anywhere: true, cost: 3, effects: 'blast 2; push 3; knockdown', notes: 'A wave over everyone near the spot: thrown 3 yards and down (3 Fatigue).' }),
-  innate('Slam (Earth Elemental)', 'Brawling', '1d8', 'blunt', { effects: 'knockdown', notes: 'A stone fist knocks the target down.' }),
-  innate('Grasping Earth', 'Brawling', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'bind', notes: 'The ground closes on the target\'s feet: Rooted for 2 rounds.' }),
+  innate('Slam (Earth Elemental)', 'Brawling', '1d8', 'blunt', { effects: 'knockdown; reach 1', notes: 'A stone fist knocks the target down (2-yard reach).' }),
+  innate('Grasping Earth', 'Brawling', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'bind; ground', notes: 'The ground closes on the target\'s feet: Rooted for 2 rounds (ground hazard).' }),
   innate('Spore Burst', 'Brawling', '', '', { use: 'ranged', range: 10, hits: 'direct', anywhere: true, cost: 3, effects: 'blast 2; poison', notes: 'Poisonous spores from the soil: everyone near the spot is Poisoned (3 Fatigue).' }),
   innate('Shock Touch', 'Brawling', '1d6', 'shock', { effects: 'stun', notes: 'The one touched loses its next primary action.' }),
   innate('Lightning Arc', 'Throwing', '1d8', 'shock', { use: 'ranged', range: 20, effects: 'armor-pierce 10', notes: 'Goes through armor.' }),
@@ -241,20 +242,20 @@ const RACE_ABILITIES = [
   innate('Shriek', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear', notes: 'Frightened for 2 turns (resisted with Guile).' }),
   innate('Lullaby', 'Persuasion', '', '', { use: 'ranged', range: 15, hits: 'direct', effects: 'sleep; mental', notes: 'A haunting song that puts the target to sleep (Asleep until hurt).' }),
   innate('Venomous Bite (Arachne)', 'Brawling', '1d6', 'pierce', { effects: 'poison', notes: 'Poisoned for 3 turns.' }),
-  innate('Bite (Dragon)', 'Brawling', '2d6', 'pierce'),
-  innate('Claws (Dragon)', 'Brawling', '1d8+2', 'cut'),
-  innate('Fire Breath', 'Brawling', '3d6', 'fire', { use: 'ranged', range: 15, hits: 'direct', cost: 4, anywhere: true, effects: 'blast 3; burn', notes: 'A cone of flame (4 Fatigue).' }),
-  innate('Bite (Maw)', 'Brawling', '3d6', 'pierce', { effects: 'bleed', notes: 'Hundreds of razor teeth: Bleeding.' }),
+  innate('Bite (Dragon)', 'Brawling', '2d6', 'pierce', { effects: 'reach 1', notes: 'Great dragon jaws (2-yard reach).' }),
+  innate('Claws (Dragon)', 'Brawling', '1d8+2', 'cut', { effects: 'reach 1', notes: 'Rending dragon claws (2-yard reach).' }),
+  innate('Fire Breath', 'Brawling', '3d6', 'fire', { use: 'ranged', range: 15, hits: 'direct', cost: 4, anywhere: true, effects: 'cone 15; burn', notes: 'A 15-yard cone of flame (4 Fatigue).' }),
+  innate('Bite (Maw)', 'Brawling', '3d6', 'pierce', { effects: 'bleed; reach 1', notes: 'Hundreds of razor teeth: Bleeding (2-yard reach).' }),
   innate('Tongue', 'Brawling', '', '', { use: 'ranged', range: 6, effects: 'minor-action; pull 6; pin', notes: 'A tongue lashes out up to 6 yards and drags the one it catches right into the mouth: Pinned.' }),
-  innate('Bite (Hydra)', 'Brawling', '1d8', 'pierce'),
+  innate('Bite (Hydra)', 'Brawling', '1d8', 'pierce', { effects: 'reach 1', notes: 'Serpentine neck bite (2-yard reach).' }),
   innate('Bite Off Head', '', '', '', { aim: 'self', hits: 'auto', effects: 'self-sever-head', notes: 'Bites off its own injured head to start 2-turn regrowth for a fresh head (never its last head), or shatters ice on a frozen head stump.' }),
-  innate('Slam (Golem)', 'Brawling', '1d10', 'blunt', { effects: 'knockdown', notes: 'A stone fist knocks the target down.' }),
+  innate('Slam (Golem)', 'Brawling', '1d10', 'blunt', { effects: 'knockdown; reach 1', notes: 'A stone fist knocks the target down (2-yard reach).' }),
   innate('Chilling Touch (Wraith)', 'Brawling', '1d8', 'cold', { effects: 'chill', notes: 'A cold that numbs: Chilled.' }),
   innate('Wail (Wraith)', 'Intimidation', '', '', { use: 'ranged', range: 10, hits: 'direct', effects: 'fear; mental', notes: 'Frightened for 2 turns (resisted with Guile).' }),
   innate('Storm Touch', 'Brawling', '2d6', 'shock', { effects: 'stun', notes: 'The one touched loses its next primary action.' }),
   innate('Lightning Bolt (Greater Lightning Elemental)', 'Throwing', '2d6', 'shock', { use: 'ranged', range: 30, effects: 'armor-pierce 10', notes: 'Goes through armor.' }),
-  innate('Root-bind', 'Brawling', '', '', { effects: 'bind; reach 7', notes: 'Roots burst up under someone up to 8 yards away: Rooted.' }),
-  innate('Branch-slam', 'Brawling', '1d6', 'blunt', { notes: 'A heavy branch.' }),
+  innate('Root-bind', 'Brawling', '', '', { effects: 'bind; reach 7; ground', notes: 'Roots burst up under someone up to 8 yards away: Rooted (ground hazard).' }),
+  innate('Branch-slam', 'Brawling', '1d6', 'blunt', { effects: 'reach 1', notes: 'A heavy branch (2-yard reach).' }),
   // New race abilities: Fenrir, Nekomata, Shapeshifter, Dryad, Neck
   innate('Razor Fangs', 'Brawling', '3d6', 'pierce', { effects: 'poison; sunder', notes: 'Fenrir bite: 3d6 pierce + Poison + Sunder armor.' }),
   innate('Jump-back', 'Athletics', '', '', { aim: 'self', hits: 'auto', cost: 4, effects: 'jump-back 4 4', notes: 'Reaction only (4 Fatigue): jump back 4 yards, completely avoiding an incoming blow or hit-spell (cannot react to unseen/hidden attacks).' }),
@@ -263,8 +264,11 @@ const RACE_ABILITIES = [
   innate('Tail Smash', 'Brawling', '2d6', 'blunt', { use: 'ranged', range: 3, effects: 'knockdown; tail-smash; tail-only', notes: 'Tail-only action (3 yd): smashes the target with the second tail. Disabled if tail (smash) is crippled/severed.' }),
   innate('Coating', 'Stealth', '', '', { aim: 'self', use: 'ranged', range: 3, hits: 'auto', cost: 4, effects: 'invisible; tail-only', notes: 'Tail-only action (4 Fatigue, 3 yd): grants Invisibility.' }),
   innate('Clone Form', 'Deception', '', '', { use: 'ranged', range: 15, hits: 'auto', effects: 'clone-target', notes: 'Clones a target — copying its weapons, traits, and stats while retaining the Shapeshifter\'s own racial traits.' }),
-  innate("Nature's Grasp", 'Primal Magic', '', '', { use: 'ranged', range: 15, hits: 'direct', effects: 'bind', color: SCHOOL_COLOR.Primal, notes: 'Forest roots burst up to Root the target.' }),
+  innate("Nature's Grasp", 'Primal Magic', '', '', { use: 'ranged', range: 15, hits: 'direct', effects: 'bind; ground', color: SCHOOL_COLOR.Primal, notes: 'Forest roots burst up to Root the target (ground hazard).' }),
   innate('Water Lure', 'Persuasion', '', '', { use: 'ranged', range: 20, hits: 'direct', effects: 'charm; mental', notes: 'A seductive melody that charms the target toward the water.' }),
+  // Flight innate abilities (Bird, Bat, Harpy, Fairy, Dragon, Air Elemental)
+  power('Fly', '', { aim: 'self', hits: 'auto', effects: 'minor-action; flight', notes: 'Takes to the air (Flying): immune to melee attacks and ground hazards, passes over solid obstacles; cannot use melee attacks while airborne (ranged attacks, spells, and breath still work).' }),
+  power('Land', '', { aim: 'self', hits: 'auto', effects: 'free-action; cure Flying', notes: 'Lands back on the ground, ending Flying so melee attacks can be used again.' }),
   // Vampire & Bat abilities
   innate('Bite (Bat)', 'Brawling', '1d3', 'pierce'),
   innate('Vampire Bite', 'Brawling', '1d8', 'pierce', { effects: 'vampire-bite; drain; vampirism-chance 25', notes: 'Life-draining bite (heals by damage dealt) with a 25% chance to inflict incurable Vampirism.' }),
@@ -272,17 +276,40 @@ const RACE_ABILITIES = [
   innate('Vampire Claws (Monstrous)', 'Brawling', '2d6+2', 'cut', { effects: 'bleed 1', notes: 'Sharp monstrous claws that inflict Bleeding.' }),
   power('Transform to Bat', '', { kind: 'innate', aim: 'self', hits: 'auto', effects: 'bat-form', notes: 'Transforms into a fast-moving bat for 5 turns (ignores battlefield ground hazards and obstacles).' }),
   power('Monstrous Form', '', { kind: 'innate', aim: 'self', hits: 'auto', effects: 'monstrous-vampire-form', notes: 'Transforms from human guise into a monstrous Lv12-14 vampire with sharp claws and a deadlier life-draining bite.' }),
+  // ── Chimera abilities ──
+  innate('Bite (Lion)', 'Brawling', '1d8+2', 'pierce', { effects: 'knockdown', notes: 'Powerful lion jaws: knocks the target prone.' }),
+  innate('Claws (Lion)', 'Brawling', '1d8', 'cut', { effects: 'bleed 1', notes: 'Heavy lion claws: inflicts Bleeding.' }),
+  innate('Venomous Bite (Chimera)', 'Brawling', '1d4', 'pierce', { effects: 'reach 2; poison; chimera-snake; tail-only', notes: 'Independent snake-tail strike (3-yard reach, tail action): 1d4 pierce + Poisoned for 3 turns. Disabled if the snake tail is crippled or severed.' }),
+  // ── Succubus / Incubus abilities ──
+  innate('Charm (Fiend)', 'Persuasion', '', '', { use: 'ranged', range: 15, hits: 'direct', effects: 'charm; mental', notes: 'Beguiling gaze and voice: target is Charmed for 3 turns (resisted with Guile).' }),
+  innate('Draining Kiss', 'Brawling', '2d6', 'necrotic', { effects: 'drain; charm; mental', notes: 'Life-stealing kiss: heals the fiend by damage dealt and Charms the target (resisted with Guile).' }),
+  innate('Claws (Fiend)', 'Brawling', '1d6', 'cut', { notes: 'Sharp fiendish claws.' }),
+  // ── Slime & Slime-girl abilities ──
+  innate('Devour', 'Brawling', '', '', { hits: 'direct', effects: 'devour', notes: 'Engulfs the target (resisted with Vigor): Devoured for 3 turns (cannot act, defend, or move; rolls Vigor each turn to break free, or dissolves on turn 3 — dead, unrecoverable). Ends if the slime dies.' }),
+  innate('Acid Pseudopod', 'Brawling', '1d6', 'poison', { effects: 'poison; sunder', notes: 'Corrosive pseudopod: Poisoned and Sunders armor (-5 Defense).' }),
+  innate('Frost Pseudopod', 'Brawling', '1d6', 'cold', { effects: 'chill', notes: 'Freezing pseudopod: Chilled (no minor action, no move next turn).' }),
+  innate('Flame Pseudopod', 'Brawling', '1d6', 'fire', { effects: 'burn', notes: 'Molten pseudopod: sets the target Burning.' }),
+  innate('Acid Bolt', 'Brawling', '1d6', 'poison', { use: 'ranged', range: 20, effects: 'poison; sunder', notes: 'Innate toxic glob (not a spell): 1d6 poison, Poisoned, and Sunders armor.' }),
+  innate('Caustic Burst', 'Brawling', '2d6', 'poison', { use: 'ranged', range: 15, hits: 'direct', anywhere: true, cost: 3, effects: 'blast 2; poison', notes: 'Innate acid burst (not a spell, 3 Fatigue): 2-yard blast of 2d6 poison + Poisoned.' }),
+  innate('Frost Bolt', 'Brawling', '1d6', 'cold', { use: 'ranged', range: 20, effects: 'chill', notes: 'Innate lance of rime (not a spell): 1d6 cold + Chilled.' }),
+  innate('Rime Burst', 'Brawling', '2d6', 'cold', { use: 'ranged', range: 15, hits: 'direct', anywhere: true, cost: 3, effects: 'blast 2; slow', notes: 'Innate freezing burst (not a spell, 3 Fatigue): 2-yard blast of 2d6 cold + Slowed.' }),
+  innate('Ember Bolt', 'Brawling', '1d6', 'fire', { use: 'ranged', range: 20, effects: 'burn', notes: 'Innate bolt of magma (not a spell): 1d6 fire + Burning.' }),
+  innate('Cinder Burst', 'Brawling', '2d6', 'fire', { use: 'ranged', range: 15, hits: 'direct', anywhere: true, cost: 3, effects: 'blast 2; burn', notes: 'Innate fiery burst (not a spell, 3 Fatigue): 2-yard blast of 2d6 fire + Burning.' }),
+  // ── Centaur abilities ──
+  innate('Hoof Kick', 'Brawling', '1d8', 'blunt', { effects: 'knockdown; push 2', notes: 'Rear-hoof kick: 1d8 blunt, knocks target prone and pushes 2 yards back to open space for kiting.' }),
 ];
 /**
  * The abilities of Combat Mode's Core creatures (its Bestiary): an older dragon's breath, in place of the Dragon race's
  * Fire Breath (the creature's build names it with `replaces`).
  */
 // more: effects of its own (the Ancient Dragon's: whoever it kills is burned to a crisp, never brought back)
-const breath = (age, dice, range, cost, blast, notes, more = '') => innate(`Fire Breath (${age})`, 'Brawling', dice, 'fire', { use: 'ranged', range, hits: 'direct', cost, anywhere: true, effects: [`blast ${blast}; burn`, more].filter(Boolean).join('; '), notes });
+const breath = (age, dice, range, cost, notes, more = '') => innate(`Fire Breath (${age})`, 'Brawling', dice, 'fire', { use: 'ranged', range, hits: 'direct', cost, anywhere: true, effects: [`cone ${range}; burn`, more].filter(Boolean).join('; '), notes });
 const CREATURE_ABILITIES = [
-  breath('Young Dragon', '4d6', 20, 4, 4, 'A cone of flame (4 Fatigue).'),
-  breath('Adult Dragon', '5d6', 25, 5, 5, 'A cone of flame (5 Fatigue).'),
-  breath('Ancient Dragon', '6d6', 30, 8, 5, 'A storm of flame (8 Fatigue). Whoever it kills is burned to a crisp: the body can never be raised or brought back.', 'corpse destroyed'),
+  breath('Young Dragon', '4d6', 20, 4, 'A 20-yard cone of flame (4 Fatigue).'),
+  breath('Adult Dragon', '5d6', 25, 5, 'A 25-yard cone of flame (5 Fatigue).'),
+  breath('Ancient Dragon', '6d6', 30, 8, 'A 30-yard cone of flame (8 Fatigue). Whoever it kills is burned to a crisp: the body can never be raised or brought back.', 'corpse destroyed'),
+  innate('Bite (Adult Hydra)', 'Brawling', '1d8', 'pierce', { effects: 'reach 3', notes: 'Long-necked adult/ancient hydra bite (4-yard reach).' }),
+  innate('Bite (Elder Dragon)', 'Brawling', '2d6', 'pierce', { effects: 'reach 2', notes: 'Massive elder dragon jaws (3-yard reach).' }),
 ];
 // an item's ability rolled with a school (a wand, a scroll) has the school's outline like its spells
 const schoolColored = (a) => { const c = SCHOOL_COLOR[String(a.skill || '').replace(/ Magic$/, '')]; return c ? { ...a, color: c } : a; };
