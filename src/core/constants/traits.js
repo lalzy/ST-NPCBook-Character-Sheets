@@ -202,7 +202,7 @@ export const CORE_TRAITS = [
   traitX('Charm-immune', "Its mind is its own: it can't be charmed or turned to the other side.", 'no-condition Charmed; no-condition Charmed animal', { noEarn: true }),
   traitX('Patron Contract', 'Bound to a patron (a twin trait: the patron has it too). Comes with Summon Patron (no school): the patron answers for 5 rounds (a Bestiary creature named in the notes; set it on the ability).', '', {
     noEarn: true, grants: ['Summon Patron'] }),
-  traitX('Many Heads', 'A hydra: one bite per head each turn, and it dies only when every head is cut off.', 'heads 3', { noEarn: true }),
+  traitX('Many Heads', 'A hydra: one bite per head each turn, and it dies only when every head is cut off. Severed heads regrow after 2 turns unless the bloody stump is cauterized (fire) or frozen (cold; blunt shatters ice).', 'heads 3', { noEarn: true }),
   traitX('Awesome Beast', 'Too mighty to fall in one stroke: it is never frozen solid, shattered or otherwise killed outright, and its limbs are never severed (crippled, they still become useless).', 'deathless; awesome-beast; no-sever', { noEarn: true }),
   traitX('Beyond Return', 'A resurrection failed: the soul is lost for good. Nothing can ever bring this one back to life.', 'no-resurrect', { kind: 'negative', noEarn: true }),
   traitX('Legendary', 'A legendary beast: it acts like several creatures (more primary actions each turn). A raid boss.', 'legendary 1', { noEarn: true }),
@@ -286,17 +286,17 @@ export const PEACEKEEPER_BARS = [`not trait: ${MAGIC_TRAIT}`, ...COMBAT_SKILLS.f
 for (const t of CORE_TRAITS) if (t.name === 'Peacekeeper') t.requires += `; ${PEACEKEEPER_BARS}`;
 
 const TRAIT_SECTIONS = {
-  Combat: ['Makes your teeth go gray', 'Not my table!', 'Wild Wild West', 'Death to all Mages!', 'I...Am...In..Control!', 'Juggler', 'Ninja', 'Standing-wall', 'Bunny lover', 'Lenny, NO!', 'Combat Reflexes', 'Relentless', 'Iron Grip', 'Fast Reload', 'Guardian', 'Duelist', 'Armored Veteran', 'Quick Draw', 'Deadeye',
+  Combat: ['Makes your teeth go gray', 'Not my table!', 'Wild Wild West', 'Death to all Mages!', 'It is glowing!', 'I...Am...In..Control!', 'Juggler', 'Ninja', 'Standing-wall', 'Bunny lover', 'Lenny, NO!', 'Combat Reflexes', 'Relentless', 'Iron Grip', 'Fast Reload', 'Guardian', 'Duelist', 'Armored Veteran', 'Quick Draw', 'Deadeye',
     'Executioner (One-Handed Swords)', 'Executioner (Two-Handed Swords)', 'Executioner (Polearms)', 'Executioner (Axes)', "Smith's Prodigy", 'Iron Fist', 'Grappler', 'Gangster',
     'Bridge-cover', 'Trigger-discipline', 'Fast batter', 'It was so fluffy...', 'Assassin', 'Bulwark', "War God's Favor", "War God's Trial", 'Strategist', 'Disarm Specialist', 'Ambidextrous', 'Quick Hands', 'Battle Cry', 'Peacekeeper'],
   Physical: ['Tough', 'Fleet-footed', 'Nimble', 'Thick-skinned', 'Tireless', 'Hardy', 'Regenerating', 'Thorn-hide', 'Feral', 'Lycanthropy', 'Healthy boy', 'Big brain',
     "Can't catch me!", 'I am the wind!', 'Shipped', 'Mail order bride!', 'The Last Supper'],
-  Magic: [MAGIC_TRAIT, 'Booksmart', "You're a wizard Harry!", 'Double-spells', 'Mute', 'Magically Charged', 'It is glowing!', 'Focused Caster (Fire)', 'Focused Caster (Cold)', 'Focused Caster (Shock)',
+  Magic: [MAGIC_TRAIT, 'Double-spells', 'Mute', 'Magically Charged', 'Focused Caster (Fire)', 'Focused Caster (Cold)', 'Focused Caster (Shock)',
     'Focused Caster (Primal)', 'Focused Caster (Arcane)', 'Focused Caster (Necrotic)', 'Focused Caster (Holy)',
     'Signature School (Fire)', 'Signature School (Cold)', 'Signature School (Shock)', 'Signature School (Primal)', 'Signature School (Arcane)',
     'Signature School (Necrotic)', 'Signature School (Holy)', 'Spellwarded', 'Armored Caster',
     'Controlled Chaos', 'Magic Synergy', 'Need Friends', 'Caretaker', 'Necromancer', 'Sold Soul', 'Patron Contract', 'Archmage', 'Spellsword', 'The Ritual', 'Blessed Virgin'],
-  'Skills and knowledge': ['Pathfinder', 'Alert', 'Quick Study', 'Sneakily', 'Learned', 'Field medic', 'Let me just put that back...', 'Madman', 'What a horrid mess', 'Are you... Serious?'],
+  'Skills and knowledge': ['Pathfinder', 'Alert', 'Quick Study', 'Sneakily', 'Learned', 'Booksmart', "You're a wizard Harry!", 'Field medic', 'Let me just put that back...', 'Madman', 'What a horrid mess', 'Are you... Serious?'],
   'Social and will': ['Iron Will', 'Silver-tongued', 'Devout', 'Blessed', 'Divinity', 'Performer', 'Sit a while and listen', 'Quiet....', 'Let me spin you a tale', 'By the power of my Quil!', 'Fortunous', 'Magic trick'],
   'Creature nature': ['Devoured', 'Unbroken', 'Summoned', 'Short-lived', 'Immaterial', 'Undead', 'Zombie', 'Construct', 'Frost-born', 'Flame-born', 'Necrotic Blood', 'Charm-immune', 'Many Heads', 'Awesome Beast', 'Beyond Return', 'Web-walk', 'Legendary', 'Lichdom', 'Ascended', 'Incarnate', 'Living Doll', 'Deathless', 'Doll-body', 'Matryoshka'],
   'Physical flaws': ['Clubbish hands', 'Part stone disfigurement', 'Frail', 'Sluggish', 'Heavy-feet', 'Hemophiliac', 'Clumsy', 'Brittle Bones', 'Weak Constitution', 'Allergic to Metal', 'Missing Arm', 'Missing Leg', 'Numbness (arm)', 'Numbness (leg)', 'Missing Eye', 'Near-sighted'],

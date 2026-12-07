@@ -88,7 +88,7 @@ Exchange rate (only allowed at character creation) for the above are as follows:
 
 
 # Example builds 
-**NOTE: these are neither optimized nor particularily effective at Lv1**
+**NOTE: These are not optimized builds. Think of them as generic NPCs like level0 D&D characters.**
 
 ### Example character (soldier)
 | Attributes | Value | Note |
@@ -152,6 +152,7 @@ Traits are passives that grant various benefits. These can range from extra acti
 | Fire Magic | Acuity | Required to cast Fire spells. Tier 1: 20, Tier 2: 50, Tier 3: 80 |
 | First Aid | Acuity | Skill used to help others, such as first-aid. Success-chance on applying a bandage is directly tied to this |
 | Holy Magic | Guile | Required to cast Holy spells. Tier 1: 20, Tier 2: 50, Tier 3: 80 |
+| Instruments | Guile | Let's you play instruments |
 | Intimidation | Guile | Similar to Deception used with some traits and you can also use free-action of intimidation which would be a resistance check of this skill+it's attribute. |
 | Lore | Acuity | Skill check and  is a requirement for traits (especially those allowing you to use scrolls and wands). Success on scroll-cast success is directly tied to this |
 | Necrotic Magic | Guile | Required to cast Necrotic spells. Tier 1: 20, Tier 2: 50, Tier 3:80 |

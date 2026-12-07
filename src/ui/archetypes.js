@@ -40,13 +40,13 @@ const ARCHETYPE_TITLES = {
     'by the power of my quil!': 'Bard',
     'it is glowing!': 'Paladin',
     'death to all mages!': 'Mage-Slayer',
-    'wild wild west': 'Gunslinger',
+    'wild wild west': 'Deadshot',
     'archmage': 'Archmage',
     'assassin': 'Assassin',
-    'not my table!': 'Tavern Brawler',
+    'not my table!': 'Sniper',
     'it was so fluffy...': 'Juggernaut',
     'bridge-cover': 'Vanguard',
-    'let me just put that back...': 'Trickster',
+    'let me just put that back...': 'Field Surgeon',
     'thorn-hide': 'Briarheart',
     'regenerating': 'Undying',
     'signature school (fire)': 'Pyromancer',
@@ -345,7 +345,7 @@ function renderTreeCard(tree) {
             ${!ascension && grants.length ? `<div class="gs-arch-ks-grants"><i class="fa-solid fa-sparkles"></i> Grants: ${esc(grants.join(', '))}</div>` : ''}
           </div>
 
-          ${!ascension && prereqs.length ? `
+          ${prereqs.length ? `
             <div class="gs-arch-stem${pMet ? ' gs-arch-stem-lit' : ''}"></div>
             <div class="gs-arch-tier">
               <div class="gs-arch-tlabel">Prerequisites</div>
@@ -353,7 +353,7 @@ function renderTreeCard(tree) {
             </div>
           ` : ''}
 
-          ${!ascension && foundation.length ? `
+          ${foundation.length ? `
             <div class="gs-arch-stem${fMet ? ' gs-arch-stem-lit' : ''}"></div>
             <div class="gs-arch-tier">
               <div class="gs-arch-tlabel">Foundation</div>
@@ -361,7 +361,7 @@ function renderTreeCard(tree) {
             </div>
           ` : ''}
 
-          ${!ascension && exclusions.length ? `
+          ${exclusions.length ? `
             <div class="gs-arch-excl">
               ${exclusions.map(renderNode).join('')}
             </div>
