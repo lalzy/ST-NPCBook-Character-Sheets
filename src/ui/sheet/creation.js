@@ -2,7 +2,7 @@
 // exchanges, locked secondary stats), with the sheet's own editor on a draft. Create character puts the draft on the
 // sheet (switched on); after that the sheet is edited freely (level-ups take it past the budget). The race is picked
 // here only (engine/race.js): its rows are free, and it is locked once the character is made.
-import { normalizeSheet, checkCreation, creationRules, setRace, isRaceRow, isPlayable } from '../../engine/index.js';
+import { normalizeSheet, captureLevel1Snapshot, checkCreation, creationRules, setRace, isRaceRow, isPlayable } from '../../engine/index.js';
 import { library } from '../../library/store.js';
 import { esc } from '../../utils/html.js';
 import { renderSheet } from './index.js';
@@ -109,6 +109,7 @@ export async function openCreation(data, who = { prefix: '', key: 'user' }) {
     if (await showing !== c.POPUP_RESULT.AFFIRMATIVE) return false;
     const made = normalizeSheet(draft);
     delete made.creationTrades;
+    made.level1Snapshot = captureLevel1Snapshot(made);
     for (const k of Object.keys(data)) delete data[k];
     Object.assign(data, made, { enabled: true, created: true });
     return true;

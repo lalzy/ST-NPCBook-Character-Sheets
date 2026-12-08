@@ -42,10 +42,22 @@ export const ASCENSION_NAMES = new Set([
     'peacekeeper',
 ]);
 
+/** Ascended outcome traits (having any of these or any Ascension key vetoes the mortal Archetype title). */
+export const ASCENDED_TRAIT_NAMES = new Set([
+    'ascended',
+    'incarnate',
+    'living doll',
+    'devoured',
+    'unbroken',
+    'lichdom',
+    'fenrir',
+    'nekomata',
+]);
+
 export const isAscensionTrait = (t) => ASCENSION_NAMES.has(lc(t?.name));
 
 /** Evocative Archetype class titles for Level 10 defining capstones. */
-const ARCHETYPE_TITLES = {
+export const ARCHETYPE_TITLES = {
     'by the power of my quil!': 'Bard',
     'it is glowing!': 'Paladin',
     'death to all mages!': 'Mage-Slayer',
@@ -76,6 +88,25 @@ const ARCHETYPE_TITLES = {
 
 export function archetypeTitleOf(trait) {
     return ARCHETYPE_TITLES[lc(trait?.name)] || String(trait?.name || 'Archetype');
+}
+
+/** True when the character has taken an Ascension path or Ascended trait (vetoes mortal Archetype title). */
+export function isAscendedSheet(sh) {
+    if (!sh) return false;
+    if (Number(sh.level) > 10) return true;
+    const traits = Array.isArray(sh.traits) ? sh.traits : [];
+    return traits.some(t => ASCENSION_NAMES.has(lc(t?.name)) || ASCENDED_TRAIT_NAMES.has(lc(t?.name)));
+}
+
+/** The character's mortal Level 10 Archetype ({ title, traitName }), or null if none or vetoed by Ascension. */
+export function archetypeForSheet(sh) {
+    if (!sh || isAscendedSheet(sh)) return null;
+    const traits = Array.isArray(sh.traits) ? sh.traits : [];
+    for (const t of traits) {
+        const title = ARCHETYPE_TITLES[lc(t?.name)];
+        if (title) return { title, traitName: String(t.name) };
+    }
+    return null;
 }
 
 function splitClauses(reqText) {

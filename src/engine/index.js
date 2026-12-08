@@ -6,7 +6,7 @@ export { macrosIn, sheetMacros } from './macros.js';
 export { EMPTY_RULES, BLANK_TEMPLATE, normalizeRules, setRules, rules, skillsUsePoints, diffBase, rulesConfigured, attrBase, secondaryList, attrKeys, statLabel, role, defaultAttr, skillAttrs, woundMult, damageTypes, abilityKinds, spellKinds, splitsSpells, isSpell, pickableAbility, traitCategories, traitSections, abilityCategories, abilitySections, sectionsOf, materialCosts, targetAnywhere, equipFlag, defenseList, DEFENSE_FROM } from '../rules/ruleset.js';
 export { evalFormula, formulaError } from '../rules/formula.js';
 export { abilityUse, abilityAim, abilityLevel, untrainedLevel, computeAbilities, abilityReachText, resourceNames, resourceOf } from './abilities.js';
-export { defaultSheet, normalizeSheet } from './sheet.js';
+export { defaultSheet, normalizeSheet, captureLevel1Snapshot } from './sheet.js';
 export { RACE_LISTS, isRaceRow, isPlayable, raceRows, setRace, raceNamed, hasArms, formSheet, raceSheet } from './race.js';
 export { creatureSheet } from './creature.js';
 export { itemHands, isWeapon, isShield, isHoldable, holdable, heldOf, handednessOf, handLabels, setHeld, letGo, setEquipFlag, stowedOf, twoOf } from './held.js';

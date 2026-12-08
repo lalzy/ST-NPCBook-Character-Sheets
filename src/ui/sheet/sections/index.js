@@ -10,8 +10,16 @@ import { reactions } from './reactions.js';
 import { inventory } from './inventory.js';
 import { notes } from './footer.js';
 import { loreToggle } from '../lore.js';
+import { rules } from '../../../engine/index.js';
+import { settings } from '../../../core/context.js';
 
 export { disabledSheet };
+
+function showInlineAbilities(opts) {
+    if (opts.creation) return true;
+    if (!rules().hideAbilitiesOnSheet) return true;
+    try { return !!settings().showSheetAbilities; } catch { return false; }
+}
 
 export const sheetHtml = (data, c, opts = {}) => `
         <div class="gs-sheet">
@@ -27,7 +35,7 @@ export const sheetHtml = (data, c, opts = {}) => `
           </div>
           ${traits(data, c)}
           ${skills(data, c)}
-          ${abilities(data, c)}
+          ${showInlineAbilities(opts) ? abilities(data, c) : ''}
           ${reactions(data, c)}
           ${opts.inventory === false ? '' : inventory(data, c)}
           ${notes(data)}

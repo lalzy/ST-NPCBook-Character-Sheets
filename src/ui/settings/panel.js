@@ -90,6 +90,8 @@ export function mountSettings() {
     bind(html, '#gs_gen', 'generateForNew', 'checkbox');
     bind(html, '#gs_allowedit', 'playmode', 'checkbox');
     html.find('#gs_allowedit').on('change', () => window.NPCBook?.refreshScene());
+    bind(html, '#gs_show_abilities', 'showSheetAbilities', 'checkbox');
+    html.find('#gs_show_abilities').on('change', () => window.NPCBook?.refreshScene());
     // the setting exists only while Progression is on
     const showAllowEdit = () => html.find('#gs_alloweditrow').prop('hidden', !progressionActive());
     showAllowEdit();

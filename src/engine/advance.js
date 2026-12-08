@@ -2,7 +2,7 @@
 // Pure (no DOM, no storage): the API (integrations/sheetApi.js) looks up library entries and stores the result.
 import { attrKeys, attrBase, secondaryList, skillsUsePoints, skillAttrs, defaultAttr, rules, pickableAbility, isSpell } from '../rules/ruleset.js';
 import { evalFormula } from '../rules/formula.js';
-import { normalizeSheet, defaultSheet } from './sheet.js';
+import { normalizeSheet, defaultSheet, captureLevel1Snapshot } from './sheet.js';
 import { compute } from './compute.js';
 import { relativeLevel, pointsForRelative, skillBaseLevel } from './skills.js';
 import { num } from '../utils/number.js';
@@ -211,15 +211,89 @@ export function canTake(sheet, kind, entry, vars = {}) {
 }
 
 /**
- * A respec (Progression's: Core What a horrid mess): every spec goes. The sheet is a fresh one at the first level, its
- * attributes at their base, no secondary stat changes, skills, traits, abilities or reactions, only its race's rows
- * (setRace). What it carries (items, what it holds and wears), its race, its notes and its handedness stay.
+ * A respec (Progression's: Core What a horrid mess): reverts the character back to Level 1 (their initial creation
+ * state, set in stone) so they can re-allocate levels 2-10 without losing EXP, inventory, worn gear, race, or notes.
+ *
+ * Priority:
+ *   1. Restore from `sh.level1Snapshot` (captured at character creation or right before the first level-up).
+ *   2. If no snapshot exists yet (legacy characters leveled before this update), unwind `undoHistory` in reverse.
+ *   3. Fallback: clean Level 1 sheet for their race (never Level 0).
  */
-function resetSheet(sh) {
+function resetSheet(sh, undoHistory = []) {
+    const startLvl = Math.max(1, rules().levels?.start ?? 1);
+
+    // 1. Exact Level 1 creation snapshot
+    if (sh.level1Snapshot && typeof sh.level1Snapshot === 'object') {
+        const snap = copy(sh.level1Snapshot);
+        const out = {
+            ...copy(sh),
+            level: Math.max(1, Number(snap.level) || startLvl),
+            attrs: snap.attrs ? copy(snap.attrs) : copy(sh.attrs),
+            sec: snap.sec ? copy(snap.sec) : {},
+            skills: Array.isArray(snap.skills) ? copy(snap.skills) : [],
+            traits: Array.isArray(snap.traits) ? copy(snap.traits) : [],
+            abilities: Array.isArray(snap.abilities) ? copy(snap.abilities) : [],
+            reactions: Array.isArray(snap.reactions) ? copy(snap.reactions) : [],
+            hpRolls: Array.isArray(snap.hpRolls) ? copy(snap.hpRolls) : [],
+        };
+        delete out.earnedAttrs;
+        delete out.current;
+        return normalizeSheet(out);
+    }
+
+    // 2. Unwind recorded Progression history (levels 2..N) for characters created before snapshots
+    const steps = Array.isArray(undoHistory) ? undoHistory.filter(h => h && h.patch && !h.patch.reset) : [];
+    if (steps.length) {
+        const out = copy(sh);
+        for (let idx = steps.length - 1; idx >= 0; idx--) {
+            const p = steps[idx].patch || {};
+            if (p.attrs && p.mode !== 'set') {
+                for (const [k, d] of Object.entries(p.attrs)) {
+                    if (given(d) && k in out.attrs) out.attrs[k] = Math.max(1, num(out.attrs[k], attrBase()) - Math.round(Number(d)));
+                }
+            }
+            if (p.sec && p.secMode !== 'set') {
+                for (const [k, d] of Object.entries(p.sec)) {
+                    if (!given(d)) continue;
+                    const next = num(out.sec[k], 0) - Math.round(Number(d));
+                    if (next === 0) delete out.sec[k]; else out.sec[k] = next;
+                }
+            }
+            for (const s of Array.isArray(p.skills) ? p.skills : []) {
+                const name = str(s?.name);
+                if (!name) continue;
+                const pos = out.skills.findIndex(x => lc(x?.name) === lc(name));
+                if (pos < 0) continue;
+                const row = out.skills[pos];
+                if (given(s.levelDelta)) {
+                    const next = num(row.level, 0) - Math.round(Number(s.levelDelta));
+                    if (next <= 0 && !isRaceRow(row)) out.skills.splice(pos, 1);
+                    else row.level = Math.max(0, next);
+                }
+            }
+            const dropLast = (list, names) => {
+                for (const n of Array.isArray(names) ? names : []) {
+                    const key = lc(n);
+                    for (let i = list.length - 1; i >= 0; i--) {
+                        if (lc(list[i]?.name) === key && !isRaceRow(list[i])) { list.splice(i, 1); break; }
+                    }
+                }
+            };
+            dropLast(out.traits, p.traits?.add);
+            dropLast(out.abilities, p.abilities?.add);
+        }
+        out.level = startLvl;
+        delete out.earnedAttrs;
+        delete out.current;
+        out.level1Snapshot = captureLevel1Snapshot(out);
+        return normalizeSheet(out);
+    }
+
+    // 3. Fallback when neither snapshot nor history is available: clean Level 1 sheet (never Level 0)
     const fresh = defaultSheet();
-    const out = { ...fresh, enabled: sh.enabled, created: sh.created, race: '', equipment: sh.equipment, held: sh.held, notes: sh.notes, handedness: sh.handedness };
+    const out = { ...fresh, level: startLvl, enabled: sh.enabled, created: sh.created, race: '', equipment: sh.equipment, held: sh.held, notes: sh.notes, handedness: sh.handedness };
     if (sh.worn) out.worn = sh.worn;
-    for (const k of Object.keys(sh)) if (!(k in out) && !['current', 'worn'].includes(k)) out[k] = sh[k];
+    for (const k of Object.keys(sh)) if (!(k in out) && !['current', 'worn', 'earnedAttrs', 'level1Snapshot'].includes(k)) out[k] = sh[k];
     setRace(out, sh.race);
     return normalizeSheet(out);
 }
@@ -305,7 +379,11 @@ export function applyPatch(sheet, patch = {}, lookup = () => null) {
     try {
         const find = typeof lookup === 'function' ? lookup : (k, n) => (lookup?.[k] || []).find(x => lc(x?.name) === lc(n)) || null;
         const p = patch || {};
-        const sh = p.reset === true ? resetSheet(normalizeSheet(copy(sheet))) : normalizeSheet(copy(sheet));
+        const startLvl = Math.max(1, rules().levels?.start ?? 1);
+        const sh = p.reset === true ? resetSheet(normalizeSheet(copy(sheet)), p.undoHistory || []) : normalizeSheet(copy(sheet));
+        if (p.reset !== true && !sh.level1Snapshot && given(p.level) && Math.floor(Number(p.level)) > startLvl && sh.level <= startLvl) {
+            sh.level1Snapshot = captureLevel1Snapshot(sh);
+        }
         if (sheet?.earnedAttrs && !sh.earnedAttrs && p.reset !== true) sh.earnedAttrs = copy(sheet.earnedAttrs);
         const keys = attrKeys();
         for (const [k, v] of Object.entries(p.attrs || {})) {

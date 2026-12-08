@@ -39,9 +39,13 @@ export function libraryEffectsOnly(v) {
     return { kept: kept.join('; '), dropped };
 }
 
-/** True when Combat Mode currently has an active (non-finished) fight open. */
+/** True when Combat Mode currently has an active (non-finished) fight running. */
 export function inCombat() {
-    const f = globalThis.window?.CombatMode?.api?.fight?.();
+    const cm = globalThis.window?.CombatMode;
+    if (!cm) return false;
+    if (typeof cm.isCombatActive === 'function') return Boolean(cm.isCombatActive());
+    if (typeof cm.api?.isCombatActive === 'function') return Boolean(cm.api.isCombatActive());
+    const f = cm.api?.fight?.();
     return Boolean(f && f.phase !== 'over');
 }
 

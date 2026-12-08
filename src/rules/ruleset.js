@@ -71,6 +71,7 @@ export const EMPTY_RULES = Object.freeze({
     equipFlag: null,         // an optional carry state per item, for games where it matters where a carried item is (sheathed
                              // vs in the pack): { label, on, off, default: 'on' | 'off' }. null = no such state: every carried
                              // item counts and the inventory has no Equipped / Unequipped toggle
+    hideAbilitiesOnSheet: false, // true: hide inline Spells & Abilities on the Sheet tab by default (accessed via Overview Spellbook/Abilities icons; optional in settings)
 });
 
 /** Structure-only starter: the common keys with no numbers or formulas. The user fills in the values. */
@@ -270,6 +271,7 @@ export function normalizeRules(r) {
         spellKinds: wordList(o.spellKinds).map(x => x.toLowerCase()),
         materialCosts: o.materialCosts === true,
         targetAnywhere: o.targetAnywhere === true,
+        hideAbilitiesOnSheet: o.hideAbilitiesOnSheet === true,
         reactionGroups: wordList(o.reactionGroups),
         traitCategories: wordList(o.traitCategories),
         // the sections abilities are listed under (an ability names its own `category`; Core: the magic schools)

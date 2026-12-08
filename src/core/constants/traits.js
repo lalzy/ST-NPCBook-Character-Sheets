@@ -250,8 +250,14 @@ export const CORE_TRAITS = [
 ];
 
 // the level 10 perks (asking level 10 exactly: the most important pick of a character): a color of their own, purple
-export const LEVEL10_COLOR = '#b026ff';
-for (const t of CORE_TRAITS) if (String(t.requires || '').split(';').some(x => /^level\s*==\s*10$/i.test(x.trim()))) t.color = LEVEL10_COLOR;
+export const LEVEL10_COLOR = '#e3a94b';
+export const ASCENSION_COLOR = '#b026ff';
+const ASCENSION_KEY_SET = new Set(['lycanthropy', 'the ritual', 'blessed virgin', "war god's trial", 'mail order bride!', 'the last supper', 'peacekeeper']);
+for (const t of CORE_TRAITS) {
+  if (String(t.requires || '').split(';').some(x => /^level\s*==\s*10$/i.test(x.trim()))) {
+    t.color = ASCENSION_KEY_SET.has(String(t.name || '').trim().toLowerCase()) ? ASCENSION_COLOR : LEVEL10_COLOR;
+  }
+}
 // what every Core trait says (traitText.js): its lore (flavor) and description (what it does, for the player), and its
 // story note (`effect`, for the AI) only where it matters outside a fight and isn't on the sheet already
 for (const tr of CORE_TRAITS) {

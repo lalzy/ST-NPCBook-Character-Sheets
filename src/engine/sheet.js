@@ -42,5 +42,21 @@ export function normalizeSheet(s) {
     // what is left after a fight (current.js): { [stat or resource name]: value }
     if (s?.current && typeof s.current === 'object' && !Array.isArray(s.current)) o.current = { ...s.current }; else delete o.current;
     if (s?.earnedAttrs && typeof s.earnedAttrs === 'object' && !Array.isArray(s.earnedAttrs)) o.earnedAttrs = { ...s.earnedAttrs }; else delete o.earnedAttrs;
+    if (s?.level1Snapshot && typeof s.level1Snapshot === 'object' && !Array.isArray(s.level1Snapshot)) o.level1Snapshot = JSON.parse(JSON.stringify(s.level1Snapshot)); else delete o.level1Snapshot;
     return o;
+}
+
+/** Snapshot of the character's initial Level 1 creation state (set in stone for respecs). */
+export function captureLevel1Snapshot(sh) {
+    const n = normalizeSheet(sh);
+    return JSON.parse(JSON.stringify({
+        level: Math.max(1, startLevel()),
+        attrs: n.attrs,
+        sec: n.sec,
+        skills: n.skills,
+        traits: n.traits,
+        abilities: n.abilities,
+        reactions: n.reactions,
+        hpRolls: n.hpRolls,
+    }));
 }
